@@ -199,10 +199,11 @@ public final class PieceRepository: @unchecked Sendable {
             pool.append(p)
         }
 
-        // 妄想駒プール ON 時は遅延ロードの上で Tier A のみ安全に混入（Tier C は常時除外）
+        // 妄想駒プール ON 時は遅延ロードの上で Tier A のみ安全に混入（シークレット・Tier C は常時除外）
         if config.includeFanmadePieces {
             ensureFanmadeLoaded()
             for fp in fanmadePieces where fp.supportTier == .tierA {
+                if fp.rarity == .secret { continue }
                 if completedLevel == 2 && fp.rarity != .silver { continue }
                 if completedLevel == 9 && config.allowsGold && fp.rarity != .gold { continue }
                 if !config.allowsGold && fp.rarity == .gold { continue }

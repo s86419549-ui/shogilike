@@ -413,4 +413,20 @@ final class ShogiLikeEngineTests: XCTestCase {
         AbilityEngine.runTurnStartEvents(in: e2)
         XCTAssertEqual(e2.board.piece(at: BoardPos(x: 0, y: 3))?.definitionId, "official:piece:lance")
     }
+
+    func testFanmadeSecretExcludedFromNormalDraft() {
+        let config = GameModeConfig(difficulty: .normal, includeFanmadePieces: true)
+        let pool = PieceRepository.shared.draftPool(
+            for: config,
+            completedLevel: 8,
+            pickIndex: 8
+        )
+        XCTAssertFalse(pool.contains { $0.source == .fanmade && $0.rarity == .secret })
+        let silverPool = PieceRepository.shared.draftPool(
+            for: config,
+            completedLevel: 2,
+            pickIndex: 2
+        )
+        XCTAssertFalse(silverPool.contains { $0.source == .fanmade && $0.rarity == .secret })
+    }
 }
