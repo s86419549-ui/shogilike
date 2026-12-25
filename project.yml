@@ -22,12 +22,17 @@ targets:
         type: folder
         buildPhase: resources
       - path: Sources/ShogiLikeApp
-    info:
-      path: Sources/ShogiLikeApp/Info.plist
+        excludes:
+          - Info.plist
     settings:
       base:
-        CODE_SIGNING_ALLOWED: "NO"
+        INFOPLIST_FILE: Sources/ShogiLikeApp/Info.plist
         GENERATE_INFOPLIST_FILE: "NO"
+        PRODUCT_NAME: ShogiLike
+        PRODUCT_BUNDLE_IDENTIFIER: com.shogilike.app
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGNING_ALLOWED: "NO"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: "NO"
     dependencies:

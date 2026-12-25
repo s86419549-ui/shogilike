@@ -58,12 +58,56 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Package Unsigned IPA
+      - name: Verify App Bundle & Package Unsigned IPA
         run: |
+          rm -rf build ShogiLike-unsigned.ipa
           mkdir -p build/Payload
           cp -R DerivedData/Build/Products/Release-iphoneos/ShogiLike.app build/Payload/
+
+          APP_DIR="build/Payload/ShogiLike.app"
+          PLIST="$APP_DIR/Info.plist"
+          EXEC="$APP_DIR/ShogiLike"
+
+          test -f "$PLIST" || { echo "ERROR: Missing $PLIST"; exit 1; }
+          test -f "$EXEC" || { echo "ERROR: Missing executable $EXEC"; exit 1; }
+          plutil -lint "$PLIST"
+          echo "=== Info.plist (plutil -p) ==="
+          plutil -p "$PLIST"
+
+          check_exact() {
+            local key="$1"
+            local expected="$2"
+            local actual
+            actual=$(/usr/libexec/PlistBuddy -c "Print :$key" "$PLIST")
+            echo "$key = '$actual'"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "ERROR: $key expected '$expected', got '$actual'"
+              exit 1
+            fi
+          }
+          check_nonempty_expanded() {
+            local key="$1"
+            local actual
+            actual=$(/usr/libexec/PlistBuddy -c "Print :$key" "$PLIST")
+            echo "$key = '$actual'"
+            if [[ -z "$actual" || "$actual" == *'$('* ]]; then
+              echo "ERROR: $key is empty or unexpanded: '$actual'"
+              exit 1
+            fi
+          }
+
+          check_exact CFBundleIdentifier "com.shogilike.app"
+          check_exact CFBundleName "ShogiLike"
+          check_exact CFBundleExecutable "ShogiLike"
+          check_nonempty_expanded CFBundleShortVersionString
+          check_nonempty_expanded CFBundleVersion
+          check_nonempty_expanded MinimumOSVersion
+
           cd build
-          zip -r ../ShogiLike-unsigned.ipa Payload
+          zip -ry ../ShogiLike-unsigned.ipa Payload
+          cd ..
+          echo "=== unzip -l ShogiLike-unsigned.ipa (top 40) ==="
+          unzip -l ShogiLike-unsigned.ipa | head -n 40
 
       - name: Upload Unsigned IPA Artifact
         uses: actions/upload-artifact@v4
