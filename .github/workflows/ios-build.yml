@@ -70,6 +70,8 @@ jobs:
 
           test -f "$PLIST" || { echo "ERROR: Missing $PLIST"; exit 1; }
           test -f "$EXEC" || { echo "ERROR: Missing executable $EXEC"; exit 1; }
+          test ! -d "$APP_DIR/Resources" || { echo "ERROR: Reserved directory $APP_DIR/Resources must not exist in iOS shallow bundle"; exit 1; }
+          test -f "$APP_DIR/official_pieces.json" || { echo "ERROR: Missing flattened official_pieces.json in $APP_DIR"; exit 1; }
           plutil -lint "$PLIST"
           echo "=== Info.plist (plutil -p) ==="
           plutil -p "$PLIST"

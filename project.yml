@@ -19,7 +19,6 @@ targets:
         excludes:
           - Resources
       - path: Sources/ShogiLikeEngine/Resources
-        type: folder
         buildPhase: resources
       - path: Sources/ShogiLikeApp
         excludes:
