@@ -129,8 +129,8 @@ private struct VerticalPieceNameView: View {
     var body: some View {
         let chars = Array(name)
         VStack(spacing: chars.count >= 3 ? -fontSize * 0.16 : -fontSize * 0.08) {
-            ForEach(Array(chars.enumerated()), id: \.offset) { _, ch in
-                Text(String(ch))
+            ForEach(0..<chars.count, id: \.self) { idx in
+                Text(String(chars[idx]))
                     .font(.system(size: fontSize, weight: .black, design: .serif))
                     .foregroundColor(color)
                     .minimumScaleFactor(0.4)
@@ -456,8 +456,9 @@ struct PieceDetailPanelView: View {
                     VStack(spacing: 1) {
                         Text("▼")
                             .font(.system(size: 8, weight: .bold))
-                        ForEach(Array("成りを見る").enumerated(), id: \.offset) { _, ch in
-                            Text(String(ch))
+                        let labelChars = Array("成りを見る")
+                        ForEach(0..<labelChars.count, id: \.self) { idx in
+                            Text(String(labelChars[idx]))
                                 .font(.system(size: 10, weight: .bold))
                         }
                     }

@@ -208,7 +208,7 @@ struct BattleView: View {
                         .foregroundColor(.white.opacity(0.8))
                 }
                 Spacer()
-                if viewModel.currentStage?.id == "official:stage:17" {
+                if viewModel.engine.currentStage?.id == "official:stage:17" {
                     Text("希望耐久 \(min(viewModel.turn, 20))/20T")
                         .font(.caption2.bold())
                         .padding(.horizontal, 8)
