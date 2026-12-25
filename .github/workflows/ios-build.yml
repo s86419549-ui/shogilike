@@ -1,0 +1,64 @@
+name: iOS Build & Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Verify Forbidden Dependencies Absent
+        run: |
+          if grep -rnE 'CydiaSubstrate|shogiloader' Sources/; then
+            echo "Forbidden dependency reference detected!"
+            exit 1
+          fi
+          echo "OK: 0 forbidden references."
+
+      - name: Verify Bundled Game Data JSON Integrity
+        run: python3 scripts/build_game_data.py --check
+
+      - name: Run SwiftPM Unit Tests
+        run: swift test
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build Unsigned iOS App
+        run: |
+          xcodebuild \
+            -project ShogiLike.xcodeproj \
+            -scheme ShogiLike \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package Unsigned IPA
+        run: |
+          mkdir -p build/Payload
+          cp -R DerivedData/Build/Products/Release-iphoneos/ShogiLike.app build/Payload/
+          cd build
+          zip -r ../ShogiLike-unsigned.ipa Payload
+
+      - name: Upload Unsigned IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShogiLike-unsigned-ipa
+          path: ShogiLike-unsigned.ipa

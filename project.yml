@@ -1,0 +1,35 @@
+name: ShogiLike
+options:
+  bundleIdPrefix: com.shogilike
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    PRODUCT_BUNDLE_IDENTIFIER: com.shogilike.app
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  ShogiLike:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/ShogiLikeEngine
+        excludes:
+          - Resources
+      - path: Sources/ShogiLikeEngine/Resources
+        type: folder
+        buildPhase: resources
+      - path: Sources/ShogiLikeApp
+    info:
+      path: Sources/ShogiLikeApp/Info.plist
+    settings:
+      base:
+        CODE_SIGNING_ALLOWED: "NO"
+        GENERATE_INFOPLIST_FILE: "NO"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: "NO"
+    frameworks:
+      - framework: JavaScriptCore.framework
+      - framework: AVFoundation.framework

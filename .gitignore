@@ -1,0 +1,11 @@
+.build/
+.swiftpm/
+DerivedData/
+build/
+*.xcodeproj/
+*.xcworkspace/
+*.ipa
+*.dSYM.zip
+.DS_Store
+shogihtml/
+新しいフォルダー/

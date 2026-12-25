@@ -1,0 +1,2797 @@
+{
+  "schemaVersion": 1,
+  "packId": "official",
+  "generatedAtISO8601": "2026-12-25T03:48:12Z",
+  "stages": [
+    {
+      "id": "official:stage:01",
+      "level": 1,
+      "unityroomLevel": 1,
+      "name": "楽々",
+      "pack": "official",
+      "boardWidth": 5,
+      "boardHeight": 5,
+      "backgroundTheme": "pink_magenta",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "back",
+        "x": 4,
+        "pickIndex": 1
+      },
+      "playerPawnRowY": 3,
+      "playerKingPos": {
+        "x": 2,
+        "y": 4
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 4,
+          "row": "back"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 3,
+          "y": 0
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": []
+    },
+    {
+      "id": "official:stage:02",
+      "level": 2,
+      "unityroomLevel": 2,
+      "name": "銀香",
+      "pack": "official",
+      "boardWidth": 5,
+      "boardHeight": 5,
+      "backgroundTheme": "pink_magenta",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": "silver",
+      "playerDraftSlotAfterClear": {
+        "row": "back",
+        "x": 1,
+        "pickIndex": 2
+      },
+      "playerPawnRowY": 3,
+      "playerKingPos": {
+        "x": 2,
+        "y": 4
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 4,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 4,
+          "y": 4,
+          "row": "back"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:lance",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:silver",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 4,
+          "y": 1
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": [
+        "クリア後ドラフトはシルバーレア3枚確定"
+      ]
+    },
+    {
+      "id": "official:stage:03",
+      "level": 3,
+      "unityroomLevel": 3,
+      "name": "女傑",
+      "pack": "official",
+      "boardWidth": 5,
+      "boardHeight": 5,
+      "backgroundTheme": "pink_magenta",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "back",
+        "x": 5,
+        "pickIndex": 3
+      },
+      "playerPawnRowY": 3,
+      "playerKingPos": {
+        "x": 2,
+        "y": 4
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 4,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 4,
+          "y": 4,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 4,
+          "row": "back"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:joketsu",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 4,
+          "y": 1
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": []
+    },
+    {
+      "id": "official:stage:04",
+      "level": 4,
+      "unityroomLevel": 4,
+      "name": "フォー香車",
+      "pack": "official",
+      "boardWidth": 7,
+      "boardHeight": 7,
+      "backgroundTheme": "purple_lavender",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "back",
+        "x": 2,
+        "pickIndex": 4
+      },
+      "playerPawnRowY": 5,
+      "playerKingPos": {
+        "x": 3,
+        "y": 6
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 6,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 6,
+          "y": 6,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 6,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 5,
+          "y": 6,
+          "row": "back"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:lance",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:lance",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:silver",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:silver",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:lance",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:lance",
+          "x": 6,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 5,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 6,
+          "y": 1
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": []
+    },
+    {
+      "id": "official:stage:05",
+      "level": 5,
+      "unityroomLevel": 5,
+      "name": "桂馬",
+      "pack": "official",
+      "boardWidth": 7,
+      "boardHeight": 7,
+      "backgroundTheme": "purple_lavender",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "back",
+        "x": 6,
+        "pickIndex": 5
+      },
+      "playerPawnRowY": 5,
+      "playerKingPos": {
+        "x": 3,
+        "y": 6
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 6,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 6,
+          "y": 6,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 6,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 5,
+          "y": 6,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 6,
+          "row": "back"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:bishop",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:knight",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:knight",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:knight",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:knight",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:bishop",
+          "x": 6,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 5,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 6,
+          "y": 1
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": []
+    },
+    {
+      "id": "official:stage:06",
+      "level": 6,
+      "unityroomLevel": 6,
+      "name": "将棋みたいな",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "blue_violet",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "front",
+        "x": 0,
+        "pickIndex": 6
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:lance",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:knight",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:silver",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:gold",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:gold",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:silver",
+          "x": 6,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:knight",
+          "x": 7,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:lance",
+          "x": 8,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:rook",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:bishop",
+          "x": 7,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 2,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 3,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 4,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 5,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 6,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 7,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 8,
+          "y": 2
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": []
+    },
+    {
+      "id": "official:stage:07",
+      "level": 7,
+      "unityroomLevel": 7,
+      "name": "腐敗",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "blue_violet",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "front",
+        "x": 8,
+        "pickIndex": 7
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:fuhai",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:fuhai",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:fuhai",
+          "x": 7,
+          "y": 2
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": []
+    },
+    {
+      "id": "official:stage:08",
+      "level": 8,
+      "unityroomLevel": 8,
+      "name": "生成駒",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "blue_violet",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "front",
+        "x": 1,
+        "pickIndex": 8
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:cannon_platform",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:umaya",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:wanashi",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:renkin",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:curse",
+          "x": 8,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:chouhi",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:choukaku",
+          "x": 7,
+          "y": 2
+        }
+      ],
+      "turnEvents": [
+        {
+          "turn": 33,
+          "eventId": "umaya_kyuusei",
+          "description": "馬屋が「救世」を生成（敵側なら確定敗北、自軍なら確定勝利）"
+        }
+      ],
+      "hiddenRules": [
+        "初のDEF1敵登場",
+        "馬屋の33ターン目救世生成"
+      ]
+    },
+    {
+      "id": "official:stage:09",
+      "level": 9,
+      "unityroomLevel": 9,
+      "name": "ヒュドラ",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "blue_violet",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": "gold",
+      "playerDraftSlotAfterClear": {
+        "row": "front",
+        "x": 7,
+        "pickIndex": 9
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick8",
+          "pickIndex": 8,
+          "x": 1,
+          "y": 7,
+          "row": "front"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:ryuutou",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:ryuutou",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:dokuryuu",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:ryuutou",
+          "x": 5,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:ryuutou",
+          "x": 6,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:ryuutou",
+          "x": 2,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:ryuutou",
+          "x": 3,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:ryuutou",
+          "x": 5,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:ryuutou",
+          "x": 6,
+          "y": 2
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": [
+        "龍頭は開始時生成扱い",
+        "クリア後ドラフトはゴールドレア3枚確定（表ノーマル）"
+      ]
+    },
+    {
+      "id": "official:stage:10",
+      "level": 10,
+      "unityroomLevel": 10,
+      "name": "ヴァナコンビ",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "blue_violet",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "front",
+        "x": 2,
+        "pickIndex": 10
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick8",
+          "pickIndex": 8,
+          "x": 1,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick9",
+          "pickIndex": 9,
+          "x": 7,
+          "y": 7,
+          "row": "front"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:utsusemi",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:jato",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:evil_sword",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:seiken",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:seito",
+          "x": 6,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:jato",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:shingin",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:seito",
+          "x": 5,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 6,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:shujun",
+          "x": 4,
+          "y": 2
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": []
+    },
+    {
+      "id": "official:stage:11",
+      "level": 11,
+      "unityroomLevel": 11,
+      "name": "乙変",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "deep_indigo",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "front",
+        "x": 6,
+        "pickIndex": 11
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick8",
+          "pickIndex": 8,
+          "x": 1,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick9",
+          "pickIndex": 9,
+          "x": 7,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick10",
+          "pickIndex": 10,
+          "x": 2,
+          "y": 7,
+          "row": "front"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:shuusen",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:tekka",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:tekka",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:zoushoku",
+          "x": 8,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:oppen",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kiryuu",
+          "x": 5,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 2,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 3,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 4,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 5,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 6,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 7,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:pawn",
+          "x": 8,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:shinpan",
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "turnEvents": [
+        {
+          "turn": 7,
+          "eventId": "oppen_doom",
+          "description": "乙変の最終兵器発動（7ターン以内に撃破または無敵で耐える）"
+        }
+      ],
+      "hiddenRules": [
+        "乙変の7ターン制限"
+      ]
+    },
+    {
+      "id": "official:stage:12",
+      "level": 12,
+      "unityroomLevel": 12,
+      "name": "自動駒",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "deep_indigo",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "back",
+        "x": 3,
+        "pickIndex": 12
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick8",
+          "pickIndex": 8,
+          "x": 1,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick9",
+          "pickIndex": 9,
+          "x": 7,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick10",
+          "pickIndex": 10,
+          "x": 2,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick11",
+          "pickIndex": 11,
+          "x": 6,
+          "y": 7,
+          "row": "front"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:kiryuu_dragon",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:kiryuu_dragon",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:azarashi",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:nabeatsu",
+          "x": 6,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:wild_horse",
+          "x": 7,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:kinsen",
+          "x": 8,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:tekka",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:tekka",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:tekka",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:tekka",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:tekka",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kihei",
+          "x": 5,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kihei",
+          "x": 6,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kihei",
+          "x": 7,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:kihei",
+          "x": 8,
+          "y": 1
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": []
+    },
+    {
+      "id": "official:stage:13",
+      "level": 13,
+      "unityroomLevel": 13,
+      "name": "女帝",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "deep_indigo",
+      "bgmTrackId": "bgm_battle_normal",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "back",
+        "x": 5,
+        "pickIndex": 13
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick8",
+          "pickIndex": 8,
+          "x": 1,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick9",
+          "pickIndex": 9,
+          "x": 7,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick10",
+          "pickIndex": 10,
+          "x": 2,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick11",
+          "pickIndex": 11,
+          "x": 6,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick12",
+          "pickIndex": 12,
+          "x": 3,
+          "y": 8,
+          "row": "back"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:kenjou",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:juuki",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:suuki",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:jotei",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:jotei",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:suuki",
+          "x": 6,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:juuki",
+          "x": 7,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:kenjou",
+          "x": 8,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:seima",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:gekkou",
+          "x": 7,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 2,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 3,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 4,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 5,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 6,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 7,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:tatehei",
+          "x": 8,
+          "y": 2
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": [
+        "12ターン経過後に使徒が登場する記述あり（要検証）"
+      ]
+    },
+    {
+      "id": "official:stage:14",
+      "level": 14,
+      "unityroomLevel": null,
+      "name": "魔王",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "crimson_sakura",
+      "bgmTrackId": "bgm_battle_boss",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "front",
+        "x": 3,
+        "pickIndex": 14
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick8",
+          "pickIndex": 8,
+          "x": 1,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick9",
+          "pickIndex": 9,
+          "x": 7,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick10",
+          "pickIndex": 10,
+          "x": 2,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick11",
+          "pickIndex": 11,
+          "x": 6,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick12",
+          "pickIndex": 12,
+          "x": 3,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick13",
+          "pickIndex": 13,
+          "x": 5,
+          "y": 8,
+          "row": "back"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:kokuryuu",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:kuroki",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:akuma",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:maou",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:mashou",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:akuma",
+          "x": 6,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:kuroki",
+          "x": 7,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:kokuryuu",
+          "x": 8,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:majuu",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:jaryuu",
+          "x": 7,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:jato",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kurofu",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:jato",
+          "x": 2,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kurofu",
+          "x": 3,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:jato",
+          "x": 4,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kurofu",
+          "x": 5,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:jato",
+          "x": 6,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kurofu",
+          "x": 7,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:jato",
+          "x": 8,
+          "y": 2
+        }
+      ],
+      "turnEvents": [
+        {
+          "turn": 3,
+          "eventId": "maou_destroy_one",
+          "description": "魔王が3ターン毎に自陣内のプレイヤー駒を破壊"
+        },
+        {
+          "turn": 10,
+          "eventId": "maou_destroy_all",
+          "description": "魔王が自陣内のプレイヤー駒を全て破壊"
+        }
+      ],
+      "hiddenRules": [
+        "邪剣/逝魔は邪徒・使徒を除く敵ダメージ・破壊・寝返り耐性（逝魔は魔王以外の破壊は受ける）"
+      ]
+    },
+    {
+      "id": "official:stage:15",
+      "level": 15,
+      "unityroomLevel": null,
+      "name": "聖帝",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "crimson_sakura",
+      "bgmTrackId": "bgm_battle_boss",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": {
+        "row": "front",
+        "x": 5,
+        "pickIndex": 15
+      },
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick8",
+          "pickIndex": 8,
+          "x": 1,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick9",
+          "pickIndex": 9,
+          "x": 7,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick10",
+          "pickIndex": 10,
+          "x": 2,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick11",
+          "pickIndex": 11,
+          "x": 6,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick12",
+          "pickIndex": 12,
+          "x": 3,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick13",
+          "pickIndex": 13,
+          "x": 5,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick14",
+          "pickIndex": 14,
+          "x": 3,
+          "y": 7,
+          "row": "front"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:hakuryuu",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:seiki",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:tenshi",
+          "x": 2,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:seitei",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:seijo",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:tenshi",
+          "x": 6,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:seiki",
+          "x": 7,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:hakuryuu",
+          "x": 8,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:seijuu",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:seihai",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:seiryuu",
+          "x": 7,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:shirofu",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:seito",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:shirofu",
+          "x": 2,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:shintate",
+          "x": 3,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:shintate",
+          "x": 4,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:shintate",
+          "x": 5,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:shirofu",
+          "x": 6,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:seito",
+          "x": 7,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:shirofu",
+          "x": 8,
+          "y": 2
+        }
+      ],
+      "turnEvents": [
+        {
+          "turn": 20,
+          "eventId": "obiko_and_seihai",
+          "description": "味方「帯子」出現＆聖杯が敵王城HPを+20"
+        }
+      ],
+      "hiddenRules": [
+        "聖剣/月空は聖徒・使徒・聖帝を除く敵ダメージ耐性",
+        "聖杯破壊で自軍王城HP+5",
+        "聖龍は王城攻撃不可・本将棋駒（歩除く）で即死"
+      ]
+    },
+    {
+      "id": "official:stage:16",
+      "level": 16,
+      "unityroomLevel": 14,
+      "name": "ラスト",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "crimson_sakura",
+      "bgmTrackId": "bgm_battle_boss",
+      "requiresBackFlags": false,
+      "preStageForcedDraft": null,
+      "clearRequiresAllEnemiesDestroyed": false,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": null,
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick8",
+          "pickIndex": 8,
+          "x": 1,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick9",
+          "pickIndex": 9,
+          "x": 7,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick10",
+          "pickIndex": 10,
+          "x": 2,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick11",
+          "pickIndex": 11,
+          "x": 6,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick12",
+          "pickIndex": 12,
+          "x": 3,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick13",
+          "pickIndex": 13,
+          "x": 5,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick14",
+          "pickIndex": 14,
+          "x": 3,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick15",
+          "pickIndex": 15,
+          "x": 5,
+          "y": 7,
+          "row": "front"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:king_castle",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "pieceId": "official:piece:jashin",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:shouheki",
+          "x": 3,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:shouheki",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:shouheki",
+          "x": 5,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:seishin",
+          "x": 7,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:jotei",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:joketsu",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:jaryuu",
+          "x": 2,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:majuu",
+          "x": 3,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:seijuu",
+          "x": 5,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:seiryuu",
+          "x": 6,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:kiryuu_dragon",
+          "x": 7,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:fuhai",
+          "x": 8,
+          "y": 2
+        },
+        {
+          "pieceId": "official:piece:juujun",
+          "x": 1,
+          "y": 3
+        },
+        {
+          "pieceId": "official:piece:kurofu",
+          "x": 2,
+          "y": 3
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 3,
+          "y": 3
+        },
+        {
+          "pieceId": "official:piece:onifu",
+          "x": 4,
+          "y": 3
+        },
+        {
+          "pieceId": "official:piece:kyoufu",
+          "x": 5,
+          "y": 3
+        },
+        {
+          "pieceId": "official:piece:shirofu",
+          "x": 6,
+          "y": 3
+        },
+        {
+          "pieceId": "official:piece:juujun",
+          "x": 7,
+          "y": 3
+        }
+      ],
+      "turnEvents": [],
+      "hiddenRules": []
+    },
+    {
+      "id": "official:stage:17",
+      "level": 17,
+      "unityroomLevel": 15,
+      "name": "終末",
+      "pack": "official",
+      "boardWidth": 9,
+      "boardHeight": 9,
+      "backgroundTheme": "endgame_white_sakura",
+      "bgmTrackId": "bgm_battle_endgame",
+      "requiresBackFlags": true,
+      "preStageForcedDraft": "official:piece:kibou",
+      "clearRequiresAllEnemiesDestroyed": true,
+      "guaranteedDraftRarity": null,
+      "playerDraftSlotAfterClear": null,
+      "playerPawnRowY": 6,
+      "playerKingPos": {
+        "x": 4,
+        "y": 8
+      },
+      "playerSlots": [
+        {
+          "slotKey": "pick0",
+          "pickIndex": 0,
+          "x": 0,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick1",
+          "pickIndex": 1,
+          "x": 8,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick2",
+          "pickIndex": 2,
+          "x": 1,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick3",
+          "pickIndex": 3,
+          "x": 7,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick4",
+          "pickIndex": 4,
+          "x": 2,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick5",
+          "pickIndex": 5,
+          "x": 6,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick6",
+          "pickIndex": 6,
+          "x": 0,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick7",
+          "pickIndex": 7,
+          "x": 8,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick8",
+          "pickIndex": 8,
+          "x": 1,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick9",
+          "pickIndex": 9,
+          "x": 7,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick10",
+          "pickIndex": 10,
+          "x": 2,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick11",
+          "pickIndex": 11,
+          "x": 6,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick12",
+          "pickIndex": 12,
+          "x": 3,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick13",
+          "pickIndex": 13,
+          "x": 5,
+          "y": 8,
+          "row": "back"
+        },
+        {
+          "slotKey": "pick14",
+          "pickIndex": 14,
+          "x": 3,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "pick15",
+          "pickIndex": 15,
+          "x": 5,
+          "y": 7,
+          "row": "front"
+        },
+        {
+          "slotKey": "hope",
+          "pickIndex": null,
+          "x": 4,
+          "y": 7,
+          "row": "front"
+        }
+      ],
+      "enemyPlacements": [
+        {
+          "pieceId": "official:piece:shito",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:shito",
+          "x": 6,
+          "y": 1
+        },
+        {
+          "pieceId": "official:piece:shuumatsu",
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "turnEvents": [
+        {
+          "turn": 2,
+          "eventId": "end_spawn_t2",
+          "description": "強歩を五・六段目の空きマス全てに生成。味方の審判を破壊"
+        },
+        {
+          "turn": 3,
+          "eventId": "end_spawn_t3",
+          "description": "暴馬（六段目空き全て）・角行（1二〜1四/9二〜9四空き全て）・女傑×3を生成"
+        },
+        {
+          "turn": 4,
+          "eventId": "end_spawn_t4",
+          "description": "腐敗×3を生成。味方の瀬込を破壊"
+        },
+        {
+          "turn": 5,
+          "eventId": "end_spawn_t5",
+          "description": "張飛・張角・呪怨・錬金・毒龍を各1体生成"
+        },
+        {
+          "turn": 6,
+          "eventId": "end_spawn_t6",
+          "description": "主盾・空蝉・真銀・聖剣・邪剣を各1体生成。敵の強歩を破壊"
+        },
+        {
+          "turn": 7,
+          "eventId": "end_spawn_t7",
+          "description": "桐生・審判を各1体生成。敵の金将（成り）を破壊"
+        },
+        {
+          "turn": 8,
+          "eventId": "end_spawn_t8",
+          "description": "機龍・金船・海豹を各1体生成"
+        },
+        {
+          "turn": 9,
+          "eventId": "end_spawn_t9",
+          "description": "女帝×2を生成"
+        },
+        {
+          "turn": 10,
+          "eventId": "end_spawn_t10",
+          "description": "魔獣・聖獣・邪神・聖神・邪龍・聖龍を各1体生成＋神々位置とランダム2体に99ダメージ"
+        },
+        {
+          "turn": 11,
+          "eventId": "end_spawn_t11",
+          "description": "神獣×1を生成"
+        },
+        {
+          "turn": 13,
+          "eventId": "end_spawn_t13",
+          "description": "神龍×1を生成"
+        },
+        {
+          "turn": 15,
+          "eventId": "end_spawn_t15",
+          "description": "聖神・邪神が聖龍・邪龍を生成"
+        },
+        {
+          "turn": 20,
+          "eventId": "kibou_awaken",
+          "description": "希望発動→全味方破壊・自軍王城HP+99回復(100)・一撃/五条/葬送/勇次を召喚"
+        }
+      ],
+      "hiddenRules": [
+        "終末撃破後も残存する全ての敵駒を破壊するまで継続"
+      ]
+    }
+  ]
+}

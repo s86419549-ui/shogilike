@@ -1,0 +1,2752 @@
+{
+  "schemaVersion": 1,
+  "generatedAtISO8601": "2026-12-25T03:48:12Z",
+  "counts": {
+    "officialPieces": 205,
+    "officialStages": 17,
+    "fanmadePiecesTierA": 1791,
+    "fanmadePiecesTierB": 1371,
+    "fanmadePiecesTierC": 371,
+    "fanmadeStages": 125
+  },
+  "errors": [],
+  "warnings": [],
+  "skipped": [
+    {
+      "source": "fanmade_pieces",
+      "name": "紅兵",
+      "reason": "status_unknown_or_non_integer",
+      "line": 120
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "恥顔",
+      "reason": "status_unknown_or_non_integer",
+      "line": 190
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "表情",
+      "reason": "status_unknown_or_non_integer",
+      "line": 193
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "自由",
+      "reason": "status_unknown_or_non_integer",
+      "line": 241
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "充電",
+      "reason": "status_unknown_or_non_integer",
+      "line": 256
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "餓鬼",
+      "reason": "status_unknown_or_non_integer",
+      "line": 336
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "模皮",
+      "reason": "status_unknown_or_non_integer",
+      "line": 463
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "冷硝",
+      "reason": "status_unknown_or_non_integer",
+      "line": 1093
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "幻神",
+      "reason": "status_unknown_or_non_integer",
+      "line": 1099
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "妄駒",
+      "reason": "status_unknown_or_non_integer",
+      "line": 1114
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "÷0",
+      "reason": "status_unknown_or_non_integer",
+      "line": 1195
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "最弱",
+      "reason": "status_unknown_or_non_integer",
+      "line": 1231
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "老木",
+      "reason": "status_unknown_or_non_integer",
+      "line": 1315
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "守護",
+      "reason": "status_unknown_or_non_integer",
+      "line": 1318
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "必沈",
+      "reason": "status_unknown_or_non_integer",
+      "line": 2047
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "下馬",
+      "reason": "status_unknown_or_non_integer",
+      "line": 2473
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "下王",
+      "reason": "status_unknown_or_non_integer",
+      "line": 2479
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "導線",
+      "reason": "status_unknown_or_non_integer",
+      "line": 2643
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "故障",
+      "reason": "status_unknown_or_non_integer",
+      "line": 2792
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "×0",
+      "reason": "status_unknown_or_non_integer",
+      "line": 2894
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "な阪",
+      "reason": "status_unknown_or_non_integer",
+      "line": 2907
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "氷精",
+      "reason": "status_unknown_or_non_integer",
+      "line": 2940
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "新負",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3062
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "旧負",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3071
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "弱",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3216
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "歩化",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3274
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "銀行",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3445
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "量子",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3554
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "冪乗",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3594
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "乱書",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3856
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "連鎖",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3928
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "ぬぬ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3931
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "良取",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3970
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "積数",
+      "reason": "status_unknown_or_non_integer",
+      "line": 3980
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "貴方",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4023
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "極端",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4051
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "補塔",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4054
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "妨塔",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4064
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "時刻",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4158
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "特定",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4274
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "筆儀",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4297
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "米藻",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4300
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "任意",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4351
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "クッキー",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4368
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "欠番",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4379
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "悟空",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4533
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "悟空",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4536
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "働蟻",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4558
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "羽蟻",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4561
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "+0",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4564
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "視野",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4612
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "知り",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4625
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "とり",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4643
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "女王蟻",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4707
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "二刀",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4774
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "木馬",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4802
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "とみ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4847
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "里砂",
+      "reason": "status_unknown_or_non_integer",
+      "line": 4862
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "将棋ライク攻略@wiki",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5000
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "不滅",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5032
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "数書",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5066
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "起将",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5139
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "🍎ンゴ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5362
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "集希",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5635
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "指数",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5720
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "不明",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5811
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "適当",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5958
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "飢子",
+      "reason": "status_unknown_or_non_integer",
+      "line": 5987
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "剣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6143
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "暗死",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6248
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "Google",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6276
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "こめ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6284
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "ぺん",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6287
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "恐怖",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6315
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "極弱",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6398
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "NHK",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6520
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "混沌",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6560
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "代理",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6563
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "合拳",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6597
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "銀河破壊爆弾",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6648
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "ゝ死",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6687
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "模倣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6693
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "触禁",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6699
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "金丸",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6703
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "安宙",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6706
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "平山昇",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6724
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "作家",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6784
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "玩具",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6825
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "浜面仕上",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6891
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "可変",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6905
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "究極絶対雑魚極地",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6918
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "お宝",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6931
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "印麺",
+      "reason": "status_unknown_or_non_integer",
+      "line": 6946
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "守",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7073
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "命",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7076
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "無敵",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7269
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "忘却",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7325
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "超乳",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7487
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "人外",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7502
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "粋弟",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7640
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "没弟",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7643
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "熊虫",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7957
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "魔王",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7965
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "死後",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7976
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "真実",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7980
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "理想",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7983
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "駒外",
+      "reason": "status_unknown_or_non_integer",
+      "line": 7992
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "語手",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8001
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "亀虫",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8057
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "臭虫",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8061
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "豆精",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8090
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "豆餅",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8097
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "妖怪",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8101
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "御飯",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8105
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "餡男",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8175
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "赤鬼",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8182
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "寒波",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8192
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "星凍",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8196
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "龍桜",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8200
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "強虫",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8204
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "巻弱",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8208
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "流動",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8268
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "空騎",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8272
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "竜騎",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8279
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "飴爺",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8283
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "飴虜",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8290
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "龍一",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8298
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "喰々",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8302
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "再走",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8312
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "完走",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8316
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "魅機",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8326
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "闘機",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8329
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "雨穴",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8332
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "節穴",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8339
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "殺域",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8343
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "力士",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8347
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "御節",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8351
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "巨船",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8382
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "盾猫",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8396
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "ふに",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8431
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "理無知",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8440
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "桃球",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8461
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "アンコ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8474
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "でん",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8488
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "秩序",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8515
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "アナテマ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8557
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "メタノイア",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8560
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "アイン・ソフ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8563
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "アーコン・ゼロ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8566
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "火人",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8635
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "鞠倉",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8668
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "変異",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8721
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "邪竪",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8746
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "逝剛",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8749
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "賽転",
+      "reason": "status_unknown_or_non_integer",
+      "line": 8921
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "逆化",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9000
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "創組",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9077
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "白人",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9105
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "脆踵",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9107
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "冷笑",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9145
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "骨獣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9254
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "呼男",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9517
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "血酒",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9520
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "火酒",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9523
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "苦酒",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9526
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "三刀",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9530
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "@網",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9611
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "Re.歩化",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9711
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "夢歩",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9734
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "夢化",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9752
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "軍歩",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9771
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "大城",
+      "reason": "status_unknown_or_non_integer",
+      "line": 9842
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "希剣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10082
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "万希",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10128
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "零撃",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10176
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "女徒",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10270
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "女使",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10273
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "女官",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10275
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "主無",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10312
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "ぬる",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10315
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "屍",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10339
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "破法",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10393
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "星希",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10650
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "安壁",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10754
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "並壁",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10840
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "罰槌",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10891
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "禍獣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10898
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "禍龍",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10901
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "禍神",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10904
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "左手",
+      "reason": "status_unknown_or_non_integer",
+      "line": 10947
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "最終",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11094
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "星核",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11153
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "NEO",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11169
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "黒幕",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11256
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "超絶極弱砂",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11588
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "御坂美琴",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11605
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "おすしきんぐ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11618
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "同格",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11648
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "王者",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11664
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "評価",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11667
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "次元",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11670
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "🔥",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11690
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "極歩",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11696
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "逢魔",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11699
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "魔逢",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11702
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "背後",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11711
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "自分",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11722
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "存在",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11736
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "永消",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11758
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "演劇",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11766
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "棋聖",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11769
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "隔壁",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11782
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "終殺",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11785
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "藍花悦",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11790
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "真・極歩",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11794
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "極と",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11799
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "削板軍覇",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11802
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "NG",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11814
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "極魂",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11817
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "城創",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11819
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "規則",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11822
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "理不",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11825
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "回復",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11833
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "祈手",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11840
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "華取",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11842
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚空",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11852
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "真創",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11855
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "遊者",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11858
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "字病",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11861
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "打上",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11866
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "筆儀",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11883
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "米藻",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11886
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "隔希",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11895
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "隔廃",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11948
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "メタノイア",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11961
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "アイン・ソフ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11964
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "アーコン・ゼロ",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11967
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "狂気",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11982
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "全勝",
+      "reason": "status_unknown_or_non_integer",
+      "line": 11986
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "天蝉",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12004
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "絶二",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12007
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "名騎",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12010
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "聖隔剣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12015
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "邪隔剣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12025
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "隔豹",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12042
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "全撃",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12059
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "蛇界",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12065
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "鱗界",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12068
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "尾界",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12071
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "王殿",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12074
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "無欠",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12122
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "独裁判官",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12151
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "騒音頭改",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12154
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "四苦八苦",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12166
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "終删",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12175
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "V",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12181
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "L",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12184
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "接戦",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12190
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "狂・極歩",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12193
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "眠眠",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12199
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "長文",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12203
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "限除+",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12206
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "飽遊",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12209
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "筆儀",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12253
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "米藻",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12256
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "異司",
+      "reason": "status_unknown_or_non_integer",
+      "line": 12857
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "再起",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13258
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "十当",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13261
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "超無",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13270
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "忠臣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13273
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "乃保",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13279
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "眼奥",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13282
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "劣等",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13293
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "応援",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13296
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚歩",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13354
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚香",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13360
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚桂",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13366
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚金",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13372
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚銀",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13378
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚飛",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13384
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "龙王",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13390
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚角",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13396
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "龙馬",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13402
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚砲",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13408
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚騎",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13414
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "薫騎",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13420
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚華",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13426
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚鞠",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13432
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "球鞠",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13443
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "鼯鞠",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13449
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "鎚鞠",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13455
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "鞠箱",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13461
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "石鞠",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13467
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "極鞠",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13473
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚怨",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13479
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚廻",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13485
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚仏",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13491
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚屋",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13497
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "約翰",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13503
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虣馬",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13509
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "贄柱",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13515
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "𡩝生",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13521
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚平",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13530
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "名平",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13536
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "愽之",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13542
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "愽筋",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13548
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚鍋",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13554
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚呆",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13560
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "敎師",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13566
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "洛克",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13572
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚工",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13578
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "贋城",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13584
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "䢉兵",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13590
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚銅",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13596
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚式",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13602
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "忘城",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13611
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "王獸",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13625
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "唯騎",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13631
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚𧰼",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13636
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "樞機",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13642
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "自瀑",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13648
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚臣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13654
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "臤城",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13660
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "𐤀𐤉",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13666
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "魔網",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13672
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚麒",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13678
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "魔麟",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13684
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚鳳",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13690
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "天凰",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13696
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚風",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13702
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚厩",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13708
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "張飞",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13714
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "張𧢲",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13720
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "邪盾",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13726
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "魔衝",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13732
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "聖盾",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13738
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "月刀",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13744
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚機",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13750
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "機龙",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13756
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "ト",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13775
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "𪏰",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13781
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "枢罪",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13787
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "憂鬱",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13793
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "悲嘆",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13799
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚飾",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13805
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚谷",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13811
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "仝能",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13817
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "陽輝",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13823
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "機龙",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13829
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚獅",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13835
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "奮獅",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13842
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "楯兵",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13856
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "堅楯",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13862
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "黑歩",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13868
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "黑將",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13874
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "黑飛",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13880
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "黑龙",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13886
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "濁獣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13892
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "堕獣",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13898
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "濁龍",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13904
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "堕龍",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13910
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "濁王",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13916
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "堕帝",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13922
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "帶子",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13928
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "皓龙",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13934
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "虚傑",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13940
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "濁神",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13946
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "濁徒",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13952
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "堕神",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13958
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "堕徒",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13964
+    },
+    {
+      "source": "fanmade_pieces",
+      "name": "祟徒",
+      "reason": "status_unknown_or_non_integer",
+      "line": 13970
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:公式駒のみのステージ案:32",
+      "reason": "unresolved_pieces:28引,29引,30引,31引,32引",
+      "line": 32
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:公式駒のみのステージ案:35",
+      "reason": "unresolved_pieces:空弾",
+      "line": 35
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:公式駒のみのステージ案:38",
+      "reason": "unresolved_pieces:空弾",
+      "line": 38
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:公式駒のみのステージ案:41",
+      "reason": "unresolved_pieces:空弾",
+      "line": 41
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:公式駒のみのステージ案:42",
+      "reason": "unresolved_pieces:空弾",
+      "line": 42
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:48",
+      "reason": "unresolved_pieces:長名,長名終",
+      "line": 48
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:49",
+      "reason": "unresolved_pieces:主終",
+      "line": 49
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:50",
+      "reason": "unresolved_pieces:忘城,忘歩",
+      "line": 50
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:51",
+      "reason": "unresolved_pieces:黒桂,黒角,黒銀,黒飛,黒香",
+      "line": 51
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:52",
+      "reason": "unresolved_pieces:白桂,白角,白飛,白香",
+      "line": 52
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:53",
+      "reason": "unresolved_pieces:白騎,神将,黒銀,黒馬",
+      "line": 53
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:54",
+      "reason": "unresolved_pieces:終色",
+      "line": 54
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:55",
+      "reason": "unresolved_pieces:終審",
+      "line": 55
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:56",
+      "reason": "unresolved_pieces:終審",
+      "line": 56
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:57",
+      "reason": "unresolved_pieces:終審",
+      "line": 57
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:58",
+      "reason": "unresolved_pieces:妄総,悉終,期末,異終,神徒",
+      "line": 58
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:59",
+      "reason": "unresolved_pieces:司鷲,堅鷲,奮獅",
+      "line": 59
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:60",
+      "reason": "unresolved_pieces:異銅",
+      "line": 60
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:62",
+      "reason": "unresolved_pieces:終獣",
+      "line": 62
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:63",
+      "reason": "unresolved_pieces:堅塞,教皇,軍塞,軍枢,農官",
+      "line": 63
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:64",
+      "reason": "unresolved_pieces:10引,11引,12引,13引,14引",
+      "line": 64
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:67",
+      "reason": "unresolved_pieces:魔落",
+      "line": 67
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:68",
+      "reason": "unresolved_pieces:光宙",
+      "line": 68
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:70",
+      "reason": "unresolved_pieces:火城",
+      "line": 70
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:71",
+      "reason": "unresolved_pieces:火兵,火城",
+      "line": 71
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:72",
+      "reason": "unresolved_pieces:火城,火曹,火馬",
+      "line": 72
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:74",
+      "reason": "unresolved_pieces:主翼,右手,左手,機銃",
+      "line": 74
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:75",
+      "reason": "unresolved_pieces:貝",
+      "line": 75
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:76",
+      "reason": "unresolved_pieces:亀虫",
+      "line": 76
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:77",
+      "reason": "unresolved_pieces:樫木,豚人",
+      "line": 77
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:78",
+      "reason": "unresolved_pieces:蝕柱,蝕核,蝕歩,蝕華,蝕金",
+      "line": 78
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:79",
+      "reason": "unresolved_pieces:蝕剣,蝕核,蝕機,蝕盾,蝕舎",
+      "line": 79
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:80",
+      "reason": "unresolved_pieces:蝕帝,蝕核,蝕王,蝕腐,蝕豹",
+      "line": 80
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:81",
+      "reason": "unresolved_pieces:蝕核,蝕魔",
+      "line": 81
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:82",
+      "reason": "unresolved_pieces:蝕核,蝕終",
+      "line": 82
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:84",
+      "reason": "unresolved_pieces:特則",
+      "line": 84
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:85",
+      "reason": "unresolved_pieces:任意,可変,︵駒名︶",
+      "line": 85
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:91",
+      "reason": "unresolved_pieces:張歩",
+      "line": 91
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:94",
+      "reason": "unresolved_pieces:謎",
+      "line": 94
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:96",
+      "reason": "unresolved_pieces:嘘,最弱,極弱,現宇宙",
+      "line": 96
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:97",
+      "reason": "unresolved_pieces:並壁,安壁",
+      "line": 97
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:98",
+      "reason": "unresolved_pieces:NEO,操機,暴評",
+      "line": 98
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:99",
+      "reason": "unresolved_pieces:異歩",
+      "line": 99
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:100",
+      "reason": "unresolved_pieces:異歩",
+      "line": 100
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:103",
+      "reason": "unresolved_pieces:異歩",
+      "line": 103
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:109",
+      "reason": "unresolved_pieces:異歩",
+      "line": 109
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:110",
+      "reason": "unresolved_pieces:異歩",
+      "line": 110
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:113",
+      "reason": "unresolved_pieces:異終",
+      "line": 113
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:117",
+      "reason": "unresolved_pieces:異𪚥",
+      "line": 117
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:118",
+      "reason": "unresolved_pieces:妨塔,極端,爆杖,破槍,補塔",
+      "line": 118
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:119",
+      "reason": "unresolved_pieces:妄駒",
+      "line": 119
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:120",
+      "reason": "unresolved_pieces:不茶,吉良,序兄,泥御,空承",
+      "line": 120
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:121",
+      "reason": "unresolved_pieces:藤井聡太",
+      "line": 121
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:122",
+      "reason": "unresolved_pieces:忍玉[aa],柏餅,桃玉,流星[おん。],無扉",
+      "line": 122
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:123",
+      "reason": "unresolved_pieces:埋立,爆杖",
+      "line": 123
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:124",
+      "reason": "unresolved_pieces:NotA隔離,Re:Re:剣,巨工,究極絶対雑魚極地,風売",
+      "line": 124
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:125",
+      "reason": "unresolved_pieces:NHK,宇沢,恐怖,極弱,金鬼",
+      "line": 125
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:126",
+      "reason": "unresolved_pieces:剛田,従者,望,棋雛,粘液(竜)",
+      "line": 126
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:127",
+      "reason": "unresolved_pieces:凍馬,凍龍,勝利,王冠,王国",
+      "line": 127
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:128",
+      "reason": "unresolved_pieces:Re:剣,Re:盾,な阪,不茶,二刀",
+      "line": 128
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:129",
+      "reason": "unresolved_pieces:3R,ぬぬ,妨塔,寿限無,廃城",
+      "line": 129
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:130",
+      "reason": "unresolved_pieces:3R,廃城,引替,最高裁判所,速早",
+      "line": 130
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:131",
+      "reason": "unresolved_pieces:暴評,特歩",
+      "line": 131
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:132",
+      "reason": "unresolved_pieces:自陣,２８５人",
+      "line": 132
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:133",
+      "reason": "unresolved_pieces:網記",
+      "line": 133
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:134",
+      "reason": "unresolved_pieces:変歩,普獣,最弱,金虎",
+      "line": 134
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:135",
+      "reason": "unresolved_pieces:埋立,涅槃",
+      "line": 135
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:136",
+      "reason": "unresolved_pieces:城猫,旅人,殺天",
+      "line": 136
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:妄想駒を使ったステージ:137",
+      "reason": "unresolved_pieces:張桂,張歩,張香,錬銀",
+      "line": 137
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_official_only:クリエイターダンジョンシリーズ:138",
+      "reason": "unresolved_pieces:18引,19引,にく,刀,子共",
+      "line": 138
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:高難易度ステージ:5",
+      "reason": "unresolved_pieces:上歩",
+      "line": 5
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:高難易度ステージ:6",
+      "reason": "unresolved_pieces:上歩",
+      "line": 6
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:高難易度ステージ:8",
+      "reason": "unresolved_pieces:張竜,張馬,錬銀",
+      "line": 8
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:高難易度ステージ:12",
+      "reason": "unresolved_pieces:橙玉",
+      "line": 12
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:高難易度ステージ:13",
+      "reason": "unresolved_pieces:司獅,堅塞,堅鷲,奮迅,教皇",
+      "line": 13
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:高難易度ステージ:14",
+      "reason": "unresolved_pieces:邪歩,黒馬",
+      "line": 14
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:高難易度ステージ:15",
+      "reason": "unresolved_pieces:忠義,白騎,聖歩",
+      "line": 15
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:高難易度ステージ:16",
+      "reason": "unresolved_pieces:蝕腐,融杯",
+      "line": 16
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:確定負けシリーズ:18",
+      "reason": "unresolved_pieces:破楽",
+      "line": 18
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:ステージ1シリーズ(妄想駒あり):63",
+      "reason": "unresolved_pieces:下歩",
+      "line": 63
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:将棋ステージシリーズ:68",
+      "reason": "unresolved_pieces:上歩",
+      "line": 68
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:将棋ステージシリーズ:69",
+      "reason": "unresolved_pieces:下歩",
+      "line": 69
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:将棋ステージシリーズ:70",
+      "reason": "unresolved_pieces:特歩",
+      "line": 70
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:将棋ステージシリーズ:71",
+      "reason": "unresolved_pieces:歩車",
+      "line": 71
+    },
+    {
+      "source": "fanmade_stages",
+      "name": "fanmade_high_diff:将棋ステージシリーズ:72",
+      "reason": "unresolved_pieces:古歩",
+      "line": 72
+    }
+  ]
+}
