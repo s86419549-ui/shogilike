@@ -403,6 +403,9 @@ final class ShogiLikeEngineTests: XCTestCase {
         e2.board = BoardState(width: 5, height: 5)
         e2.phase = .battle
         e2.currentSide = .enemy
+        _ = e2.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = e2.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = e2.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 2, y: 1))
         _ = e2.board.spawn(definitionId: "official:piece:cannon_platform", side: .player, at: BoardPos(x: 0, y: 4))
         AbilityEngine.runTurnStartEvents(in: e2)
         XCTAssertNil(e2.board.piece(at: BoardPos(x: 0, y: 3)))
