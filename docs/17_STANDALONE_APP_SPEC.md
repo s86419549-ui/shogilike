@@ -59,10 +59,11 @@ TitleView
 
 ## 3. GitHub Actions CI & 受入基準
 
-ワークフロー: `.github/workflows/ios-build.yml` (`macos-15`)
+ワークフロー: `.github/workflows/ios-build.yml` (`macos-26`)
 
 1. **`swift test` 全件パス**: エンジン単体テスト（盤面拡大、2大勝利条件、ダメージ計算、能力優先順、自動配置、PRNG再現性）が 0 failures で完了すること。
 2. **XcodeGen 生成成功**: `xcodegen generate` がエラーなく完了すること。
 3. **unsigned `.ipa` ビルド成功**: 実機インストール用の署名なし `.ipa` アーティファクトが出力されること。
-4. **禁止依存チェック**: `Sources/` 配下に `CydiaSubstrate` や `shogiloader` への参照が **0 件**であること。
-5. **非脱獄起動確認**: 実機 iOS 27.0.1 で `CODESIGNING` エラーなくタイトル→ドラフト→バトル→Mod画面が動作すること。
+4. **自動 GitHub Release 発行**: `main` ブランチへのプッシュ・`v*` タグプッシュ・手動実行時は自動で GitHub Release（`v1.0.0-build.<RUN_NUMBER>` または指定タグ、`isLatest: true`）を作成し `ShogiLike-unsigned.ipa` を添付すること。
+5. **禁止依存チェック**: `Sources/` 配下に `CydiaSubstrate` や `shogiloader` への参照が **0 件**であること。
+6. **非脱獄起動確認**: 実機 iOS 27.0.1 で `CODESIGNING` エラーなくタイトル→ドラフト→バトル→Mod画面が動作すること。

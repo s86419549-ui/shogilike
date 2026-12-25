@@ -28,7 +28,7 @@ C:\Users\shoma\Gemini\shogilike\
 ├── README.md                          # プロジェクト概要・ビルド・Mod導入手順
 ├── Package.swift                      # SwiftPM定義（ShogiLikeEngine / ShogiLikeApp / Tests）
 ├── project.yml                        # XcodeGenプロジェクト定義（iOS 16+）
-├── .github/workflows/ios-build.yml    # GitHub Actions（swift test + unsigned .ipa）
+├── .github/workflows/ios-build.yml    # GitHub Actions（swift test + unsigned .ipa + 自動Release, macos-26）
 ├── scripts/
 │   ├── parse_wiki_html.py             # shogihtml/*.html → docs/wiki/extracted/*.md（標準ライブラリのみ）
 │   └── build_game_data.py             # HTML/MD → Resources/*.json 生成・検証（--check 対応）

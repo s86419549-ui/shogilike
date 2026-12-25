@@ -3,6 +3,7 @@ name: iOS Build & Test
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -10,6 +11,8 @@ on:
 jobs:
   test-and-build:
     runs-on: macos-26
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -67,3 +70,28 @@ jobs:
         with:
           name: ShogiLike-unsigned-ipa
           path: ShogiLike-unsigned.ipa
+
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG="v1.0.0-build.${GITHUB_RUN_NUMBER}"
+          fi
+          NOTES="自動ビルドリリース（${TAG}）
+          - Commit: \`${GITHUB_SHA}\`
+          - Runner: \`macos-26\`
+          - 検証: 禁止依存 0 件 / JSON 整合性チェック通過 / \`swift test\` 全件パス / unsigned \`.ipa\` ビルド成功
+          - 添付ファイル: \`ShogiLike-unsigned.ipa\`（非脱獄 iOS 端末へ SideStore / AltStore 等で署名インストールして使用）"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ShogiLike-unsigned.ipa --clobber
+          else
+            gh release create "$TAG" ShogiLike-unsigned.ipa \
+              --target "$GITHUB_SHA" \
+              --title "ShogiLike ${TAG}" \
+              --notes "$NOTES" \
+              --latest
+          fi

@@ -30,6 +30,6 @@ targets:
         GENERATE_INFOPLIST_FILE: "NO"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: "NO"
-    frameworks:
-      - framework: JavaScriptCore.framework
-      - framework: AVFoundation.framework
+    dependencies:
+      - sdk: JavaScriptCore.framework
+      - sdk: AVFoundation.framework
