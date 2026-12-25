@@ -1190,7 +1190,7 @@ public enum AbilityEngine {
 
     private static func emptyAround(_ center: BoardPos, in board: BoardState) -> [BoardPos] {
         around1Offsets.compactMap { off in
-            let p = BoardPos(x: center.x + off.dx, y: center.y + off.dy)
+            let p = BoardPos(x: center.x + off.x, y: center.y + off.y)
             guard board.isInside(p), board.piece(at: p) == nil else { return nil }
             return p
         }
@@ -1203,7 +1203,7 @@ public enum AbilityEngine {
     private static func firstEmptyCardinal(_ center: BoardPos, in board: BoardState) -> BoardPos? {
         let offsets = [BoardPos(x: 0, y: -1), BoardPos(x: -1, y: 0), BoardPos(x: 1, y: 0), BoardPos(x: 0, y: 1)]
         return offsets.compactMap { off in
-            let p = BoardPos(x: center.x + off.dx, y: center.y + off.dy)
+            let p = BoardPos(x: center.x + off.x, y: center.y + off.y)
             guard board.isInside(p), board.piece(at: p) == nil else { return nil }
             return p
         }.first

@@ -282,7 +282,8 @@ public final class ModRuntime {
             self.pieceStateStore[uid] = dict
         }
         let setTileStatusBlock: @convention(block) (Int, Int, String, JSValue) -> Void = { [weak self] x, y, status, opts in
-            let turns = Int(opts?.forProperty("turns")?.toInt32() ?? 2)
+            let turnsVal = opts.forProperty("turns")
+            let turns = (turnsVal != nil && !turnsVal!.isUndefined) ? Int(turnsVal!.toInt32()) : 2
             self?.pendingTileStatuses.append((BoardPos(x: x, y: y), status, max(1, turns)))
         }
         let setTurnModeBlock: @convention(block) (String) -> Void = { [weak self] mode in

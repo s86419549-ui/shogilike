@@ -102,9 +102,9 @@ public struct PieceInstance: Identifiable, Equatable, Codable, Sendable {
 
     public var statusBadges: [String] {
         var badges = resistances.badgeLabels
-        let custom = customState.sorted(by: { $0.key < $1.key }).compactMap { k, v in
-            if v == "0" || v.isEmpty { return nil }
-            return "\(k):\(v)"
+        let custom: [String] = customState.sorted(by: { $0.key < $1.key }).compactMap { (pair: (key: String, value: String)) -> String? in
+            if pair.value == "0" || pair.value.isEmpty { return nil }
+            return "\(pair.key):\(pair.value)"
         }
         badges.append(contentsOf: custom)
         return badges
