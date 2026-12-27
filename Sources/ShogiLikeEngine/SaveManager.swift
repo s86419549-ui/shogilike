@@ -5,15 +5,27 @@ public enum AnimationSpeed: String, Codable, CaseIterable, Sendable {
     case fast
 
     public var displayName: String {
-        self == .normal ? "通常" : "高速"
+        self == .normal ? "普通" : "高速"
     }
 
     public var aiThinkDelay: Double {
-        self == .normal ? 0.50 : 0.12
+        self == .normal ? 0.45 : 0.12
     }
 
     public var autoMoveDelay: Double {
-        self == .normal ? 0.28 : 0.08
+        self == .normal ? 0.25 : 0.08
+    }
+}
+
+public struct BattleLogEntry: Identifiable, Codable, Equatable, Sendable {
+    public let id: UUID
+    public let text: String
+    public let side: Side?
+
+    public init(id: UUID = UUID(), text: String, side: Side? = nil) {
+        self.id = id
+        self.text = text
+        self.side = side
     }
 }
 
@@ -41,7 +53,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         enableFanmadePieces: Bool = false,
         selectedFanmadeStagePack: String? = nil,
         confirmSurrenderDialog: Bool = true,
-        showClearDataHardPrompt: Bool = false
+        showClearDataHardPrompt: Bool = true
     ) {
         self.schemaVersion = schemaVersion
         self.playerName = playerName
@@ -155,6 +167,7 @@ public struct MidRunSaveData: Codable, Equatable, Sendable {
     public var activeBGMTrackID: String?
     public var activeBGMOverride: BGMOverride?
     public var battleLogTail: [String]
+    public var battleLogEntries: [BattleLogEntry]?
 
     public init(
         schemaVersion: Int = 1,
@@ -176,7 +189,8 @@ public struct MidRunSaveData: Codable, Equatable, Sendable {
         currentDraftChoiceIDs: [String],
         activeBGMTrackID: String?,
         activeBGMOverride: BGMOverride?,
-        battleLogTail: [String]
+        battleLogTail: [String],
+        battleLogEntries: [BattleLogEntry]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.savedAtISO8601 = savedAtISO8601
@@ -198,6 +212,7 @@ public struct MidRunSaveData: Codable, Equatable, Sendable {
         self.activeBGMTrackID = activeBGMTrackID
         self.activeBGMOverride = activeBGMOverride
         self.battleLogTail = battleLogTail
+        self.battleLogEntries = battleLogEntries
     }
 }
 

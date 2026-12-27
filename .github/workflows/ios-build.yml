@@ -71,7 +71,17 @@ jobs:
           test -f "$PLIST" || { echo "ERROR: Missing $PLIST"; exit 1; }
           test -f "$EXEC" || { echo "ERROR: Missing executable $EXEC"; exit 1; }
           test ! -d "$APP_DIR/Resources" || { echo "ERROR: Reserved directory $APP_DIR/Resources must not exist in iOS shallow bundle"; exit 1; }
+          test ! -d "$APP_DIR/Audio" || { echo "ERROR: Nested directory $APP_DIR/Audio must not exist in iOS shallow bundle (must be flattened)"; exit 1; }
           test -f "$APP_DIR/official_pieces.json" || { echo "ERROR: Missing flattened official_pieces.json in $APP_DIR"; exit 1; }
+          for audio_slot in \
+            bgm_title bgm_battle_early bgm_battle_mid bgm_battle_boss bgm_battle_endgame \
+            bgm_override_shining_star bgm_override_hoshi_mari bgm_override_hope \
+            bgm_victory bgm_defeat bgm_credits \
+            se_fusuma_open se_select se_move se_attack_hit se_destroy se_beam_fire \
+            se_promote se_transform se_guts se_evade se_warning se_blocked; do
+            test -s "$APP_DIR/${audio_slot}.mp3" || { echo "ERROR: Missing or empty flattened ${audio_slot}.mp3 in $APP_DIR"; exit 1; }
+          done
+          echo "OK: All 23 MP3 assets are flattened at app root."
           plutil -lint "$PLIST"
           echo "=== Info.plist (plutil -p) ==="
           plutil -p "$PLIST"

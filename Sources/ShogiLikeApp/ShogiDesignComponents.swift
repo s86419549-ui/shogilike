@@ -29,22 +29,53 @@ struct OutlinedText: View {
     }
 }
 
-// MARK: - 五角形将棋駒シェイプ
+// MARK: - 本家準拠 将棋駒シェイプ（肩が浅く底辺が広い五角形）
 
-/// 本家『将棋ライク』と同じ五角形の将棋駒形状。
+/// 本家『将棋ライク』iOS実機準拠の正規化五角形座標:
+/// (0.50, 0.01) -> (0.84, 0.09) -> (0.98, 0.99) -> (0.02, 0.99) -> (0.16, 0.09)
 struct ShogiPieceShape: Shape {
     func path(in rect: CGRect) -> Path {
         let w = rect.width
         let h = rect.height
         var path = Path()
-        path.move(to: CGPoint(x: w * 0.50, y: 0))
-        path.addLine(to: CGPoint(x: w * 0.87, y: h * 0.16))
-        path.addLine(to: CGPoint(x: w * 0.98, y: h * 0.98))
-        path.addLine(to: CGPoint(x: w * 0.02, y: h * 0.98))
-        path.addLine(to: CGPoint(x: w * 0.13, y: h * 0.16))
+        path.move(to: CGPoint(x: w * 0.50, y: h * 0.01))
+        path.addLine(to: CGPoint(x: w * 0.84, y: h * 0.09))
+        path.addLine(to: CGPoint(x: w * 0.98, y: h * 0.99))
+        path.addLine(to: CGPoint(x: w * 0.02, y: h * 0.99))
+        path.addLine(to: CGPoint(x: w * 0.16, y: h * 0.09))
         path.closeSubpath()
         return path
     }
+}
+
+// MARK: - カラーパレット定数（docs/09 準拠）
+
+enum ShogiPalette {
+    static let inkBlack = Color(red: 0x11 / 255.0, green: 0x11 / 255.0, blue: 0x11 / 255.0)
+    static let promotedRed = Color(red: 0xD9 / 255.0, green: 0x10 / 255.0, blue: 0x10 / 255.0)
+    static let statATK = Color(red: 0xE6 / 255.0, green: 0x14 / 255.0, blue: 0x14 / 255.0)
+    static let statDEF = Color(red: 0x14 / 255.0, green: 0x55 / 255.0, blue: 0xEB / 255.0)
+    static let statHP = Color(red: 0x0F / 255.0, green: 0xA8 / 255.0, blue: 0x28 / 255.0)
+
+    static let gridSlidePink = Color(red: 0xE8 / 255.0, green: 0x78 / 255.0, blue: 0xB8 / 255.0)
+    static let gridStepYellow = Color(red: 0xF5 / 255.0, green: 0xD5 / 255.0, blue: 0x3B / 255.0)
+    static let gridEffectCyan = Color(red: 0x52 / 255.0, green: 0xDC / 255.0, blue: 0xFA / 255.0)
+    static let gridEmptyGray = Color(white: 0.24)
+
+    static let territoryEnemy = Color(red: 0x3A / 255.0, green: 0x1E / 255.0, blue: 0xB8 / 255.0)
+    static let territoryPlayer = Color(red: 0xD8 / 255.0, green: 0x28 / 255.0, blue: 0x48 / 255.0)
+
+    static let buttonBlue = Color(red: 0x1E / 255.0, green: 0x50 / 255.0, blue: 0xE6 / 255.0)
+    static let buttonRed = Color(red: 0xE6 / 255.0, green: 0x20 / 255.0, blue: 0x20 / 255.0)
+
+    static let logPlayerBlue = Color(red: 0x28 / 255.0, green: 0x68 / 255.0, blue: 0xD8 / 255.0)
+    static let logEnemyRed = Color(red: 0xD8 / 255.0, green: 0x28 / 255.0, blue: 0x28 / 255.0)
+
+    static let crimsonBgTop = Color(red: 0x8C / 255.0, green: 0x0A / 255.0, blue: 0x14 / 255.0)
+    static let crimsonBgBottom = Color(red: 0xA8 / 255.0, green: 0x12 / 255.0, blue: 0x1E / 255.0)
+
+    static let sliderGoldTop = Color(red: 0xF5 / 255.0, green: 0xA6 / 255.0, blue: 0x23 / 255.0)
+    static let sliderGoldBottom = Color(red: 0xE0 / 255.0, green: 0x7B / 255.0, blue: 0x10 / 255.0)
 }
 
 // MARK: - レアリティ配色ヘルパー
@@ -55,8 +86,8 @@ enum ShogiRarityStyle {
         case .common:
             return LinearGradient(
                 colors: [
-                    Color(red: 0.99, green: 0.74, blue: 0.44),
-                    Color(red: 0.97, green: 0.61, blue: 0.31)
+                    Color(red: 0xF6 / 255.0, green: 0xA9 / 255.0, blue: 0x69 / 255.0),
+                    Color(red: 0xF2 / 255.0, green: 0x9D / 255.0, blue: 0x58 / 255.0)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -64,62 +95,104 @@ enum ShogiRarityStyle {
         case .silver:
             return LinearGradient(
                 colors: [
-                    Color(red: 0.89, green: 0.92, blue: 0.96),
-                    Color(red: 0.66, green: 0.72, blue: 0.79)
+                    Color(red: 0xF0 / 255.0, green: 0xF3 / 255.0, blue: 0xF7 / 255.0),
+                    Color(red: 0xBF / 255.0, green: 0xC7 / 255.0, blue: 0xD0 / 255.0)
                 ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                startPoint: .top,
+                endPoint: .bottom
             )
         case .gold:
             return LinearGradient(
                 colors: [
-                    Color(red: 1.00, green: 0.93, blue: 0.34),
-                    Color(red: 0.91, green: 0.68, blue: 0.08)
+                    Color(red: 0xFC / 255.0, green: 0xE0 / 255.0, blue: 0x4B / 255.0),
+                    Color(red: 0xE2 / 255.0, green: 0xA4 / 255.0, blue: 0x14 / 255.0)
                 ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                startPoint: .top,
+                endPoint: .bottom
             )
         case .secret:
+            // 縦方向（上→下）の高彩度レインボーグラデーション
             return LinearGradient(
                 colors: [
-                    Color(red: 1.00, green: 0.56, blue: 0.72),
-                    Color(red: 1.00, green: 0.93, blue: 0.42),
-                    Color(red: 0.52, green: 0.94, blue: 0.76),
-                    Color(red: 0.54, green: 0.72, blue: 1.00),
-                    Color(red: 0.85, green: 0.54, blue: 1.00)
+                    Color(red: 0xFF / 255.0, green: 0x40 / 255.0, blue: 0x20 / 255.0),
+                    Color(red: 0xFF / 255.0, green: 0xEE / 255.0, blue: 0x20 / 255.0),
+                    Color(red: 0x40 / 255.0, green: 0xEE / 255.0, blue: 0x50 / 255.0),
+                    Color(red: 0x20 / 255.0, green: 0xE0 / 255.0, blue: 0xFF / 255.0),
+                    Color(red: 0x28 / 255.0, green: 0x60 / 255.0, blue: 0xFF / 255.0)
                 ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                startPoint: .top,
+                endPoint: .bottom
             )
         case .specialColor:
             switch specialColor {
             case "crimson":
-                return LinearGradient(colors: [Color(red: 0.86, green: 0.14, blue: 0.18), Color(red: 0.48, green: 0.04, blue: 0.08)], startPoint: .top, endPoint: .bottom)
+                // 終末等: 鮮烈な深紅 #E61C1C（黒文字 #111111）
+                let crimson = Color(red: 0xE6 / 255.0, green: 0x1C / 255.0, blue: 0x1C / 255.0)
+                return LinearGradient(colors: [crimson, crimson], startPoint: .top, endPoint: .bottom)
             case "black":
-                return LinearGradient(colors: [Color(red: 0.30, green: 0.28, blue: 0.34), Color(red: 0.10, green: 0.09, blue: 0.12)], startPoint: .top, endPoint: .bottom)
-            case "white":
-                return LinearGradient(colors: [Color.white, Color(red: 0.88, green: 0.90, blue: 0.94)], startPoint: .top, endPoint: .bottom)
+                return LinearGradient(
+                    colors: [Color(red: 0.22, green: 0.21, blue: 0.24), Color(red: 0.10, green: 0.10, blue: 0.12)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             case "navy":
-                return LinearGradient(colors: [Color(red: 0.22, green: 0.32, blue: 0.68), Color(red: 0.09, green: 0.13, blue: 0.34)], startPoint: .top, endPoint: .bottom)
+                return LinearGradient(
+                    colors: [Color(red: 0.18, green: 0.27, blue: 0.58), Color(red: 0.09, green: 0.13, blue: 0.34)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            case "purple":
+                return LinearGradient(
+                    colors: [Color(red: 0.48, green: 0.22, blue: 0.68), Color(red: 0.30, green: 0.12, blue: 0.46)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            case "white":
+                return LinearGradient(
+                    colors: [Color.white, Color(red: 0.92, green: 0.94, blue: 0.97)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             case "brown":
-                return LinearGradient(colors: [Color(red: 0.62, green: 0.40, blue: 0.24), Color(red: 0.38, green: 0.22, blue: 0.12)], startPoint: .top, endPoint: .bottom)
+                return LinearGradient(
+                    colors: [Color(red: 0.66, green: 0.44, blue: 0.26), Color(red: 0.52, green: 0.32, blue: 0.18)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             case "orange":
-                return LinearGradient(colors: [Color(red: 1.0, green: 0.64, blue: 0.22), Color(red: 0.88, green: 0.38, blue: 0.08)], startPoint: .top, endPoint: .bottom)
+                return LinearGradient(
+                    colors: [Color(red: 1.0, green: 0.64, blue: 0.22), Color(red: 0.92, green: 0.48, blue: 0.12)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             case "red_white":
-                return LinearGradient(colors: [Color(red: 0.92, green: 0.26, blue: 0.26), Color.white], startPoint: .top, endPoint: .bottom)
+                return LinearGradient(
+                    colors: [Color(red: 0.92, green: 0.24, blue: 0.24), Color.white],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             default:
-                return LinearGradient(colors: [Color(red: 0.72, green: 0.45, blue: 0.88), Color(red: 0.42, green: 0.18, blue: 0.62)], startPoint: .top, endPoint: .bottom)
+                return LinearGradient(
+                    colors: [
+                        Color(red: 0xF6 / 255.0, green: 0xA9 / 255.0, blue: 0x69 / 255.0),
+                        Color(red: 0xF2 / 255.0, green: 0x9D / 255.0, blue: 0x58 / 255.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             }
         }
     }
 
+    /// 白文字（#FFFFFF）を使用するのは black / navy / purple 濃色系のみ。
+    /// crimson（終末等）は必ず黒文字（#111111）。
     static func usesLightInk(for rarity: PieceRarity, specialColor: String? = nil) -> Bool {
         guard rarity == .specialColor else { return false }
-        return specialColor == "crimson" || specialColor == "black" || specialColor == "navy" || specialColor == "brown"
+        return specialColor == "black" || specialColor == "navy" || specialColor == "purple"
     }
 }
 
-// MARK: - 縦書き駒名
+// MARK: - 縦書き駒名（明朝）
 
 private struct VerticalPieceNameView: View {
     let name: String
@@ -128,7 +201,7 @@ private struct VerticalPieceNameView: View {
 
     var body: some View {
         let chars = Array(name)
-        VStack(spacing: chars.count >= 3 ? -fontSize * 0.16 : -fontSize * 0.08) {
+        VStack(spacing: chars.count >= 3 ? -fontSize * 0.14 : -fontSize * 0.06) {
             ForEach(0..<chars.count, id: \.self) { idx in
                 Text(String(chars[idx]))
                     .font(.system(size: fontSize, weight: .black, design: .serif))
@@ -140,11 +213,12 @@ private struct VerticalPieceNameView: View {
     }
 }
 
-// MARK: - 五角形将棋駒ビュー（盤面・ドラフト・詳細アイコン共通）
+// MARK: - フラット将棋駒ビュー（盤面・ドラフト・詳細・図鑑共通）
 
-/// 動画準拠の五角形将棋駒ビュー。
-/// - 敵軍は180°回転（下向き）
-/// - 四隅数値（左上＝攻赤・右上＝防青・右下＝体緑、すべて白縁取り、0は非表示）
+/// 本家準拠の完全フラット塗り将棋駒ビュー。
+/// - 通常時は枠線なし・ドロップシャドウなし。選択時のみ黄色枠線。
+/// - 180°回転するのは駒シルエットと縦書き明朝漢字のみ。
+/// - 敵駒の角数値は絶対に反転しない（左上=攻赤, 右上=防青, 右下=体緑）。
 struct ShogiPieceView: View {
     let name: String
     let rarity: PieceRarity
@@ -159,98 +233,107 @@ struct ShogiPieceView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let size = min(geo.size.width, geo.size.height)
+            let w = geo.size.width
+            let h = geo.size.height
+            let minDim = min(w, h)
             let isEnemy = (side == .enemy)
+            let bodyW = showsStats ? w * 0.84 : w
+            let bodyH = showsStats ? h * 0.88 : h
             let charCount = max(1, name.count)
             let baseCharFont = charCount == 1
-                ? size * 0.43
-                : (charCount == 2 ? size * 0.31 : max(7.5, size * 0.23))
-            let statFont = max(7.5, size * 0.23)
-            let statStroke = max(0.55, size * 0.024)
+                ? minDim * (showsStats ? 0.42 : 0.48)
+                : (charCount == 2
+                    ? minDim * (showsStats ? 0.30 : 0.35)
+                    : max(7.0, minDim * 0.22))
+            let statFont = max(8.0, minDim * 0.28)
+            let statStroke = max(0.85, minDim * 0.036)
             let inkColor: Color = isPromoted
-                ? .red
-                : (ShogiRarityStyle.usesLightInk(for: rarity, specialColor: specialColor) ? .white : .black)
+                ? ShogiPalette.promotedRed
+                : (ShogiRarityStyle.usesLightInk(for: rarity, specialColor: specialColor) ? .white : ShogiPalette.inkBlack)
 
             ZStack {
-                ShogiPieceShape()
-                    .fill(ShogiRarityStyle.gradient(for: rarity, specialColor: specialColor))
-                    .overlay(
-                        ShogiPieceShape()
-                            .stroke(
-                                isSelected ? Color.yellow : Color.black.opacity(0.28),
-                                lineWidth: isSelected ? 2.4 : 0.8
-                            )
-                    )
-                    .shadow(color: .black.opacity(0.25), radius: 1.5, x: 0, y: 1.5)
-                    .rotationEffect(.degrees(isEnemy ? 180 : 0))
+                // 駒本体（完全フラット塗り・影なし・通常枠線なし）
+                ZStack {
+                    ShogiPieceShape()
+                        .fill(ShogiRarityStyle.gradient(for: rarity, specialColor: specialColor))
+                        .overlay(
+                            Group {
+                                if isSelected {
+                                    ShogiPieceShape()
+                                        .stroke(Color.yellow, lineWidth: 2.5)
+                                }
+                            }
+                        )
+                        .rotationEffect(.degrees(isEnemy ? 180 : 0))
 
-                VerticalPieceNameView(name: name, fontSize: baseCharFont, color: inkColor)
-                    .offset(y: isEnemy ? -size * 0.065 : size * 0.065)
-                    .rotationEffect(.degrees(isEnemy ? 180 : 0))
+                    VerticalPieceNameView(name: name, fontSize: baseCharFont, color: inkColor)
+                        .offset(y: isEnemy ? -bodyH * 0.04 : bodyH * 0.04)
+                        .rotationEffect(.degrees(isEnemy ? 180 : 0))
+                }
+                .frame(width: bodyW, height: bodyH)
 
+                // 四隅数値（味方・敵ともに絶対に反転しない正立固定）
                 if showsStats {
-                    // 動画準拠: 自軍は 左上=攻(赤) 右上=防(青) 右下=体(緑)
-                    // 敵軍は 180°回転位置（右下=攻(赤) 左下=防(青) 左上=体(緑)）で視認性を保つ
                     statCornerOverlay(
                         atk: atkText,
                         def: defText,
                         hp: hpText,
                         fontSize: statFont,
-                        strokeWidth: statStroke,
-                        isEnemy: isEnemy
+                        strokeWidth: statStroke
                     )
                 }
             }
-            .frame(width: geo.size.width, height: geo.size.height)
+            .frame(width: w, height: h)
         }
     }
 
     @ViewBuilder
-    private func statCornerOverlay(atk: String?, def: String?, hp: String?, fontSize: CGFloat, strokeWidth: CGFloat, isEnemy: Bool) -> some View {
-        let font = Font.system(size: fontSize, weight: .black, design: .rounded)
-        if !isEnemy {
-            VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    if let atk {
-                        OutlinedText(text: atk, font: font, textColor: Color(red: 0.88, green: 0.12, blue: 0.12), strokeColor: .white, lineWidth: strokeWidth)
-                    }
-                    Spacer(minLength: 0)
-                    if let def {
-                        OutlinedText(text: def, font: font, textColor: Color(red: 0.10, green: 0.36, blue: 0.90), strokeColor: .white, lineWidth: strokeWidth)
-                    }
+    private func statCornerOverlay(
+        atk: String?,
+        def: String?,
+        hp: String?,
+        fontSize: CGFloat,
+        strokeWidth: CGFloat
+    ) -> some View {
+        let font = Font.system(size: fontSize, weight: .black, design: .default)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                if let atk {
+                    OutlinedText(
+                        text: atk,
+                        font: font,
+                        textColor: ShogiPalette.statATK,
+                        strokeColor: .white,
+                        lineWidth: strokeWidth
+                    )
                 }
                 Spacer(minLength: 0)
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    if let hp {
-                        OutlinedText(text: hp, font: font, textColor: Color(red: 0.08, green: 0.62, blue: 0.18), strokeColor: .white, lineWidth: strokeWidth)
-                    }
+                if let def {
+                    OutlinedText(
+                        text: def,
+                        font: font,
+                        textColor: ShogiPalette.statDEF,
+                        strokeColor: .white,
+                        lineWidth: strokeWidth
+                    )
                 }
             }
-            .padding(.horizontal, 1.5)
-            .padding(.vertical, 1)
-        } else {
-            VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    if let hp {
-                        OutlinedText(text: hp, font: font, textColor: Color(red: 0.08, green: 0.62, blue: 0.18), strokeColor: .white, lineWidth: strokeWidth)
-                    }
-                    Spacer(minLength: 0)
-                }
+            Spacer(minLength: 0)
+            HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                HStack(spacing: 0) {
-                    if let def {
-                        OutlinedText(text: def, font: font, textColor: Color(red: 0.10, green: 0.36, blue: 0.90), strokeColor: .white, lineWidth: strokeWidth)
-                    }
-                    Spacer(minLength: 0)
-                    if let atk {
-                        OutlinedText(text: atk, font: font, textColor: Color(red: 0.88, green: 0.12, blue: 0.12), strokeColor: .white, lineWidth: strokeWidth)
-                    }
+                if let hp {
+                    OutlinedText(
+                        text: hp,
+                        font: font,
+                        textColor: ShogiPalette.statHP,
+                        strokeColor: .white,
+                        lineWidth: strokeWidth
+                    )
                 }
             }
-            .padding(.horizontal, 1.5)
-            .padding(.vertical, 1)
         }
+        .padding(.horizontal, 1)
+        .padding(.vertical, 0.5)
     }
 }
 
@@ -304,47 +387,61 @@ extension ShogiPieceView {
     }
 }
 
-// MARK: - 5×5 移動範囲グリッド
+// MARK: - 7×7 移動範囲グリッド（相対座標 -3...3）
 
-/// 動画準拠の 5×5 移動範囲グリッド（中央オレンジ五角形・通常＝黄・直線＝紫・効果＝水色）。
+/// 本家実機準拠の 7×7 移動範囲グリッド。
+/// - 中央 (0,0): 濃灰背景＋ミニ橙将棋駒アイコン
+/// - 走り（スライド k = 1...3）: ピンクマゼンタ #E878B8
+/// - 1歩・跳躍・全マス移動（葬送含む）: 黄色 #F5D53B
+/// - 特殊効果範囲: シアン #52DCFA
+/// - 空マス: Color(white: 0.24) + 全セル 0.75pt 白罫線
 struct MoveRangeGridView: View {
     let definition: PieceDefinition
-    var cellSize: CGFloat = 14
+    var cellSize: CGFloat = 13.5
     var isEnemy: Bool = false
 
     var body: some View {
         let stepSet = Set(definition.moves.map { isEnemy ? GridOffset(-$0.dx, -$0.dy) : $0 })
         let effectSet = Set(definition.effectRange.map { isEnemy ? GridOffset(-$0.dx, -$0.dy) : $0 })
         let slideSet = computeSlideCells()
+        let isSousou = (definition.id == "official:piece:sousou")
 
-        VStack(spacing: 1) {
-            ForEach(-2...2, id: \.self) { dy in
-                HStack(spacing: 1) {
-                    ForEach(-2...2, id: \.self) { dx in
+        VStack(spacing: 0) {
+            ForEach(-3...3, id: \.self) { dy in
+                HStack(spacing: 0) {
+                    ForEach(-3...3, id: \.self) { dx in
                         let off = GridOffset(dx, dy)
                         let isCenter = (dx == 0 && dy == 0)
                         ZStack {
                             Rectangle()
-                                .fill(cellColor(off: off, isCenter: isCenter, stepSet: stepSet, slideSet: slideSet, effectSet: effectSet))
-                                .overlay(
-                                    Rectangle()
-                                        .stroke(Color.white.opacity(0.65), lineWidth: 0.7)
+                                .fill(
+                                    cellColor(
+                                        off: off,
+                                        isCenter: isCenter,
+                                        isSousou: isSousou,
+                                        stepSet: stepSet,
+                                        slideSet: slideSet,
+                                        effectSet: effectSet
+                                    )
                                 )
                             if isCenter {
                                 ShogiPieceShape()
-                                    .fill(Color(red: 0.98, green: 0.65, blue: 0.28))
-                                    .overlay(ShogiPieceShape().stroke(Color.white.opacity(0.8), lineWidth: 0.5))
-                                    .padding(1.5)
+                                    .fill(Color(red: 0xF6 / 255.0, green: 0xA9 / 255.0, blue: 0x69 / 255.0))
+                                    .padding(1.2)
                                     .rotationEffect(.degrees(isEnemy ? 180 : 0))
                             }
                         }
                         .frame(width: cellSize, height: cellSize)
+                        .overlay(
+                            Rectangle()
+                                .stroke(Color.white, lineWidth: 0.75)
+                        )
                     }
                 }
             }
         }
-        .background(Color.black.opacity(0.45))
-        .overlay(Rectangle().stroke(Color.white.opacity(0.75), lineWidth: 1))
+        .background(ShogiPalette.gridEmptyGray)
+        .overlay(Rectangle().stroke(Color.white, lineWidth: 0.75))
     }
 
     private func computeSlideCells() -> Set<GridOffset> {
@@ -352,10 +449,10 @@ struct MoveRangeGridView: View {
         for dir in definition.slideDirections {
             let ddx = isEnemy ? -dir.dx : dir.dx
             let ddy = isEnemy ? -dir.dy : dir.dy
-            for k in 1...2 {
+            for k in 1...3 {
                 let x = ddx * k
                 let y = ddy * k
-                if abs(x) <= 2 && abs(y) <= 2 {
+                if abs(x) <= 3 && abs(y) <= 3 {
                     result.insert(GridOffset(x, y))
                 }
             }
@@ -366,23 +463,41 @@ struct MoveRangeGridView: View {
     private func cellColor(
         off: GridOffset,
         isCenter: Bool,
+        isSousou: Bool,
         stepSet: Set<GridOffset>,
         slideSet: Set<GridOffset>,
         effectSet: Set<GridOffset>
     ) -> Color {
-        if isCenter { return Color(red: 0.34, green: 0.22, blue: 0.28) }
-        if definition.canMoveAnywhere { return Color(red: 0.78, green: 0.56, blue: 0.94).opacity(0.75) }
-        if effectSet.contains(off) { return Color(red: 0.30, green: 0.85, blue: 0.95).opacity(0.85) }
-        if slideSet.contains(off) { return Color(red: 0.86, green: 0.62, blue: 0.92).opacity(0.90) }
-        if stepSet.contains(off) { return Color(red: 0.98, green: 0.84, blue: 0.32).opacity(0.95) }
-        return Color(red: 0.34, green: 0.25, blue: 0.31).opacity(0.85)
+        if isCenter { return ShogiPalette.gridEmptyGray }
+        if isSousou { return ShogiPalette.gridStepYellow }
+        if effectSet.contains(off) { return ShogiPalette.gridEffectCyan }
+        if slideSet.contains(off) { return ShogiPalette.gridSlidePink }
+        if definition.canMoveAnywhere || stepSet.contains(off) { return ShogiPalette.gridStepYellow }
+        return ShogiPalette.gridEmptyGray
     }
 }
 
-// MARK: - 駒詳細パネル（BattleView / DraftView 共通）
+// MARK: - 駒詳細パネル（BattleView / DraftView / EncyclopediaView 共通）
 
-/// 暗い半透明角丸ボックス＋細い白枠の詳細パネル。
-/// 白背景に白文字の視認性バグを根本解消する。
+private struct ScrollContentHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+private struct ScrollOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+/// 濃色半透明角丸＋白枠の詳細パネル。
+/// - 左: 数値なしミニ駒アイコン＋全白文字（攻撃：/ 防御：/ 体力：、右揃え、RGB色分けなし）
+/// - 中: 7×7 移動範囲グリッド
+/// - 右: 白文字左揃え説明文＋長文時は右端に太めの白丸縦スクロールバー
+/// - 右端タブ: 成り先がある場合のみ縦書き白枠角丸カプセル「成りを見る」
 struct PieceDetailPanelView: View {
     let definition: PieceDefinition
     let atkDisplay: String
@@ -396,120 +511,156 @@ struct PieceDetailPanelView: View {
     var panelHeight: CGFloat = 118
     var isEnemy: Bool = false
 
+    @State private var textContentHeight: CGFloat = 0
+    @State private var textOffsetY: CGFloat = 0
+
     var body: some View {
-        HStack(spacing: 8) {
-            // 左: 五角形アイコン + 攻撃 / 防御 / 体力
-            VStack(spacing: 4) {
+        let viewportHeight = max(40, panelHeight - 16)
+        HStack(spacing: 7) {
+            // 左: 数値なしミニ駒アイコン + 全白文字の縦並びステータス
+            VStack(spacing: 3) {
                 ShogiPieceView.from(
                     definition: definition,
                     isPromoted: isPromoted,
                     showsStats: false
                 )
-                .frame(width: 44, height: 48)
+                .frame(width: 40, height: 44)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    statRow(label: "攻撃", value: atkDisplay, color: Color(red: 1.0, green: 0.56, blue: 0.56))
-                    statRow(label: "防御", value: defDisplay, color: Color(red: 0.58, green: 0.78, blue: 1.0))
-                    statRow(label: "体力", value: hpDisplay, color: Color(red: 0.56, green: 0.96, blue: 0.62))
+                    statRow(label: "攻撃：", value: atkDisplay)
+                    statRow(label: "防御：", value: defDisplay)
+                    statRow(label: "体力：", value: hpDisplay)
                 }
             }
-            .frame(width: 76)
+            .frame(width: 68)
 
-            // 中央: 5×5 移動範囲グリッド
-            VStack(spacing: 2) {
-                MoveRangeGridView(definition: definition, cellSize: 13.5, isEnemy: isEnemy)
-                if isEnemy {
-                    Text("敵方向基準")
-                        .font(.system(size: 7.5, weight: .bold))
-                        .foregroundColor(.white.opacity(0.75))
-                }
-            }
+            // 中央: 7×7 移動範囲グリッド
+            MoveRangeGridView(
+                definition: definition,
+                cellSize: min(14.0, (panelHeight - 16) / 7.0),
+                isEnemy: isEnemy
+            )
 
-            // 右: スクロール可能な説明文
-            ScrollView(.vertical, showsIndicators: true) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 4) {
-                        Text(definition.displayName)
-                            .font(.caption.bold())
-                            .foregroundColor(isPromoted ? Color(red: 1.0, green: 0.45, blue: 0.45) : .white)
-                        if isPreviewingPromotion {
-                            Text("成り")
-                                .font(.system(size: 8, weight: .bold))
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 1)
-                                .background(Color.purple.opacity(0.65), in: Capsule())
-                                .foregroundColor(.white)
+            // 右: 白文字・左揃えの説明文 + 太めの白丸縦スクロールバー
+            HStack(spacing: 3) {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 4) {
+                            Text(definition.displayName)
+                                .font(.system(size: 11.5, weight: .bold))
+                                .foregroundColor(isPromoted ? Color(red: 1.0, green: 0.48, blue: 0.48) : .white)
+                            if isPreviewingPromotion {
+                                Text("成り")
+                                    .font(.system(size: 8, weight: .bold))
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 1)
+                                    .background(Color.white.opacity(0.24), in: Capsule())
+                                    .foregroundColor(.white)
+                            }
+                            if definition.source == .fanmade {
+                                Text("妄想")
+                                    .font(.system(size: 8, weight: .bold))
+                                    .padding(.horizontal, 4)
+                                    .padding(.vertical, 1)
+                                    .background(Color.pink.opacity(0.75), in: Capsule())
+                                    .foregroundColor(.white)
+                            }
                         }
-                        if definition.source == .fanmade {
-                            Text("妄想")
-                                .font(.system(size: 8, weight: .bold))
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 1)
-                                .background(Color.pink.opacity(0.65), in: Capsule())
-                                .foregroundColor(.white)
+
+                        if !resistanceBadges.isEmpty {
+                            Text(resistanceBadges.joined(separator: " / "))
+                                .font(.system(size: 8.5, weight: .semibold))
+                                .foregroundColor(.white.opacity(0.88))
+                        }
+
+                        Text(definition.abilityText.isEmpty ? "通常の移動駒。" : definition.abilityText)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        GeometryReader { inner in
+                            Color.clear
+                                .preference(key: ScrollContentHeightKey.self, value: inner.size.height)
+                                .preference(key: ScrollOffsetKey.self, value: inner.frame(in: .named("detailScroll")).minY)
+                        }
+                    )
+                }
+                .coordinateSpace(name: "detailScroll")
+                .frame(height: viewportHeight)
+                .onPreferenceChange(ScrollContentHeightKey.self) { h in
+                    textContentHeight = h
+                }
+                .onPreferenceChange(ScrollOffsetKey.self) { y in
+                    textOffsetY = y
+                }
+
+                // 長文時のみ太めの白丸縦スクロールバーを表示
+                if textContentHeight > viewportHeight + 2 {
+                    GeometryReader { _ in
+                        let ratio = min(1.0, viewportHeight / max(textContentHeight, 1))
+                        let thumbH = max(18, viewportHeight * ratio)
+                        let maxScroll = max(1, textContentHeight - viewportHeight)
+                        let progress = min(max(-textOffsetY / maxScroll, 0), 1)
+                        let thumbY = (viewportHeight - thumbH) * progress
+
+                        ZStack(alignment: .top) {
+                            Capsule()
+                                .fill(Color.white.opacity(0.22))
+                                .frame(width: 4.5, height: viewportHeight)
+                            Capsule()
+                                .fill(Color.white)
+                                .frame(width: 4.5, height: thumbH)
+                                .offset(y: thumbY)
                         }
                     }
-
-                    if !resistanceBadges.isEmpty {
-                        Text(resistanceBadges.joined(separator: " / "))
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundColor(Color(red: 0.82, green: 0.90, blue: 1.0))
-                    }
-
-                    Text(definition.abilityText.isEmpty ? "通常の移動駒。" : definition.abilityText)
-                        .font(.system(size: 10.5))
-                        .foregroundColor(.white.opacity(0.92))
-                        .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 5, height: viewportHeight)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.trailing, 2)
             }
-            .frame(maxHeight: panelHeight - 16)
 
-            // 右端: 縦書き「成りを見る」ボタン（多段成り巡回）
+            // 右端タブ: 縦書き白枠角丸カプセル「成りを見る」
             if hasPromotionChain {
                 Button(action: onCyclePromotion) {
-                    VStack(spacing: 1) {
-                        Text("▼")
-                            .font(.system(size: 8, weight: .bold))
-                        let labelChars = Array("成りを見る")
-                        ForEach(0..<labelChars.count, id: \.self) { idx in
-                            Text(String(labelChars[idx]))
-                                .font(.system(size: 10, weight: .bold))
+                    VStack(spacing: 1.5) {
+                        ForEach(Array("成りを見る").enumerated(), id: \.offset) { _, ch in
+                            Text(String(ch))
+                                .font(.system(size: 9.5, weight: .bold))
                         }
                     }
                     .foregroundColor(.white)
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 5)
-                    .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.65), lineWidth: 1))
+                    .padding(.vertical, 7)
+                    .padding(.horizontal, 4.5)
+                    .background(Color.black.opacity(0.35), in: Capsule())
+                    .overlay(Capsule().stroke(Color.white, lineWidth: 1.25))
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 9)
         .padding(.vertical, 8)
         .frame(height: panelHeight)
-        .background(Color.black.opacity(0.80), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.85), lineWidth: 1.5))
+        .background(Color.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white, lineWidth: 1.5))
     }
 
-    private func statRow(label: String, value: String, color: Color) -> some View {
-        HStack(spacing: 2) {
-            Text("\(label):")
+    private func statRow(label: String, value: String) -> some View {
+        HStack(spacing: 0) {
+            Text(label)
                 .font(.system(size: 9.5, weight: .semibold))
-                .foregroundColor(.white.opacity(0.85))
+                .foregroundColor(.white)
             Spacer(minLength: 0)
             Text(value)
                 .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                .foregroundColor(color)
+                .foregroundColor(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
     }
 }
 
-// MARK: - 動画準拠 オレンジ将棋駒ツマミのスライダー
+// MARK: - オレンジゴールドトラック＆白丸つまみスライダー
 
 struct OrangeShogiSlider: View {
     let label: String
@@ -520,49 +671,57 @@ struct OrangeShogiSlider: View {
         HStack(spacing: 6) {
             OutlinedText(
                 text: label,
-                font: .system(size: 11, weight: .black),
+                font: .system(size: 11.5, weight: .black),
                 textColor: .white,
                 strokeColor: .black,
-                lineWidth: 1.2
+                lineWidth: 1.3
             )
-            .frame(width: 30, alignment: .leading)
+            .frame(width: 32, alignment: .leading)
 
             GeometryReader { geo in
                 let w = geo.size.width
                 let clamped = min(max(value, 0), 1)
-                let thumbX = w * CGFloat(clamped)
+                let thumbSize: CGFloat = 14
+                let usableW = max(1, w - thumbSize)
+                let thumbX = thumbSize * 0.5 + usableW * CGFloat(clamped)
+
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(0.92))
-                        .frame(height: 5)
-                        .overlay(Capsule().stroke(Color.black.opacity(0.35), lineWidth: 0.7))
+                        .fill(Color.black.opacity(0.45))
+                        .frame(height: 6)
+                        .overlay(Capsule().stroke(Color.white.opacity(0.45), lineWidth: 0.7))
 
-                    ShogiPieceShape()
+                    Capsule()
                         .fill(
                             LinearGradient(
-                                colors: [Color(red: 1.0, green: 0.72, blue: 0.34), Color(red: 0.92, green: 0.45, blue: 0.14)],
-                                startPoint: .top,
-                                endPoint: .bottom
+                                colors: [ShogiPalette.sliderGoldTop, ShogiPalette.sliderGoldBottom],
+                                startPoint: .leading,
+                                endPoint: .trailing
                             )
                         )
-                        .overlay(ShogiPieceShape().stroke(Color.black.opacity(0.45), lineWidth: 0.6))
-                        .frame(width: 14, height: 17)
-                        .position(x: min(max(thumbX, 7), w - 7), y: geo.size.height / 2)
+                        .frame(width: max(6, thumbX), height: 6)
+
+                    Circle()
+                        .fill(Color.white)
+                        .overlay(Circle().stroke(Color.black.opacity(0.55), lineWidth: 0.8))
+                        .frame(width: thumbSize, height: thumbSize)
+                        .position(x: thumbX, y: geo.size.height * 0.5)
                 }
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { gesture in
-                            value = Double(min(max(gesture.location.x / max(w, 1), 0), 1))
+                            let raw = (gesture.location.x - thumbSize * 0.5) / usableW
+                            value = Double(min(max(raw, 0), 1))
                         }
                 )
             }
-            .frame(width: trackWidth, height: 20)
+            .frame(width: trackWidth, height: 18)
         }
     }
 }
 
-// MARK: - ステージ別 和風背景（グラデーション＋桜花びら・和花シルエット）
+// MARK: - ステージ別 和風桜背景（Lv14-16 深紅 + 左下白花弁スターバースト）
 
 struct JapaneseFloralBackgroundView: View {
     let theme: BackgroundTheme
@@ -572,11 +731,36 @@ struct JapaneseFloralBackgroundView: View {
         ZStack {
             gradient(for: theme, level: level)
             Canvas { context, size in
-                let flowerColor = petalColor(for: theme)
-                drawStylizedFlower(in: &context, center: CGPoint(x: size.width * 0.18, y: size.height * 0.78), radius: size.width * 0.28, rotation: -0.3, color: flowerColor)
-                drawStylizedFlower(in: &context, center: CGPoint(x: size.width * 0.86, y: size.height * 0.16), radius: size.width * 0.22, rotation: 0.5, color: flowerColor)
-                drawStylizedFlower(in: &context, center: CGPoint(x: size.width * 0.88, y: size.height * 0.86), radius: size.width * 0.16, rotation: 1.1, color: flowerColor.opacity(0.65))
-                drawStylizedFlower(in: &context, center: CGPoint(x: size.width * 0.10, y: size.height * 0.14), radius: size.width * 0.12, rotation: 0.2, color: flowerColor.opacity(0.55))
+                let flowerColor = petalColor(for: theme, level: level)
+                // 大きな半透明白桜シルエット
+                drawStylizedFlower(
+                    in: &context,
+                    center: CGPoint(x: size.width * 0.88, y: size.height * 0.14),
+                    radius: size.width * 0.25,
+                    rotation: 0.45,
+                    color: flowerColor
+                )
+                drawStylizedFlower(
+                    in: &context,
+                    center: CGPoint(x: size.width * 0.12, y: size.height * 0.12),
+                    radius: size.width * 0.14,
+                    rotation: 0.2,
+                    color: flowerColor.opacity(0.65)
+                )
+                drawStylizedFlower(
+                    in: &context,
+                    center: CGPoint(x: size.width * 0.88, y: size.height * 0.88),
+                    radius: size.width * 0.18,
+                    rotation: 1.05,
+                    color: flowerColor.opacity(0.65)
+                )
+                // 左下の白花弁スターバースト装飾
+                drawStarburstFlower(
+                    in: &context,
+                    center: CGPoint(x: size.width * 0.08, y: size.height * 0.86),
+                    radius: size.width * 0.30,
+                    color: flowerColor.opacity(0.95)
+                )
             }
         }
         .ignoresSafeArea()
@@ -585,95 +769,64 @@ struct JapaneseFloralBackgroundView: View {
     private func gradient(for theme: BackgroundTheme, level: Int?) -> LinearGradient {
         if let level {
             switch level {
-            case 1:
-                return LinearGradient(colors: [Color(red: 1.00, green: 0.85, blue: 0.92), Color(red: 0.98, green: 0.72, blue: 0.85)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 2:
-                return LinearGradient(colors: [Color(red: 1.00, green: 0.88, blue: 0.88), Color(red: 0.98, green: 0.70, blue: 0.80)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 3:
-                return LinearGradient(colors: [Color(red: 0.96, green: 0.78, blue: 0.93), Color(red: 0.92, green: 0.62, blue: 0.86)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 4:
-                return LinearGradient(colors: [Color(red: 0.98, green: 0.68, blue: 0.82), Color(red: 0.90, green: 0.48, blue: 0.72)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 5:
-                return LinearGradient(colors: [Color(red: 0.86, green: 0.56, blue: 0.88), Color(red: 0.72, green: 0.36, blue: 0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 6:
-                return LinearGradient(colors: [Color(red: 0.84, green: 0.64, blue: 0.95), Color(red: 0.68, green: 0.44, blue: 0.86)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 7:
-                return LinearGradient(colors: [Color(red: 0.72, green: 0.68, blue: 0.98), Color(red: 0.54, green: 0.50, blue: 0.90)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 8:
-                return LinearGradient(colors: [Color(red: 0.58, green: 0.62, blue: 0.98), Color(red: 0.40, green: 0.42, blue: 0.88)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 9:
-                return LinearGradient(colors: [Color(red: 0.54, green: 0.68, blue: 1.00), Color(red: 0.36, green: 0.48, blue: 0.92)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 10:
-                return LinearGradient(colors: [Color(red: 0.40, green: 0.48, blue: 0.90), Color(red: 0.24, green: 0.30, blue: 0.74)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 11:
-                return LinearGradient(colors: [Color(red: 0.44, green: 0.40, blue: 0.86), Color(red: 0.24, green: 0.22, blue: 0.64)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 12:
-                return LinearGradient(colors: [Color(red: 0.28, green: 0.42, blue: 0.88), Color(red: 0.14, green: 0.24, blue: 0.66)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 13:
-                return LinearGradient(colors: [Color(red: 0.22, green: 0.28, blue: 0.68), Color(red: 0.10, green: 0.14, blue: 0.42)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 14:
-                return LinearGradient(colors: [Color(red: 0.88, green: 0.24, blue: 0.34), Color(red: 0.54, green: 0.08, blue: 0.18)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 15:
-                return LinearGradient(colors: [Color(red: 0.95, green: 0.97, blue: 1.00), Color(red: 0.82, green: 0.87, blue: 0.95)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            case 16:
-                return LinearGradient(colors: [Color(red: 0.84, green: 0.18, blue: 0.30), Color(red: 0.44, green: 0.06, blue: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 1...3:
+                return LinearGradient(
+                    colors: [Color(red: 0.99, green: 0.78, blue: 0.88), Color(red: 0.94, green: 0.56, blue: 0.76)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
+            case 4...5:
+                return LinearGradient(
+                    colors: [Color(red: 0.82, green: 0.62, blue: 0.95), Color(red: 0.66, green: 0.38, blue: 0.82)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
+            case 6...10:
+                return LinearGradient(
+                    colors: [Color(red: 0.46, green: 0.58, blue: 0.98), Color(red: 0.28, green: 0.34, blue: 0.80)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
+            case 11...13:
+                return LinearGradient(
+                    colors: [Color(red: 0.24, green: 0.28, blue: 0.68), Color(red: 0.10, green: 0.13, blue: 0.42)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
+            case 14...16:
+                return LinearGradient(
+                    colors: [ShogiPalette.crimsonBgTop, ShogiPalette.crimsonBgBottom],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
             case 17:
-                return LinearGradient(colors: [Color(red: 0.98, green: 0.99, blue: 1.00), Color(red: 0.88, green: 0.92, blue: 0.98)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                return LinearGradient(
+                    colors: [Color(red: 0.98, green: 0.99, blue: 1.00), Color(red: 0.86, green: 0.89, blue: 0.94)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
             default:
                 break
             }
         }
         switch theme {
         case .pinkMagenta:
-            return LinearGradient(
-                colors: [Color(red: 0.99, green: 0.80, blue: 0.90), Color(red: 0.97, green: 0.62, blue: 0.78)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            return LinearGradient(colors: [Color(red: 0.99, green: 0.78, blue: 0.88), Color(red: 0.94, green: 0.56, blue: 0.76)], startPoint: .topLeading, endPoint: .bottomTrailing)
         case .purpleLavender:
-            return LinearGradient(
-                colors: [Color(red: 0.82, green: 0.72, blue: 0.97), Color(red: 0.66, green: 0.48, blue: 0.88)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            return LinearGradient(colors: [Color(red: 0.82, green: 0.62, blue: 0.95), Color(red: 0.66, green: 0.38, blue: 0.82)], startPoint: .topLeading, endPoint: .bottomTrailing)
         case .blueViolet:
-            return LinearGradient(
-                colors: [Color(red: 0.52, green: 0.68, blue: 1.00), Color(red: 0.34, green: 0.45, blue: 0.94)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            return LinearGradient(colors: [Color(red: 0.46, green: 0.58, blue: 0.98), Color(red: 0.28, green: 0.34, blue: 0.80)], startPoint: .topLeading, endPoint: .bottomTrailing)
         case .deepIndigo:
-            return LinearGradient(
-                colors: [Color(red: 0.36, green: 0.38, blue: 0.78), Color(red: 0.18, green: 0.20, blue: 0.52)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            return LinearGradient(colors: [Color(red: 0.24, green: 0.28, blue: 0.68), Color(red: 0.10, green: 0.13, blue: 0.42)], startPoint: .topLeading, endPoint: .bottomTrailing)
         case .crimsonSakura:
-            return LinearGradient(
-                colors: [Color(red: 0.88, green: 0.24, blue: 0.34), Color(red: 0.54, green: 0.08, blue: 0.18)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            return LinearGradient(colors: [ShogiPalette.crimsonBgTop, ShogiPalette.crimsonBgBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
         case .endgameWhiteSakura:
-            return LinearGradient(
-                colors: [Color(red: 0.97, green: 0.98, blue: 1.00), Color(red: 0.86, green: 0.91, blue: 0.98)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            return LinearGradient(colors: [Color(red: 0.98, green: 0.99, blue: 1.00), Color(red: 0.86, green: 0.89, blue: 0.94)], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
     }
 
-    private func petalColor(for theme: BackgroundTheme) -> Color {
-        switch theme {
-        case .endgameWhiteSakura:
-            return Color(red: 0.74, green: 0.82, blue: 0.95).opacity(0.42)
-        default:
-            return Color.white.opacity(0.28)
+    private func petalColor(for theme: BackgroundTheme, level: Int?) -> Color {
+        if level == 17 || theme == .endgameWhiteSakura {
+            return Color(red: 0.74, green: 0.80, blue: 0.92).opacity(0.45)
         }
+        return Color.white.opacity(0.26)
     }
 
     private func drawStylizedFlower(in context: inout GraphicsContext, center: CGPoint, radius: CGFloat, rotation: Double, color: Color) {
-        // 5枚の桜花びら
         for i in 0..<5 {
             let angle = rotation + Double(i) * (2.0 * .pi / 5.0)
             var p = Path()
@@ -691,22 +844,28 @@ struct JapaneseFloralBackgroundView: View {
             p.closeSubpath()
             context.fill(p, with: .color(color))
         }
+    }
 
-        // 中央の放射状めしべ（動画準拠）
-        for i in 0..<8 {
-            let a = rotation + Double(i) * (.pi / 4.0)
-            var line = Path()
-            let tip = CGPoint(x: center.x + cos(a) * radius * 0.34, y: center.y + sin(a) * radius * 0.34)
-            line.move(to: center)
-            line.addLine(to: tip)
-            context.stroke(line, with: .color(Color.white.opacity(0.65)), lineWidth: max(1, radius * 0.025))
-            let dot = CGRect(x: tip.x - radius * 0.032, y: tip.y - radius * 0.032, width: radius * 0.064, height: radius * 0.064)
-            context.fill(Path(ellipseIn: dot), with: .color(Color.white.opacity(0.75)))
+    private func drawStarburstFlower(in context: inout GraphicsContext, center: CGPoint, radius: CGFloat, color: Color) {
+        // 放射状花弁スターバースト
+        let rays = 10
+        for i in 0..<rays {
+            let a = Double(i) * (2.0 * .pi / Double(rays))
+            var ray = Path()
+            let tip = CGPoint(x: center.x + cos(a) * radius, y: center.y + sin(a) * radius)
+            let left = CGPoint(x: center.x + cos(a - 0.09) * radius * 0.25, y: center.y + sin(a - 0.09) * radius * 0.25)
+            let right = CGPoint(x: center.x + cos(a + 0.09) * radius * 0.25, y: center.y + sin(a + 0.09) * radius * 0.25)
+            ray.move(to: left)
+            ray.addLine(to: tip)
+            ray.addLine(to: right)
+            ray.closeSubpath()
+            context.fill(ray, with: .color(color))
         }
+        drawStylizedFlower(in: &context, center: center, radius: radius * 0.62, rotation: 0.25, color: color.opacity(0.65))
     }
 }
 
-// MARK: - バトル VFX オーバーレイ & バナー
+// MARK: - バトル VFX オーバーレイ（20fps実測準拠）
 
 struct ActiveBoardVFX: Identifiable, Equatable {
     let id = UUID()
@@ -726,6 +885,7 @@ struct BoardVFXOverlay: View {
     let boardWidth: Int
     let boardHeight: Int
     let cellSize: CGFloat
+    var isFastMode: Bool = false
 
     var body: some View {
         ZStack {
@@ -733,54 +893,41 @@ struct BoardVFXOverlay: View {
                 let center = position(for: fx.pos)
                 switch fx.kind {
                 case "beam_cyan_white":
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.cyan.opacity(0.2), Color.white, Color.cyan.opacity(0.95), Color.white, Color.cyan.opacity(0.2)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: cellSize * 0.72, height: CGFloat(boardHeight) * cellSize)
+                    BeamPillarVFX(height: CGFloat(boardHeight) * cellSize, width: cellSize * 0.80, isFastMode: isFastMode)
                         .position(x: center.x, y: CGFloat(boardHeight) * cellSize * 0.5)
-                        .shadow(color: .cyan, radius: 10)
+
+                case "heal", "buff":
+                    RadialGlowOrbVFX(size: cellSize * 1.4, isFastMode: isFastMode)
+                        .position(center)
+
+                case "promote", "transform":
+                    PromoteFlashVFX(size: cellSize * 1.15, isFastMode: isFastMode)
+                        .position(center)
+
+                case "destroy":
+                    ExplosionCloudVFX(size: cellSize * 1.65, isFastMode: isFastMode)
+                        .position(center)
+
                 case "guts":
-                    Circle()
-                        .stroke(Color.yellow, lineWidth: 3)
-                        .frame(width: cellSize * 1.15, height: cellSize * 1.15)
+                    GutsRingVFX(size: cellSize * 1.25, isFastMode: isFastMode)
                         .position(center)
-                case "heal":
-                    Circle()
-                        .stroke(Color.green.opacity(0.9), lineWidth: 3)
-                        .frame(width: cellSize * 1.2, height: cellSize * 1.2)
+
+                case "evade":
+                    EvadeTrailVFX(size: cellSize * 0.95, isFastMode: isFastMode)
                         .position(center)
-                case "destroy", "warning":
+
+                case "warning":
                     ZStack {
                         Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [.white, .yellow, .red.opacity(0.8), .clear],
-                                    center: .center,
-                                    startRadius: 2,
-                                    endRadius: cellSize * 0.78
-                                )
-                            )
+                            .fill(RadialGradient(colors: [.white, .yellow, .red.opacity(0.75), .clear], center: .center, startRadius: 2, endRadius: cellSize * 0.8))
                             .frame(width: cellSize * 1.5, height: cellSize * 1.5)
                         Text("⚠️")
-                            .font(.system(size: cellSize * 0.45))
+                            .font(.system(size: cellSize * 0.52))
                     }
                     .position(center)
-                default:
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [.white, .orange.opacity(0.85), .clear],
-                                center: .center,
-                                startRadius: 1,
-                                endRadius: cellSize * 0.62
-                            )
-                        )
-                        .frame(width: cellSize * 1.24, height: cellSize * 1.24)
+
+                default: // "attack_hit"
+                    AttackSlashVFX(size: cellSize, label: fx.label, isFastMode: isFastMode)
                         .position(center)
                 }
             }
@@ -796,48 +943,402 @@ struct BoardVFXOverlay: View {
     }
 }
 
+/// 回復・バフ・能力発動: 白〜淡黄の放射グロー球 (scale 0.3 → 1.25, 0.28s)
+private struct RadialGlowOrbVFX: View {
+    let size: CGFloat
+    let isFastMode: Bool
+    @State private var expanded = false
+
+    var body: some View {
+        let dur = isFastMode ? 0.12 : 0.28
+        Circle()
+            .fill(
+                RadialGradient(
+                    colors: [Color.white, Color(red: 1.0, green: 0.96, blue: 0.68).opacity(0.85), Color.clear],
+                    center: .center,
+                    startRadius: 1,
+                    endRadius: size * 0.5
+                )
+            )
+            .frame(width: size, height: size)
+            .scaleEffect(expanded ? 1.25 : 0.30)
+            .opacity(expanded ? 0.0 : 0.95)
+            .onAppear {
+                withAnimation(.easeOut(duration: dur)) {
+                    expanded = true
+                }
+            }
+    }
+}
+
+/// 成り・変化: 着地と同時のピンク〜白フラッシュ (0.15s)
+private struct PromoteFlashVFX: View {
+    let size: CGFloat
+    let isFastMode: Bool
+    @State private var animate = false
+
+    var body: some View {
+        let dur = isFastMode ? 0.08 : 0.15
+        Rectangle()
+            .fill(
+                RadialGradient(
+                    colors: [Color.white, Color(red: 1.0, green: 0.60, blue: 0.85).opacity(0.85), Color.clear],
+                    center: .center,
+                    startRadius: 1,
+                    endRadius: size * 0.55
+                )
+            )
+            .frame(width: size, height: size)
+            .scaleEffect(animate ? 1.15 : 0.70)
+            .opacity(animate ? 0.0 : 1.0)
+            .onAppear {
+                withAnimation(.easeOut(duration: dur)) {
+                    animate = true
+                }
+            }
+    }
+}
+
+/// 通常攻撃: 白〜ピンク斬撃 + 橙白スパーク + フローティングダメージ数値 (0.25s)
+private struct AttackSlashVFX: View {
+    let size: CGFloat
+    let label: String
+    let isFastMode: Bool
+    @State private var progress = false
+
+    var body: some View {
+        let dur = isFastMode ? 0.10 : 0.25
+        ZStack {
+            // 斜め白〜ピンク斬撃
+            Capsule()
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.0), Color.white, Color(red: 1.0, green: 0.52, blue: 0.78), Color.white.opacity(0.0)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .frame(width: size * (progress ? 1.35 : 0.35), height: max(4, size * 0.12))
+                .rotationEffect(.degrees(-42))
+                .opacity(progress ? 0.0 : 1.0)
+
+            // 橙白スパーク
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [.white, Color.orange.opacity(0.9), .clear],
+                        center: .center,
+                        startRadius: 1,
+                        endRadius: size * 0.45
+                    )
+                )
+                .frame(width: size * 0.9, height: size * 0.9)
+                .scaleEffect(progress ? 1.2 : 0.4)
+                .opacity(progress ? 0.0 : 0.9)
+
+            // フローティングダメージ数値ポップアップ
+            if !label.isEmpty {
+                OutlinedText(
+                    text: label,
+                    font: .system(size: max(12, size * 0.36), weight: .black),
+                    textColor: Color(red: 1.0, green: 0.96, blue: 0.42),
+                    strokeColor: .black,
+                    lineWidth: 1.8
+                )
+                .offset(y: progress ? -size * 0.55 : -size * 0.10)
+                .opacity(progress ? 0.0 : 1.0)
+            }
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: dur)) {
+                progress = true
+            }
+        }
+    }
+}
+
+/// 撃破・破壊・地雷爆発: 橙黄〜白フラッシュ＋炎＆煙爆発クラウド (0.32s)
+private struct ExplosionCloudVFX: View {
+    let size: CGFloat
+    let isFastMode: Bool
+    @State private var burst = false
+
+    var body: some View {
+        let dur = isFastMode ? 0.14 : 0.32
+        ZStack {
+            // 淡灰の煙クラウド
+            Circle()
+                .fill(Color(white: 0.85).opacity(0.75))
+                .frame(width: size * 0.95, height: size * 0.95)
+                .scaleEffect(burst ? 1.28 : 0.35)
+                .opacity(burst ? 0.0 : 0.85)
+            // 炎コア
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [.white, Color.yellow, Color.orange, Color.red.opacity(0.85), .clear],
+                        center: .center,
+                        startRadius: 2,
+                        endRadius: size * 0.48
+                    )
+                )
+                .frame(width: size, height: size)
+                .scaleEffect(burst ? 1.15 : 0.25)
+                .opacity(burst ? 0.0 : 1.0)
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: dur)) {
+                burst = true
+            }
+        }
+    }
+}
+
+/// 極大ビーム（一撃・五条・葬送）: 垂直シアン〜白レーザービーム柱 (0.45s)
+private struct BeamPillarVFX: View {
+    let height: CGFloat
+    let width: CGFloat
+    let isFastMode: Bool
+    @State private var active = false
+
+    var body: some View {
+        let dur = isFastMode ? 0.18 : 0.45
+        Rectangle()
+            .fill(
+                LinearGradient(
+                    colors: [
+                        Color.cyan.opacity(0.0),
+                        Color.cyan.opacity(0.95),
+                        Color.white,
+                        Color.cyan.opacity(0.95),
+                        Color.cyan.opacity(0.0)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+            .frame(width: width * (active ? 0.18 : 1.15), height: height)
+            .opacity(active ? 0.0 : 1.0)
+            .onAppear {
+                withAnimation(.easeOut(duration: dur)) {
+                    active = true
+                }
+            }
+    }
+}
+
+private struct GutsRingVFX: View {
+    let size: CGFloat
+    let isFastMode: Bool
+    @State private var animate = false
+
+    var body: some View {
+        Circle()
+            .stroke(Color(red: 1.0, green: 0.90, blue: 0.30), lineWidth: 3.5)
+            .frame(width: size, height: size)
+            .scaleEffect(animate ? 1.3 : 0.7)
+            .opacity(animate ? 0.0 : 1.0)
+            .onAppear {
+                withAnimation(.easeOut(duration: isFastMode ? 0.12 : 0.28)) {
+                    animate = true
+                }
+            }
+    }
+}
+
+private struct EvadeTrailVFX: View {
+    let size: CGFloat
+    let isFastMode: Bool
+    @State private var animate = false
+
+    var body: some View {
+        ShogiPieceShape()
+            .fill(Color.white.opacity(0.65))
+            .frame(width: size * 0.75, height: size * 0.85)
+            .scaleEffect(animate ? 1.25 : 0.9)
+            .opacity(animate ? 0.0 : 0.7)
+            .onAppear {
+                withAnimation(.easeOut(duration: isFastMode ? 0.10 : 0.22)) {
+                    animate = true
+                }
+            }
+    }
+}
+
+// MARK: - 開始!! 4段階演出（20fps実測タイムライン）
+
+private struct DiagonalHalfClipShape: Shape {
+    let isUpperRight: Bool
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        if isUpperRight {
+            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.maxY))
+            p.closeSubpath()
+        } else {
+            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.maxY))
+            p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            p.closeSubpath()
+        }
+        return p
+    }
+}
+
+/// ドラフト「決定」直後の「開始!!」4段階演出:
+/// 0.00〜0.15s: scale 0.5 → 1.0 ズームイン
+/// 0.15〜0.25s: 背後から半透明白拡大残像エコー (1.0 → 1.35, opacity 0.5 → 0)
+/// 0.25〜0.60s: 0.35s 静止ホールド
+/// 0.60〜0.85s: 斜め斬撃線で2分割（右上「始!!」上移動、左下「開始」下移動＆フェードアウト）
+struct StartSlashBannerView: View {
+    var isFastMode: Bool = false
+
+    @State private var mainScale: CGFloat = 0.5
+    @State private var mainOpacity: Double = 0.0
+    @State private var echoScale: CGFloat = 1.0
+    @State private var echoOpacity: Double = 0.0
+    @State private var splitOffset: CGFloat = 0.0
+    @State private var splitOpacity: Double = 1.0
+    @State private var backdropOpacity: Double = 0.55
+
+    var body: some View {
+        let scale = isFastMode ? 0.45 : 1.0
+        ZStack {
+            Color.black.opacity(backdropOpacity)
+                .ignoresSafeArea()
+
+            // 半透明の白拡大残像エコー
+            startWord(textColor: .white, strokeColor: .white)
+                .scaleEffect(echoScale)
+                .opacity(echoOpacity)
+
+            // 斜め斬撃線で2分割される本体
+            ZStack {
+                startWord(textColor: .white, strokeColor: .black)
+                    .mask(
+                        DiagonalHalfClipShape(isUpperRight: true)
+                            .scale(1.4)
+                    )
+                    .offset(x: splitOffset * 0.22, y: -splitOffset)
+
+                startWord(textColor: .white, strokeColor: .black)
+                    .mask(
+                        DiagonalHalfClipShape(isUpperRight: false)
+                            .scale(1.4)
+                    )
+                    .offset(x: -splitOffset * 0.22, y: splitOffset)
+            }
+            .scaleEffect(mainScale)
+            .opacity(mainOpacity * splitOpacity)
+        }
+        .allowsHitTesting(false)
+        .onAppear {
+            // Phase 1: 0.00〜0.15s ズームイン
+            withAnimation(.easeOut(duration: 0.15 * scale)) {
+                mainScale = 1.0
+                mainOpacity = 1.0
+            }
+            // Phase 2: 0.15〜0.25s 白残像エコー拡散
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15 * scale) {
+                echoOpacity = 0.50
+                withAnimation(.easeOut(duration: 0.10 * scale)) {
+                    echoScale = 1.35
+                    echoOpacity = 0.0
+                }
+            }
+            // Phase 3 (0.25〜0.60s 静止ホールド) → Phase 4 (0.60〜0.85s 斜め斬撃分割)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.60 * scale) {
+                withAnimation(.easeIn(duration: 0.25 * scale)) {
+                    splitOffset = 58
+                    splitOpacity = 0.0
+                    backdropOpacity = 0.0
+                }
+            }
+        }
+    }
+
+    private func startWord(textColor: Color, strokeColor: Color) -> some View {
+        OutlinedText(
+            text: "開始!!",
+            font: .system(size: 62, weight: .black, design: .serif),
+            textColor: textColor,
+            strokeColor: strokeColor,
+            lineWidth: 3.6
+        )
+        .italic()
+    }
+}
+
+// MARK: - 勝利シャインスイープバナー（ドラフト背景残留対応）
+
+struct VictoryShineBannerView: View {
+    var isFastMode: Bool = false
+    @State private var shineProgress: CGFloat = -0.8
+
+    var body: some View {
+        let baseText = OutlinedText(
+            text: "勝利",
+            font: .system(size: 86, weight: .black, design: .serif),
+            textColor: Color(red: 0.96, green: 0.42, blue: 0.08),
+            strokeColor: .black,
+            lineWidth: 3.8
+        )
+
+        ZStack {
+            baseText
+            // 斜め白光沢（シャイン）が左→右へ掃引
+            GeometryReader { geo in
+                let w = geo.size.width
+                Rectangle()
+                    .fill(
+                        LinearGradient(
+                            colors: [.clear, .white.opacity(0.90), .clear],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: w * 0.36)
+                    .rotationEffect(.degrees(22))
+                    .offset(x: w * shineProgress)
+            }
+            .mask(
+                Text("勝利")
+                    .font(.system(size: 86, weight: .black, design: .serif))
+            )
+        }
+        .frame(width: 240, height: 110)
+        .allowsHitTesting(false)
+        .onAppear {
+            withAnimation(.easeInOut(duration: isFastMode ? 0.45 : 1.05)) {
+                shineProgress = 1.45
+            }
+        }
+    }
+}
+
+// MARK: - バトルバナーラッパー
+
 struct BattleBannerOverlay: View {
     let kind: BattleBannerKind
+    var isFastMode: Bool = false
 
     var body: some View {
         switch kind {
         case .start:
-            OutlinedText(
-                text: "開始!!",
-                font: .system(size: 56, weight: .black, design: .serif),
-                textColor: .black,
-                strokeColor: .white,
-                lineWidth: 3.5
-            )
-            .shadow(color: .black.opacity(0.45), radius: 6)
-            .allowsHitTesting(false)
-
+            StartSlashBannerView(isFastMode: isFastMode)
         case .victory:
-            ZStack {
-                Text("勝利")
-                    .font(.system(size: 76, weight: .black, design: .serif))
-                    .foregroundColor(.white)
-                    .blur(radius: 4)
-                OutlinedText(
-                    text: "勝利",
-                    font: .system(size: 76, weight: .black, design: .serif),
-                    textColor: Color(red: 0.94, green: 0.56, blue: 0.08),
-                    strokeColor: .black,
-                    lineWidth: 3.0
-                )
-            }
-            .shadow(color: .white.opacity(0.8), radius: 8)
-            .allowsHitTesting(false)
-
+            VictoryShineBannerView(isFastMode: isFastMode)
         case .defeat:
             OutlinedText(
                 text: "敗北",
-                font: .system(size: 72, weight: .black, design: .serif),
-                textColor: Color(red: 0.16, green: 0.24, blue: 0.62),
+                font: .system(size: 76, weight: .black, design: .serif),
+                textColor: Color(red: 0.16, green: 0.28, blue: 0.72),
                 strokeColor: .white,
-                lineWidth: 3.5
+                lineWidth: 3.8
             )
-            .shadow(color: .black.opacity(0.6), radius: 8)
             .allowsHitTesting(false)
         }
     }
@@ -854,7 +1355,7 @@ struct HowToPlaySheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     section(title: "勝利条件", body: "1. 敵の「王城」の体力を0にする。\n2. 敵の王城以外のすべての駒を破壊する。（Lv17「終末」は全敵駒撃破が条件）")
                     section(title: "ダメージ計算", body: "与えるダメージ = 攻撃力 − 防御力（0未満にはなりません）。\n左上＝攻撃（赤）、右上＝防御（青）、右下＝体力（緑）。0の攻撃・防御は盤面上では非表示になります。")
-                    section(title: "操作とパス", body: "持ち駒はありません。自駒をタップすると移動・攻撃先が表示され、もう一度タップして実行します。動かしたくない場合は「パス」で相手へ手番を渡せます。")
+                    section(title: "操作と警告表示", body: "自駒をタップすると移動先（黄色）・攻撃先（赤ピンク）が表示されます。黄色のうち ⚠️ が重なるマスは敵の次ターン攻撃圏内です。地雷・毒沼などの危険マスにも ⚠️ が常時表示されます。")
                     section(title: "成り・ドラフト", body: "各ステージ勝利後に3枚から1枚を選択し、自動で決まったスロットへ配置されます。詳細パネルの「成りを見る」で成り後の性能を確認できます（多段成りはタップごとに巡回）。")
                     section(title: "裏モードと隠し要素", body: "裏フラグ①（敵王城HP増）と②（自軍王城HP持越・初期10）の両方をONにすると裏ボス「終末」が解禁されます。シークレットはノーマル表モード限定です。")
                 }
@@ -951,6 +1452,9 @@ struct LicenseAndSubmenuSheet: View {
                     Text("ShogiLike Standalone Edition は、ローグライク将棋ゲーム『将棋ライク』のルール・データ体系を参考に SwiftUI で独自に再実装した非脱獄 iOS スタンドアロンアプリです。")
                         .font(.caption)
                     Text("参考原作クレジット: こめも / ぺんぎー、参考サウンドクレジット: DOVA-SYNDROME")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text("同梱音源: MIDI → FluidSynth (GeneralUser GS SoundFont) → FFmpeg 192kbps MP3 自作アレンジ")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

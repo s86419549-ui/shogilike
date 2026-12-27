@@ -12,20 +12,38 @@ final class GameViewModel: ObservableObject {
     @Published var turn: Int = 1
     @Published var totalMoves: Int = 0
     @Published var currentSide: Side = .player
+
+    // 移動ハイライト用の選択状態（手番終了でクリア）
     @Published var selectedPos: BoardPos?
     @Published var legalDestinations: Set<BoardPos> = []
     @Published var attackDestinations: Set<BoardPos> = []
+    @Published var enemyThreatenedPositions: Set<BoardPos> = []
+    @Published var warningTilePositions: Set<BoardPos> = []
+
+    // 上部詳細パネル表示状態（一度タップした駒は敵ターン移行後も維持）
+    @Published var inspectedPieceUid: Int?
+    @Published var inspectedPieceFallback: PieceInstance?
+    @Published var battlePreviewStep: Int = 0
+
+    // ログ（陣営色分け対応・降順表示用）
     @Published var actionLogs: [String] = []
+    @Published var battleLogEntries: [BattleLogEntry] = []
+
+    // ドラフト・シート・モーダル
     @Published var draftChoices: [DraftChoice] = []
     @Published var selectedDraftChoice: DraftChoice?
     @Published var showModManager: Bool = false
+    @Published var showEncyclopedia: Bool = false
     @Published var showHowToPlay: Bool = false
     @Published var showLicenseMenu: Bool = false
+    @Published var showPlayerNameAlert: Bool = false
     @Published var loadedMods: [LoadedMod] = []
     @Published var profiles: [ModProfile] = []
     @Published var hookHitCounts: [String: Int] = [:]
     @Published var modLogs: [String] = []
     @Published var registeredModeIds: [String] = []
+
+    // VFX・バナー・音響
     @Published var activeVFXEffects: [ActiveBoardVFX] = []
     @Published var activeBanner: BattleBannerKind?
     @Published var activeBGMTrackID: String = "bgm_title"
@@ -47,14 +65,14 @@ final class GameViewModel: ObservableObject {
     @Published var backgroundTheme: BackgroundTheme = .pinkMagenta
     @Published var isUsingAutoDraftSlots: Bool = true
     @Published var previewStepByChoiceId: [String: Int] = [:]
-    @Published var battlePreviewStep: Int = 0
+    @Published var showDraftVictoryBanner: Bool = false
 
     let modRuntime = ModRuntime()
     let saveManager = SaveManager()
+    let soundManager = SoundAndHapticsManager.shared
     let engine: BattleEngine
 
     private var lastClearedFromBattleLevel: Int = 0
-    @Published var showDraftVictoryBanner: Bool = false
 
     /// Mod パックの配置ルート（`Documents/Mods/` 統一）。
     var modsRootURL: URL {
@@ -78,9 +96,25 @@ final class GameViewModel: ObservableObject {
             self.modeConfig.stagePack = pack
         }
 
+        // 音響・ハプティクス初期同期
+        soundManager.updateBGMVolume(bgmVolume)
+        soundManager.updateSEVolume(seVolume)
+        soundManager.updateHapticsEnabled(isHapticEnabled)
+
         modRuntime.onVisualEffect = { [weak self] kind, name in
             Task { @MainActor in
                 self?.enqueueVFX(kind: kind, pos: nil, label: name)
+            }
+        }
+        modRuntime.onAudioEvent = { [weak self] kind, slot in
+            Task { @MainActor in
+                guard let self else { return }
+                if kind == "BGM" {
+                    self.activeBGMTrackID = slot
+                    self.soundManager.playBGM(slot)
+                } else {
+                    self.soundManager.playSE(slot)
+                }
             }
         }
         engine.onVFXEvent = { [weak self] kind, pos, label in
@@ -94,8 +128,12 @@ final class GameViewModel: ObservableObject {
         }
         engine.onAudioSlot = { [weak self] kind, slot in
             Task { @MainActor in
+                guard let self else { return }
                 if kind == "BGM" {
-                    self?.activeBGMTrackID = slot
+                    self.activeBGMTrackID = slot
+                    self.soundManager.playBGM(slot, forceRestart: slot == "bgm_victory" || slot == "bgm_defeat")
+                } else {
+                    self.soundManager.playSE(slot)
                 }
             }
         }
@@ -104,6 +142,7 @@ final class GameViewModel: ObservableObject {
                 self?.saveManager.deleteMidRunSave()
                 self?.hasMidRunSave = false
                 self?.activeBanner = .defeat
+                self?.soundManager.playBGM("bgm_defeat", forceRestart: true)
             }
         }
         engine.onDraftTransition = { [weak self] in
@@ -111,15 +150,10 @@ final class GameViewModel: ObservableObject {
                 guard let self else { return }
                 self.persistMidRunSave()
                 if self.engine.pendingPickIndex > 0 {
+                    // 勝利バナーはドラフト暗転背後にそのまま残留させる（決定ボタンまで保持）
                     self.lastClearedFromBattleLevel = self.engine.level
-                    let flash = self.isFastMode ? 0.60 : 1.25
                     self.showDraftVictoryBanner = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + flash) { [weak self] in
-                        withAnimation(.easeOut(duration: 0.25)) {
-                            self?.showDraftVictoryBanner = false
-                        }
-                    }
-                    self.showBanner(.victory, duration: flash)
+                    self.activeBanner = nil
                 }
             }
         }
@@ -131,7 +165,10 @@ final class GameViewModel: ObservableObject {
 
         reloadMods()
         syncFromEngine()
+        soundManager.playBGM("bgm_title")
     }
+
+    // MARK: - 集計・状態プロパティ
 
     var officialPieceCount: Int { engine.pieceRepository.officialPieces.count }
     var officialStageCount: Int { engine.stageRepository.officialStages.count }
@@ -142,6 +179,10 @@ final class GameViewModel: ObservableObject {
 
     var activeModPackIDs: [String] {
         loadedMods.filter { $0.enabled }.map { $0.id }
+    }
+
+    var hasOfficialClearData: Bool {
+        progression.clearRecords.contains { $0.namespace == .official }
     }
 
     var isInitialDraft: Bool {
@@ -157,60 +198,29 @@ final class GameViewModel: ObservableObject {
         return "\(prefix)\(level)"
     }
 
-    var turnHeaderLabel: String {
-        currentSide == .player ? "あなたのターン" : "相手のターン"
-    }
-
-    var nextDraftSlotLabel: String {
-        if !engine.isUsingAutoDraftSlots {
-            return "自由配置モード（下2段をタップ）"
-        }
-        if engine.pendingPickIndex == 0 {
-            return "配置先: 最初（左端・最下段）"
-        }
-        if modeConfig.stagePack == .official && level == 16 && modeConfig.isBackMode {
-            return "配置先: 王城直前（中央・2段目）"
-        }
-        if let slot = engine.currentStage?.playerDraftSlotAfterClear {
-            return "配置先: \(slot.displayLabel)"
-        }
-        return "配置先: 自動スロット"
-    }
-
-    var nextDraftHighlightPos: BoardPos? {
-        guard engine.isUsingAutoDraftSlots else { return nil }
-        if engine.pendingPickIndex == 0 {
-            return BoardPos(x: 0, y: 1)
-        }
-        if modeConfig.stagePack == .official && level == 16 && modeConfig.isBackMode {
-            return BoardPos(x: board.width / 2, y: 0)
-        }
-        if let slot = engine.currentStage?.playerDraftSlotAfterClear {
-            let y = slot.row == "front" ? 0 : 1
-            return BoardPos(x: min(max(0, slot.x), previewBoardWidth - 1), y: y)
-        }
-        return nil
-    }
-
-    var previewBoardWidth: Int {
-        if engine.pendingPickIndex == 0 { return 5 }
-        let nextLevel = level + 1
-        if nextLevel <= 3 { return 5 }
-        if nextLevel <= 5 { return 7 }
-        return 9
-    }
-
     var isFanmadeActive: Bool {
         modeConfig.includeFanmadePieces || modeConfig.stagePack.isFanmade
     }
 
-    var selectedPiece: PieceInstance? {
-        guard let pos = selectedPos else { return nil }
-        return board.piece(at: pos)
+    /// 敵「馬屋」が生存している場合、33T 救世までの残りターン数。
+    var umayaRemainingTurns: Int? {
+        guard board.pieces.contains(where: { $0.side == .enemy && $0.definitionId == "official:piece:umaya" }) else {
+            return nil
+        }
+        return max(0, 33 - turn)
+    }
+
+    /// 上部詳細パネルへ表示する駒（敵ターン移行後も維持、未選択時は nil）。
+    var inspectedPiece: PieceInstance? {
+        guard let uid = inspectedPieceUid else { return nil }
+        if let live = board.piece(uid: uid) {
+            return live
+        }
+        return inspectedPieceFallback
     }
 
     var battleDetailDisplayedDefinition: PieceDefinition? {
-        guard let piece = selectedPiece else { return nil }
+        guard let piece = inspectedPiece else { return nil }
         let chain = engine.pieceRepository.promotionChainDefinitions(for: piece.definitionId)
         if battlePreviewStep == 0 || chain.isEmpty {
             return piece.definition
@@ -219,7 +229,7 @@ final class GameViewModel: ObservableObject {
     }
 
     var battleDetailHasPromotionChain: Bool {
-        guard let piece = selectedPiece else { return false }
+        guard let piece = inspectedPiece else { return false }
         return !piece.definition.promotionChain.isEmpty
     }
 
@@ -228,10 +238,11 @@ final class GameViewModel: ObservableObject {
     }
 
     func cycleBattlePromotionPreview() {
-        guard let piece = selectedPiece else { return }
+        guard let piece = inspectedPiece else { return }
         let count = piece.definition.promotionChain.count
         guard count > 0 else { return }
         battlePreviewStep = (battlePreviewStep + 1) % (count + 1)
+        soundManager.playSE("se_select")
     }
 
     // MARK: - モード・設定更新（永続化連動）
@@ -297,12 +308,17 @@ final class GameViewModel: ObservableObject {
         settings.animationSpeed = speed
         isFastMode = speed == .fast
         saveManager.saveSettings(settings)
+        soundManager.playSE("se_select")
     }
 
     func updateHapticsEnabled(_ enabled: Bool) {
         settings.hapticsEnabled = enabled
         isHapticEnabled = enabled
+        soundManager.updateHapticsEnabled(enabled)
         saveManager.saveSettings(settings)
+        if enabled {
+            soundManager.playSE("se_select")
+        }
     }
 
     func updateBGMVolume(_ value: Double) {
@@ -310,6 +326,7 @@ final class GameViewModel: ObservableObject {
         bgmVolume = clamped
         isBGMEnabled = clamped > 0.01
         settings.bgmVolume = clamped
+        soundManager.updateBGMVolume(clamped)
         saveManager.saveSettings(settings)
     }
 
@@ -318,6 +335,13 @@ final class GameViewModel: ObservableObject {
         seVolume = clamped
         isSEEnabled = clamped > 0.01
         settings.seVolume = clamped
+        soundManager.updateSEVolume(clamped)
+        saveManager.saveSettings(settings)
+    }
+
+    func updatePlayerName(_ name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        settings.playerName = trimmed.isEmpty ? "プレイヤー" : String(trimmed.prefix(16))
         saveManager.saveSettings(settings)
     }
 
@@ -326,8 +350,16 @@ final class GameViewModel: ObservableObject {
     private func enqueueVFX(kind: String, pos: BoardPos?, label: String) {
         let effect = ActiveBoardVFX(kind: kind, pos: pos, label: label)
         activeVFXEffects.append(effect)
-        let duration: Double = isFastMode ? 0.16 : 0.42
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
+        let baseDuration: Double
+        switch kind {
+        case "beam_cyan_white": baseDuration = isFastMode ? 0.20 : 0.48
+        case "destroy": baseDuration = isFastMode ? 0.16 : 0.36
+        case "heal", "buff": baseDuration = isFastMode ? 0.14 : 0.30
+        case "promote", "transform": baseDuration = isFastMode ? 0.10 : 0.18
+        case "attack_hit": baseDuration = isFastMode ? 0.12 : 0.28
+        default: baseDuration = isFastMode ? 0.16 : 0.32
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + baseDuration) { [weak self] in
             self?.activeVFXEffects.removeAll { $0.id == effect.id }
         }
     }
@@ -354,8 +386,9 @@ final class GameViewModel: ObservableObject {
 
     func saveMidRun() {
         persistMidRunSave()
-        engine.appendLog("途中保存しました")
+        engine.appendLog("途中保存しました", side: .player)
         showToast("途中保存しました")
+        soundManager.playSE("se_select")
         syncFromEngine()
     }
 
@@ -369,9 +402,11 @@ final class GameViewModel: ObservableObject {
         activeBGMTrackID = engine.currentBGMTrackID
         activeBanner = nil
         showDraftVictoryBanner = false
-        clearSelection()
+        clearMoveSelection()
+        clearInspection()
         syncFromEngine()
         syncModDiagnostics()
+        soundManager.playBGM(activeBGMTrackID)
     }
 
     private func persistMidRunSave() {
@@ -406,6 +441,8 @@ final class GameViewModel: ObservableObject {
         saveManager.deleteMidRunSave()
         hasMidRunSave = false
         activeBanner = nil
+        showDraftVictoryBanner = false
+        soundManager.playBGM("bgm_credits")
     }
 
     // MARK: - Mod 管理
@@ -431,7 +468,6 @@ final class GameViewModel: ObservableObject {
 
     func startOfficialGame() {
         previewStepByChoiceId.removeAll()
-        battlePreviewStep = 0
         lastClearedFromBattleLevel = 0
         showDraftVictoryBanner = false
         newlyUnlockedMessages = []
@@ -440,7 +476,8 @@ final class GameViewModel: ObservableObject {
             config: modeConfig,
             seed: UInt64(Date().timeIntervalSince1970 * 1000)
         )
-        clearSelection()
+        clearMoveSelection()
+        clearInspection()
         syncFromEngine()
         syncModDiagnostics()
     }
@@ -457,10 +494,11 @@ final class GameViewModel: ObservableObject {
             h = size.height
         }
         engine.startNewRun(boardWidth: w, boardHeight: h)
-        clearSelection()
+        clearMoveSelection()
+        clearInspection()
         syncFromEngine()
         syncModDiagnostics()
-        showBanner(.start, duration: isFastMode ? 0.35 : 0.85)
+        showBanner(.start, duration: isFastMode ? 0.42 : 0.90)
     }
 
     func returnToTitle() {
@@ -469,17 +507,23 @@ final class GameViewModel: ObservableObject {
         activeBanner = nil
         showDraftVictoryBanner = false
         previewStepByChoiceId.removeAll()
-        battlePreviewStep = 0
-        clearSelection()
+        clearMoveSelection()
+        clearInspection()
         syncFromEngine()
+        soundManager.playBGM("bgm_title")
     }
 
     func handleTap(at pos: BoardPos) {
         guard phase == .battle, currentSide == .player else { return }
 
+        // 移動・攻撃確定
         if let from = selectedPos, legalDestinations.contains(pos) || attackDestinations.contains(pos) {
             if engine.executeMove(from: from, to: pos) {
-                clearSelection()
+                clearMoveSelection()
+                // 詳細パネルは敵ターン以降も維持する
+                if let uid = inspectedPieceUid, let updated = engine.board.piece(uid: uid) {
+                    inspectedPieceFallback = updated
+                }
                 syncFromEngine()
                 syncModDiagnostics()
                 scheduleAITurnIfNeeded()
@@ -487,30 +531,43 @@ final class GameViewModel: ObservableObject {
             }
         }
 
+        // 駒選択 / 詳細表示
         if let piece = board.piece(at: pos) {
-            if selectedPos != pos {
+            if inspectedPieceUid != piece.uid {
                 battlePreviewStep = 0
             }
-            selectedPos = pos
+            inspectedPieceUid = piece.uid
+            inspectedPieceFallback = piece
+
             if piece.side == .player {
+                selectedPos = pos
                 let moves = engine.legalMoves(for: piece, isManualPlayerAction: true, isAutoMove: false)
                 legalDestinations = Set(moves.filter { !$0.isAttack }.map { $0.to })
                 attackDestinations = Set(moves.filter { $0.isAttack }.map { $0.to })
+                enemyThreatenedPositions = engine.enemyThreatenedPositions(vacating: pos)
+                soundManager.playSE("se_select")
             } else {
-                if piece.resistances.contains(.manualAttackBlocked) {
-                    showToast("手動攻撃不可")
-                }
+                selectedPos = pos
                 legalDestinations = []
                 attackDestinations = []
+                enemyThreatenedPositions = []
+                if piece.resistances.contains(.manualAttackBlocked) {
+                    showToast("手動攻撃不可")
+                    soundManager.playSE("se_blocked")
+                } else {
+                    soundManager.playSE("se_select")
+                }
             }
         } else {
-            clearSelection()
+            // 空マスのみタップした場合は移動ハイライトのみ解除し、詳細パネルは維持または解除
+            clearMoveSelection()
         }
     }
 
     func passTurn() {
+        guard phase == .battle, currentSide == .player else { return }
         engine.passTurn()
-        clearSelection()
+        clearMoveSelection()
         syncFromEngine()
         syncModDiagnostics()
         scheduleAITurnIfNeeded()
@@ -518,7 +575,7 @@ final class GameViewModel: ObservableObject {
 
     func resign() {
         engine.resign()
-        clearSelection()
+        clearMoveSelection()
         syncFromEngine()
         syncModDiagnostics()
     }
@@ -526,18 +583,20 @@ final class GameViewModel: ObservableObject {
     func selectDraftChoice(_ choice: DraftChoice) {
         engine.selectedDraftChoice = choice
         selectedDraftChoice = choice
+        soundManager.playSE("se_select")
     }
 
     func confirmDraftChoice() {
         guard let choice = selectedDraftChoice else { return }
         previewStepByChoiceId.removeAll()
-        battlePreviewStep = 0
+        showDraftVictoryBanner = false
+        clearInspection()
+        clearMoveSelection()
         engine.confirmAutoDraftChoice(choice)
-        clearSelection()
         syncFromEngine()
         syncModDiagnostics()
         if phase == .battle {
-            showBanner(.start, duration: isFastMode ? 0.35 : 0.85)
+            showBanner(.start, duration: isFastMode ? 0.42 : 0.90)
         }
     }
 
@@ -547,8 +606,7 @@ final class GameViewModel: ObservableObject {
         if step == 0 || chain.isEmpty {
             return choice.definition
         }
-        let idx = (step - 1) % chain.count
-        return chain[idx]
+        return chain[(step - 1) % chain.count]
     }
 
     func hasPromotionChain(for choice: DraftChoice) -> Bool {
@@ -560,15 +618,18 @@ final class GameViewModel: ObservableObject {
         guard count > 0 else { return }
         let cur = previewStepByChoiceId[choice.id] ?? 0
         previewStepByChoiceId[choice.id] = (cur + 1) % (count + 1)
+        soundManager.playSE("se_select")
     }
 
     func placeDraftPiece(at pos: BoardPos) {
+        showDraftVictoryBanner = false
+        clearInspection()
+        clearMoveSelection()
         engine.placeDraftPiece(at: pos)
-        clearSelection()
         syncFromEngine()
         syncModDiagnostics()
         if phase == .battle {
-            showBanner(.start, duration: isFastMode ? 0.35 : 0.85)
+            showBanner(.start, duration: isFastMode ? 0.42 : 0.90)
         }
     }
 
@@ -578,16 +639,25 @@ final class GameViewModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self else { return }
             self.engine.performAITurnIfNeeded()
+            if let uid = self.inspectedPieceUid, let live = self.engine.board.piece(uid: uid) {
+                self.inspectedPieceFallback = live
+            }
             self.syncFromEngine()
             self.syncModDiagnostics()
         }
     }
 
-    private func clearSelection() {
+    private func clearMoveSelection() {
         selectedPos = nil
-        battlePreviewStep = 0
         legalDestinations = []
         attackDestinations = []
+        enemyThreatenedPositions = []
+    }
+
+    private func clearInspection() {
+        inspectedPieceUid = nil
+        inspectedPieceFallback = nil
+        battlePreviewStep = 0
     }
 
     private func syncFromEngine() {
@@ -598,11 +668,13 @@ final class GameViewModel: ObservableObject {
         totalMoves = engine.totalMoves
         currentSide = engine.currentSide
         actionLogs = engine.actionLogs
+        battleLogEntries = engine.battleLogEntries
         draftChoices = engine.draftChoices
         selectedDraftChoice = engine.selectedDraftChoice
         currentStageName = engine.currentStage?.name ?? "カスタム"
         backgroundTheme = engine.backgroundTheme
         isUsingAutoDraftSlots = engine.isUsingAutoDraftSlots
+        warningTilePositions = engine.warningTilePositions
         if phase == .battle {
             activeBGMTrackID = engine.currentBGMTrackID
         }

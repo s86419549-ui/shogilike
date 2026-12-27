@@ -76,8 +76,8 @@
 | `BattleView.swift` | 実装済み | 可変幅盤面描画（5/7/9/11/19筋）、陣地ティント、`⚠️` 危険予告、未選択時透過詳細パネル、白背景ログ、`投了`/`パス`、下部コントロール |
 | `DraftView.swift` | 実装済み | ライブ盤面＋`勝利`バナー背後の3択大型駒カード、詳細パネル、`成りを見る`、枠なし `決定` ボタン |
 | `ModManagerView.swift` | 実装済み | `Documents/Mods/` 内のパック一覧、有効/無効切替、シード設定、`hookHitCounts` デバッグ確認 |
-| `SoundAndHapticsManager.swift` | 予定 | MIDI→SoundFont→MP3 フラット音源の `AVAudioPlayer` 再生、BGM上書きスタック、`UIImpactFeedbackGenerator` 制御 |
-| `EncyclopediaView.swift` / `ClearScreenView` | 予定 | `公式`/`妄想`/`Mod` タブ分離図鑑、完全制覇スクロールクレジット＆アンロック画面 |
+| `SoundAndHapticsManager.swift` | 実装済み | MIDI→SoundFont→MP3 フラット音源の `AVAudioPlayer` 再生、二次音量カーブ、BGM上書きスタック、`UIImpactFeedbackGenerator` 制御 |
+| `EncyclopediaView.swift` / `ClearScreenView.swift` | 実装済み | `公式`/`妄想`/`Mod` タブ分離図鑑、完全制覇スクロールクレジット＆アンロック画面 |
 | `Info.plist` | 実装済み | `UIFileSharingEnabled = YES`, `LSSupportsOpeningDocumentsInPlace = YES` |
 
 ## 4. データ分離と名前空間

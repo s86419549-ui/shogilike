@@ -429,4 +429,67 @@ final class ShogiLikeEngineTests: XCTestCase {
         )
         XCTAssertFalse(silverPool.contains { $0.source == .fanmade && $0.rarity == .secret })
     }
+
+    // MARK: - 敵攻撃圏・警告マス・陣営別ログ・速度定数
+
+    func testEnemyThreatenedPositionsAndWarningTiles() {
+        let engine = BattleEngine(seed: 77)
+        engine.board = BoardState(width: 5, height: 5)
+        engine.phase = .battle
+        engine.currentSide = .player
+
+        _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = engine.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 1, y: 1))
+        _ = engine.board.spawn(definitionId: "official:piece:rook", side: .enemy, at: BoardPos(x: 0, y: 0))
+        _ = engine.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 0, y: 2))
+        _ = engine.board.spawn(definitionId: "official:piece:jirai", side: .enemy, at: BoardPos(x: 4, y: 1))
+        engine.board.setTileStatus("毒沼", at: BoardPos(x: 3, y: 3), turns: 5)
+
+        // 敵歩兵の前方 (1, 2) は脅威圏
+        let threatenedNow = engine.enemyThreatenedPositions
+        XCTAssertTrue(threatenedNow.contains(BoardPos(x: 1, y: 2)))
+        // 自軍歩兵が (0, 2) を塞いでいるため (0, 3) は現在非脅威
+        XCTAssertFalse(threatenedNow.contains(BoardPos(x: 0, y: 3)))
+        // 自軍歩兵 (0, 2) が動いた場合、敵飛車のスライド貫通で (0, 3) も脅威圏に入る
+        let threatenedVacating = engine.enemyThreatenedPositions(vacating: BoardPos(x: 0, y: 2))
+        XCTAssertTrue(threatenedVacating.contains(BoardPos(x: 0, y: 3)))
+
+        // 用途B: 地雷と毒沼が警告マス集合に入る
+        let warnings = engine.warningTilePositions
+        XCTAssertTrue(warnings.contains(BoardPos(x: 3, y: 3)))
+        XCTAssertTrue(warnings.contains(BoardPos(x: 4, y: 1)))
+    }
+
+    func testBattleLogEntriesSideColoringAndSaveRestore() throws {
+        let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("ShogiLikeLogTest-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+        let saveMgr = SaveManager(baseDirectory: tmpDir)
+
+        let engine = BattleEngine(seed: 88)
+        engine.startOfficialRun(config: GameModeConfig(), seed: 88)
+        engine.appendLog("味方の攻撃ログ", side: .player)
+        engine.appendLog("敵の出現ログ", side: .enemy)
+
+        XCTAssertEqual(engine.battleLogEntries.last?.side, .enemy)
+        XCTAssertEqual(engine.battleLogEntries.dropLast().last?.side, .player)
+
+        let save = engine.makeMidRunSave(activeModPackIDs: [])
+        saveMgr.saveMidRun(save)
+        let loaded = try XCTUnwrap(saveMgr.loadMidRun())
+        let restored = BattleEngine(seed: 1)
+        restored.restore(from: loaded)
+        XCTAssertEqual(restored.battleLogEntries.last?.text, "敵の出現ログ")
+        XCTAssertEqual(restored.battleLogEntries.last?.side, .enemy)
+        XCTAssertEqual(restored.battleLogEntries.dropLast().last?.side, .player)
+    }
+
+    func testAnimationSpeedConstants() {
+        XCTAssertEqual(AnimationSpeed.normal.displayName, "普通")
+        XCTAssertEqual(AnimationSpeed.fast.displayName, "高速")
+        XCTAssertEqual(AnimationSpeed.normal.aiThinkDelay, 0.45, accuracy: 0.001)
+        XCTAssertEqual(AnimationSpeed.fast.aiThinkDelay, 0.12, accuracy: 0.001)
+        XCTAssertEqual(AnimationSpeed.normal.autoMoveDelay, 0.25, accuracy: 0.001)
+        XCTAssertEqual(AnimationSpeed.fast.autoMoveDelay, 0.08, accuracy: 0.001)
+    }
 }

@@ -215,17 +215,17 @@ public enum AbilityEngine {
         if ignoresAll {
             engine.board.pieces[targetIdx].hp = 0
             destroyedByNormal = true
-            engine.emitVFX("beam_cyan_white", at: target.pos, label: "一撃")
+            engine.emitVFX("beam_cyan_white", at: target.pos, label: "2147483647")
             engine.emitAudio("SE", slot: "se_beam_fire")
-            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) に \(finalDamage) ダメージ")
+            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) に \(finalDamage) ダメージ", side: attacker.side)
         } else if finalDamage == 0 {
             engine.emitVFX("attack_hit", at: target.pos, label: "0")
             engine.emitAudio("SE", slot: "se_attack_hit")
-            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) に 0 ダメージ")
+            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) に 0 ダメージ", side: attacker.side)
         } else if target.hpIsInfinity {
             engine.emitVFX("attack_hit", at: target.pos, label: "∞")
             engine.emitAudio("SE", slot: "se_attack_hit")
-            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) は耐えた（HP ∞）")
+            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) は耐えた（HP ∞）", side: attacker.side)
         } else {
             let beforeHP = engine.board.pieces[targetIdx].hp
             var nextHP = beforeHP - finalDamage
@@ -234,13 +234,13 @@ public enum AbilityEngine {
                 nextHP = 1
                 engine.emitVFX("guts", at: target.pos, label: "食いしばり")
                 engine.emitAudio("SE", slot: "se_guts")
-                engine.appendLog("\(target.definition.displayName) は食いしばった！（HP 1）")
+                engine.appendLog("\(target.definition.displayName) は食いしばった！（HP 1）", side: target.side)
             } else {
                 engine.emitVFX("attack_hit", at: target.pos, label: "-\(finalDamage)")
                 engine.emitAudio("SE", slot: "se_attack_hit")
             }
             engine.board.pieces[targetIdx].hp = nextHP
-            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) に \(finalDamage) ダメージ")
+            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) に \(finalDamage) ダメージ", side: attacker.side)
             destroyedByNormal = nextHP <= 0
         }
 
@@ -260,7 +260,7 @@ public enum AbilityEngine {
         // 6. 通常攻撃で撃破した場合の死亡時効果
         if destroyedByNormal {
             let suppress = ignoresAll || attacker.resistances.contains(.suppressOnDeath)
-            handleDestruction(deadUid: targetUid, killer: attacker, suppressOnDeath: suppress, in: engine)
+            handleDestruction(deadUid: targetUid, killer: attacker, suppressOnDeath: suppress, emitDestroyVFX: true, in: engine)
         }
 
         // 7. 移動確定 & 移動後効果（破壊効果撃破の場合は攻撃側は移動しない）
@@ -342,10 +342,13 @@ public enum AbilityEngine {
             if vfx.contains("beam") {
                 engine.emitAudio("SE", slot: "se_beam_fire")
             }
+        } else {
+            engine.emitVFX("attack_hit", at: target.pos, label: "-\(finalDamage)")
+            engine.emitAudio("SE", slot: "se_attack_hit")
         }
 
         if finalDamage == 0 || target.hpIsInfinity {
-            engine.appendLog("\(source?.definition.displayName ?? "効果") → \(target.definition.displayName) に \(target.hpIsInfinity ? "∞" : "0") ダメージ")
+            engine.appendLog("\(source?.definition.displayName ?? "効果") → \(target.definition.displayName) に \(target.hpIsInfinity ? "∞" : "0") ダメージ", side: source?.side)
             return false
         }
 
@@ -355,13 +358,13 @@ public enum AbilityEngine {
             nextHP = 1
             engine.emitVFX("guts", at: target.pos, label: "食いしばり")
             engine.emitAudio("SE", slot: "se_guts")
-            engine.appendLog("\(target.definition.displayName) は食いしばった！（HP 1）")
+            engine.appendLog("\(target.definition.displayName) は食いしばった！（HP 1）", side: target.side)
         }
         engine.board.pieces[idx].hp = nextHP
-        engine.appendLog("\(source?.definition.displayName ?? "効果") → \(target.definition.displayName) に \(finalDamage) ダメージ")
+        engine.appendLog("\(source?.definition.displayName ?? "効果") → \(target.definition.displayName) に \(finalDamage) ダメージ", side: source?.side)
 
         if nextHP <= 0 {
-            handleDestruction(deadUid: targetUid, killer: source, suppressOnDeath: suppressOnDeath, in: engine)
+            handleDestruction(deadUid: targetUid, killer: source, suppressOnDeath: suppressOnDeath, emitDestroyVFX: true, in: engine)
             return true
         }
         return false
@@ -396,7 +399,7 @@ public enum AbilityEngine {
 
         engine.emitVFX("destroy", at: target.pos, label: "破壊")
         engine.emitAudio("SE", slot: "se_destroy")
-        handleDestruction(deadUid: targetUid, killer: source, suppressOnDeath: suppressOnDeath, in: engine)
+        handleDestruction(deadUid: targetUid, killer: source, suppressOnDeath: suppressOnDeath, emitDestroyVFX: false, in: engine)
         return true
     }
 
@@ -424,7 +427,7 @@ public enum AbilityEngine {
         }
         engine.emitVFX("transform", at: target.pos, label: newDef.displayName)
         engine.emitAudio("SE", slot: "se_transform")
-        engine.appendLog("\(source?.definition.displayName ?? "効果") が \(target.definition.displayName) を \(newDef.displayName) に変化させた")
+        engine.appendLog("\(source?.definition.displayName ?? "効果") が \(target.definition.displayName) を \(newDef.displayName) に変化させた", side: source?.side ?? newSide)
         return true
     }
 
@@ -460,7 +463,7 @@ public enum AbilityEngine {
         engine.board.pieces[idx].replaceDefinition(nextDef, markPromoted: true)
         engine.emitVFX("promote", at: piece.pos, label: nextDef.displayName)
         engine.emitAudio("SE", slot: "se_promote")
-        engine.appendLog("\(curDef.displayName) が \(nextDef.displayName) に成った！")
+        engine.appendLog("\(curDef.displayName) が \(nextDef.displayName) に成った！", side: piece.side)
 
         // 星鞠への成りによる BGM 上書き（後勝ち）
         if nextDef.id == "official:piece:hoshi_mario" {
@@ -475,11 +478,16 @@ public enum AbilityEngine {
         deadUid: Int,
         killer: PieceInstance?,
         suppressOnDeath: Bool,
+        emitDestroyVFX: Bool = false,
         in engine: BattleEngine
     ) {
         guard let deadPiece = engine.board.piece(uid: deadUid) else { return }
+        if emitDestroyVFX {
+            engine.emitVFX("destroy", at: deadPiece.pos, label: "破壊")
+            engine.emitAudio("SE", slot: "se_destroy")
+        }
         engine.board.remove(uid: deadUid)
-        engine.appendLog("\(deadPiece.definition.displayName) を撃破！")
+        engine.appendLog("\(deadPiece.definition.displayName) を撃破！", side: killer?.side ?? deadPiece.side.opposite)
 
         if !suppressOnDeath {
             engine.modRuntime.invokeDead(piece: deadPiece)
@@ -505,23 +513,27 @@ public enum AbilityEngine {
                 spawnedCount += 1
             }
             if spawnedCount > 0 {
-                engine.appendLog("龍頭が周囲に龍頭を \(spawnedCount) 体生成した")
+                engine.emitVFX("buff", at: deadPiece.pos, label: "分裂")
+                engine.appendLog("龍頭が周囲に龍頭を \(spawnedCount) 体生成した", side: deadPiece.side)
             }
 
         case "official:piece:seihai":
             // 聖杯: 破壊されたとき敵軍王城（対プレイヤーなら自軍王城）の HP +5
             let targetSide = deadPiece.side.opposite
             if let kIdx = engine.board.pieces.firstIndex(where: { $0.side == targetSide && $0.definition.isKing }) {
+                let kingPos = engine.board.pieces[kIdx].pos
                 engine.board.pieces[kIdx].hp += 5
                 engine.board.pieces[kIdx].maxHP = max(engine.board.pieces[kIdx].maxHP, engine.board.pieces[kIdx].hp)
-                engine.appendLog("聖杯の効果で\(sideLabel(targetSide))王城の HP が +5 された")
+                engine.emitVFX("heal", at: kingPos, label: "+5")
+                engine.appendLog("聖杯の効果で\(sideLabel(targetSide))王城の HP が +5 された", side: targetSide)
             }
 
         case "official:piece:curse":
             // 呪怨: 周囲空きマスに怨霊を1体生成
             if let open = firstEmptyAround(deadPiece.pos, in: engine.board) {
                 _ = engine.board.spawn(definitionId: "official:piece:onryou", side: deadPiece.side, at: open, repository: engine.pieceRepository)
-                engine.appendLog("呪怨が怨霊を残した")
+                engine.emitVFX("buff", at: open, label: "怨霊")
+                engine.appendLog("呪怨が怨霊を残した", side: deadPiece.side)
             }
 
         case "official:piece:onryou", "official:piece:jirai":
@@ -705,6 +717,7 @@ public enum AbilityEngine {
                 } else if let pIdx = engine.board.pieces.firstIndex(where: { $0.uid == currentPiece.uid }) {
                     let oldPos = engine.board.pieces[pIdx].pos
                     engine.board.pieces[pIdx].pos = move.to
+                    engine.emitAudio("SE", slot: "se_move")
                     engine.modRuntime.invokeMove(piece: engine.board.pieces[pIdx], from: oldPos, to: move.to)
                     if let tile = engine.board.tileStatus(at: move.to), tile.name == "毒沼" {
                         _ = applyDestroyEffect(source: nil, targetUid: currentPiece.uid, suppressOnDeath: false, ignoreResistances: false, in: engine)
@@ -791,7 +804,8 @@ public enum AbilityEngine {
                 // 葬送: 開幕「花畑」(0/0/1) 生成
                 if let spot = firstEmptyAround(live.pos, in: engine.board) ?? firstEmptyTile(on: engine.board, preferredSide: live.side) {
                     _ = engine.board.spawn(definitionId: "official:piece:hanabatake", side: live.side, at: spot, repository: engine.pieceRepository)
-                    engine.appendLog("葬送が花畑を咲かせた")
+                    engine.emitVFX("buff", at: spot, label: "花畑")
+                    engine.appendLog("葬送が花畑を咲かせた", side: live.side)
                 }
 
             case "official:piece:gojou":
@@ -918,9 +932,11 @@ public enum AbilityEngine {
             }
             for seihai in engine.board.pieces where seihai.definitionId == "official:piece:seihai" {
                 if let kIdx = engine.board.pieces.firstIndex(where: { $0.side == seihai.side && $0.definition.isKing }) {
+                    let kingPos = engine.board.pieces[kIdx].pos
                     engine.board.pieces[kIdx].hp += 20
                     engine.board.pieces[kIdx].maxHP = max(engine.board.pieces[kIdx].maxHP, engine.board.pieces[kIdx].hp)
-                    engine.appendLog("20ターン目: 聖杯が\(sideLabel(seihai.side))王城の HP を +20 回復！")
+                    engine.emitVFX("heal", at: kingPos, label: "+20")
+                    engine.appendLog("20ターン目: 聖杯が\(sideLabel(seihai.side))王城の HP を +20 回復！", side: seihai.side)
                 }
             }
         }
@@ -962,7 +978,7 @@ public enum AbilityEngine {
             for s in engine.board.pieces.filter({ $0.side == .player && $0.definitionId == "official:piece:shinpan" }) {
                 _ = applyDestroyEffect(source: nil, targetUid: s.uid, suppressOnDeath: false, ignoreResistances: true, in: engine)
             }
-            engine.appendLog("終末 2T: 強歩が出現・味方の審判が破壊された")
+            engine.appendLog("終末 2T: 強歩が出現・味方の審判が破壊された", side: .enemy)
 
         case 3:
             for x in 0..<board.width {
@@ -1054,10 +1070,12 @@ public enum AbilityEngine {
 
             // 王城HPを +99 回復（初期HP 1 想定で 100 へ、それ以上ならそのまま +99）
             if let kingIdx = engine.board.pieces.firstIndex(where: { $0.side == .player && $0.definition.isKing }) {
+                let kingPos = engine.board.pieces[kingIdx].pos
                 let targetHP = max(100, engine.board.pieces[kingIdx].hp + 99)
                 engine.board.pieces[kingIdx].hp = targetHP
                 engine.board.pieces[kingIdx].maxHP = max(engine.board.pieces[kingIdx].maxHP, targetHP)
-                engine.appendLog("希望が王城を99回復！（HP \(targetHP)）")
+                engine.emitVFX("heal", at: kingPos, label: "+99")
+                engine.appendLog("希望が王城を99回復！（HP \(targetHP)）", side: .player)
             }
 
             // 希望周囲1マス優先 → 空きがなければ近接空きマス探索フォールバック
@@ -1070,9 +1088,10 @@ public enum AbilityEngine {
             for heroId in heroes {
                 if let spawnPos = firstEmptyAround(kibouPos, in: engine.board) ?? nearestEmptyTile(to: kibouPos, on: engine.board) {
                     _ = engine.board.spawn(definitionId: heroId, side: .player, at: spawnPos, repository: engine.pieceRepository)
+                    engine.emitVFX("buff", at: spawnPos, label: "降臨")
                 }
             }
-            engine.appendLog("希望に満ち溢れた！一撃・五条・葬送・勇次が降臨！")
+            engine.appendLog("希望に満ち溢れた！一撃・五条・葬送・勇次が降臨！", side: .player)
 
         default:
             break
@@ -1154,11 +1173,13 @@ public enum AbilityEngine {
                 engine.board.pieces[liveIdx].def += 1
                 engine.board.pieces[liveIdx].hp += 1
                 engine.board.pieces[liveIdx].maxHP += 1
+                engine.emitVFX("buff", at: live.pos, label: "+1")
 
             case "official:piece:shingin":
                 // 真銀: 毎ターン終了時 HP +1（maxHP 上限）
                 if live.hp < live.maxHP {
                     engine.board.pieces[liveIdx].hp += 1
+                    engine.emitVFX("heal", at: live.pos, label: "+1")
                 }
 
             case "official:piece:fuchin":
@@ -1167,6 +1188,7 @@ public enum AbilityEngine {
                     engine.board.pieces[liveIdx].hp += 1
                 }
                 engine.board.pieces[liveIdx].atk += 1
+                engine.emitVFX("heal", at: live.pos, label: "+1")
 
             default:
                 break

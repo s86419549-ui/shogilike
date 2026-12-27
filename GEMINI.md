@@ -33,7 +33,10 @@ C:\Users\shoma\Gemini\shogilike\
 ├── .github/workflows/ios-build.yml    # GitHub Actions（swift test + unsigned .ipa + 自動Release, macos-26）
 ├── scripts/
 │   ├── parse_wiki_html.py             # shogihtml/*.html → docs/wiki/extracted/*.md（標準ライブラリのみ）
-│   └── build_game_data.py             # HTML/MD → Resources/*.json 生成・検証（--check 対応）
+│   ├── build_game_data.py             # HTML/MD → Resources/*.json 生成・検証（--check 対応）
+│   └── generate_audio_from_midi.py    # assets_src/midi/*.mid → FluidSynth → FFmpeg 192kbps MP3（--check 対応）
+├── assets_src/
+│   └── midi/                          # マルチトラック Standard MIDI 原本（全23スロット: BGM11 + SE12）
 ├── Sources/
 │   ├── ShogiLikeEngine/               # 純Swiftゲームエンジン（UI非依存・決定論的）
 │   │   ├── ResourceBundle.swift       # SwiftPM / XcodeGen リソース解決
@@ -45,19 +48,23 @@ C:\Users\shoma\Gemini\shogilike\
 │   │   ├── BoardState.swift
 │   │   ├── DraftSystem.swift
 │   │   ├── AbilityEngine.swift        # 7段階解決・自動駒・シークレット/ステージギミック
-│   │   ├── SaveManager.swift          # settings/progression/mid_run アトミック保存
+│   │   ├── SaveManager.swift          # settings/progression/mid_run アトミック保存・BattleLogEntry
 │   │   ├── ModRuntime.swift           # JavaScriptCore 軽量ランタイム（loaderApi: "1.0"）
-│   │   ├── BattleEngine.swift
+│   │   ├── BattleEngine.swift         # ターンループ・敵攻撃圏/警告マス算出・陣営色分けログ
 │   │   ├── SimpleAI.swift
-│   │   └── Resources/                 # バンドルJSON（official/fanmade/report）
+│   │   └── Resources/                 # バンドルJSON（official/fanmade/report、.app直下フラット配置）
 │   └── ShogiLikeApp/                  # SwiftUI iOSアプリ層
 │       ├── Info.plist                 # UIFileSharingEnabled / LSSupportsOpeningDocumentsInPlace
+│       ├── Audio/                     # MIDI→FluidSynth→MP3 生成済み全23音源（.app直下フラット配置）
+│       ├── SoundAndHapticsManager.swift # AVAudioSession(.ambient)・二次音量・BGM上書き・ハプティクス
 │       ├── ShogiLikeApp.swift
 │       ├── GameViewModel.swift
-│       ├── ShogiDesignComponents.swift# 本家準拠の駒・7×7グリッド・詳細パネル・VFX共通UI
-│       ├── TitleView.swift
-│       ├── BattleView.swift
-│       ├── DraftView.swift
+│       ├── ShogiDesignComponents.swift# 本家準拠フラット駒・7×7グリッド・詳細パネル・20fps VFX
+│       ├── TitleView.swift            # 市松襖・赤チェック・クリアデータ検知モーダル・0.30sタメ遷移
+│       ├── BattleView.swift           # 陣地ティント・⚠️2用途・未選択透過パネル・白背景降順ログ
+│       ├── DraftView.swift            # ミニ枠廃止・大型3択・勝利バナー残留・枠なし決定
+│       ├── ClearScreenView.swift      # 完全制覇・出典区分クレジット・アンロック通知
+│       ├── EncyclopediaView.swift     # 公式/妄想/Mod タブ分離図鑑・Tier C閲覧専用表示
 │       └── ModManagerView.swift
 ├── Tests/
 │   └── ShogiLikeEngineTests/

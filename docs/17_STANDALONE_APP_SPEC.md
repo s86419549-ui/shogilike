@@ -53,7 +53,7 @@ TitleView
 - `ShogiModPack` v3.1.0（特に `sandbox_free_5x5.js`）の結合テスト
 - `fanmade/` 3ファイルから Tier A 妄想駒および妄想ステージパック（公式駒縛り・高難易度版・確定負け・11筋/19筋対応）を生成・切替 UI 実装
 
-### Phase 4: 本家完全再現 UI/VFX・MIDI音源パイプライン・iOS 実機リリース検証
+### Phase 4: 本家完全再現 UI/VFX・MIDI音源パイプライン・iOS 実機リリース検証（実装完了・CI検証対象）
 - 高フレームレート動画解析準拠の UI 完全刷新（肩の浅い完全フラット将棋駒、非反転角数値、縦レインボーシークレット、`終末` 黒文字、**`7×7` 移動範囲グリッド**、未選択時透過詳細パネル、白背景＋区切り線バトルログ、`⚠️` 敵攻撃圏内危険予告、敵ターン時 `パス` 非表示、`DraftView` ミニ盤面枠廃止）
 - 本家演出・周辺画面実装（`開始!!` 水平2分割斬撃、`勝利` 白光沢スイープ＆ドラフト背景残留、白放射グロー球、炎＋煙爆発クラウド、白ピンク斬撃＋フローティング数値、`TitleView` クリアデータ検知モーダル、`ClearScreenView`、`EncyclopediaView`）
 - **MIDI→SoundFont→MP3 音源パイプライン**（`assets_src/midi/*.mid` + `scripts/generate_audio_from_midi.py` + `SoundAndHapticsManager.swift`）および BGM 上書きスタック（`輝星`・`星鞠`・`希望`）とハプティクス連携

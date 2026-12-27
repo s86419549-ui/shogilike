@@ -6,6 +6,10 @@ import ShogiLikeEngine
 struct BattleView: View {
     @ObservedObject var viewModel: GameViewModel
     @State private var showSurrenderAlert = false
+    @State private var boardZoom: CGFloat = 1.0
+    @State private var boardPan: CGSize = .zero
+    @GestureState private var gestureZoom: CGFloat = 1.0
+    @GestureState private var gesturePan: CGSize = .zero
 
     var body: some View {
         ZStack {
@@ -15,75 +19,21 @@ struct BattleView: View {
             )
 
             VStack(spacing: 6) {
-                // ヘッダー: あなたのターン/相手のターン・Turn・Level
-                HStack(spacing: 8) {
-                    Text(viewModel.turnHeaderLabel)
-                        .font(.system(size: 14, weight: .black))
-                        .foregroundColor(viewModel.currentSide == .player ? Color(red: 0.08, green: 0.14, blue: 0.56) : Color(red: 0.72, green: 0.08, blue: 0.08))
-                        .shadow(color: .white.opacity(0.75), radius: 1)
+                // ヘッダー: 左 Level / 中央 ターン / 右 合計手数（すべて白文字＋極太黒フチ）
+                headerBar
+                    .padding(.horizontal, 12)
+                    .padding(.top, 6)
 
-                    Spacer()
-
-                    Text("Turn: \(viewModel.turn)")
-                        .font(.system(size: 13.5, weight: .bold))
-                        .foregroundColor(headerTextColor)
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Text(viewModel.levelHeaderLabel)
-                            .font(.system(size: 13.5, weight: .bold))
-                            .foregroundColor(headerTextColor)
-                        if viewModel.isFanmadeActive {
-                            Text("妄想")
-                                .font(.system(size: 9, weight: .bold))
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
-                                .background(Color.purple.opacity(0.8), in: Capsule())
-                                .foregroundColor(.white)
-                        }
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, 6)
-
-                // 上部詳細パネル（暗い半透明角丸＋白枠・5×5グリッド・スクロール・成りを見る）
+                // 上部詳細パネル（未選択時は完全透明の固定高さスペース、選択後は敵ターンでも維持）
                 detailPanelArea
                     .padding(.horizontal, 10)
 
-                // メイン盤面（白枠線＋敵陣薄青／自陣薄ピンク＋五角形駒＋VFX＋バナー）
+                // メイン盤面エリア（陣地ティント・⚠️危険予告・スライド移動・VFX・バナー）
                 boardArea
                     .padding(.horizontal, 8)
 
-                // 操作バー: 遊び方・赤字パス・投了
-                HStack(spacing: 24) {
-                    Button {
-                        viewModel.showHowToPlay = true
-                    } label: {
-                        OutlinedText(
-                            text: "遊び方",
-                            font: .system(size: 19, weight: .black, design: .serif),
-                            textColor: .black,
-                            strokeColor: .white,
-                            lineWidth: 2.0
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        viewModel.passTurn()
-                    } label: {
-                        OutlinedText(
-                            text: "パス",
-                            font: .system(size: 21, weight: .black, design: .serif),
-                            textColor: viewModel.currentSide == .player ? Color(red: 0.78, green: 0.06, blue: 0.10) : .gray,
-                            strokeColor: .white,
-                            lineWidth: 2.2
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(viewModel.currentSide != .player)
-
+                // 盤面直下の操作バー: 左 青「投了」 / 右 赤「パス」（敵ターン中は完全非表示）
+                HStack {
                     Button {
                         if viewModel.settings.confirmSurrenderDialog {
                             showSurrenderAlert = true
@@ -93,55 +43,51 @@ struct BattleView: View {
                     } label: {
                         OutlinedText(
                             text: "投了",
-                            font: .system(size: 19, weight: .black, design: .serif),
-                            textColor: Color(red: 0.16, green: 0.18, blue: 0.56),
+                            font: .system(size: 22, weight: .black, design: .serif),
+                            textColor: ShogiPalette.buttonBlue,
                             strokeColor: .white,
-                            lineWidth: 2.0
+                            lineWidth: 2.4
                         )
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 2)
                     }
                     .buttonStyle(.plain)
-                }
-                .padding(.vertical, 2)
 
-                // 下部: 左コンパクト設定 + 右カラーバトルログ
-                HStack(alignment: .bottom, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        OrangeShogiSlider(
-                            label: "BGM",
-                            value: Binding(
-                                get: { viewModel.bgmVolume },
-                                set: { viewModel.updateBGMVolume($0) }
-                            ),
-                            trackWidth: 68
+                    Spacer()
+
+                    Button {
+                        viewModel.passTurn()
+                    } label: {
+                        OutlinedText(
+                            text: "パス",
+                            font: .system(size: 22, weight: .black, design: .serif),
+                            textColor: ShogiPalette.buttonRed,
+                            strokeColor: .white,
+                            lineWidth: 2.4
                         )
-                        OrangeShogiSlider(
-                            label: "SE",
-                            value: Binding(
-                                get: { viewModel.seVolume },
-                                set: { viewModel.updateSEVolume($0) }
-                            ),
-                            trackWidth: 68
-                        )
-                        HStack(spacing: 4) {
-                            miniChipButton(
-                                title: viewModel.settings.hapticsEnabled ? "振動:有" : "振動:無",
-                                action: { viewModel.updateHapticsEnabled(!viewModel.settings.hapticsEnabled) }
-                            )
-                            miniChipButton(
-                                title: viewModel.settings.animationSpeed == .fast ? "演出:速" : "演出:普",
-                                action: { viewModel.updateAnimationSpeed(viewModel.settings.animationSpeed == .fast ? .normal : .fast) }
-                            )
-                        }
-                        HStack(spacing: 4) {
-                            miniChipButton(title: "途中保存", action: { viewModel.saveMidRun() })
-                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 2)
                     }
-                    .frame(width: 124, alignment: .leading)
+                    .buttonStyle(.plain)
+                    .opacity(viewModel.currentSide == .player && viewModel.phase == .battle ? 1.0 : 0.0)
+                    .allowsHitTesting(viewModel.currentSide == .player && viewModel.phase == .battle)
+                }
+                .padding(.horizontal, 18)
+
+                // 下部2カラムUI: 左 コントロール / 右 白背景・降順・陣営色分けバトルログ
+                HStack(alignment: .bottom, spacing: 8) {
+                    lowerLeftControls
+                        .frame(width: 176, alignment: .leading)
 
                     battleLogPanel
                 }
                 .padding(.horizontal, 10)
                 .padding(.bottom, 8)
+            }
+
+            // 開始!! 4段階演出 / 勝利シャインスイープ
+            if let banner = viewModel.activeBanner, viewModel.phase == .battle {
+                BattleBannerOverlay(kind: banner, isFastMode: viewModel.isFastMode)
             }
 
             // 軽量トースト（手動攻撃不可・途中保存など）
@@ -170,26 +116,95 @@ struct BattleView: View {
         } message: {
             Text("このステージを投了してタイトルに戻ります。")
         }
+        .onChange(of: viewModel.board.width) { _ in
+            boardZoom = 1.0
+            boardPan = .zero
+        }
     }
 
-    private var headerTextColor: Color {
-        if viewModel.engine.currentStage?.pack == "official" {
-            if (8...14).contains(viewModel.level) || viewModel.level == 16 {
-                return .white
+    // MARK: - ヘッダー
+
+    private var headerBar: some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    OutlinedText(
+                        text: viewModel.levelHeaderLabel,
+                        font: .system(size: 16, weight: .black),
+                        textColor: .white,
+                        strokeColor: .black,
+                        lineWidth: 2.0
+                    )
+                    if viewModel.isFanmadeActive {
+                        Text("妄想")
+                            .font(.system(size: 9, weight: .bold))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Color.purple.opacity(0.85), in: Capsule())
+                            .foregroundColor(.white)
+                    }
+                    if !viewModel.activeModPackIDs.isEmpty {
+                        Text("Mod")
+                            .font(.system(size: 9, weight: .bold))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Color.blue.opacity(0.85), in: Capsule())
+                            .foregroundColor(.white)
+                    }
+                }
+
+                Spacer()
+
+                OutlinedText(
+                    text: "ターン：\(viewModel.turn)",
+                    font: .system(size: 16, weight: .black),
+                    textColor: .white,
+                    strokeColor: .black,
+                    lineWidth: 2.0
+                )
+
+                Spacer()
+
+                OutlinedText(
+                    text: "合計手数：\(viewModel.totalMoves)",
+                    font: .system(size: 15, weight: .black),
+                    textColor: .white,
+                    strokeColor: .black,
+                    lineWidth: 2.0
+                )
             }
-            return Color(red: 0.08, green: 0.14, blue: 0.56)
-        }
-        switch viewModel.backgroundTheme {
-        case .deepIndigo, .crimsonSakura:
-            return .white
-        default:
-            return Color(red: 0.08, green: 0.14, blue: 0.56)
+
+            // 特殊カウントピル（必要ステージのみ）
+            if viewModel.engine.currentStage?.id == "official:stage:17" || viewModel.umayaRemainingTurns != nil {
+                HStack(spacing: 8) {
+                    if let remain = viewModel.umayaRemainingTurns {
+                        Text("救世まで残り \(remain) T")
+                            .font(.system(size: 10.5, weight: .bold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(Color.black.opacity(0.68), in: Capsule())
+                            .overlay(Capsule().stroke(Color.white.opacity(0.75), lineWidth: 1))
+                            .foregroundColor(.white)
+                    }
+                    if viewModel.engine.currentStage?.id == "official:stage:17" {
+                        Text("希望耐久 \(min(viewModel.turn, 20)) / 20 T")
+                            .font(.system(size: 10.5, weight: .bold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(Color.black.opacity(0.68), in: Capsule())
+                            .overlay(Capsule().stroke(Color.white.opacity(0.75), lineWidth: 1))
+                            .foregroundColor(.white)
+                    }
+                }
+            }
         }
     }
+
+    // MARK: - 上部詳細パネル（未選択時は完全透過）
 
     @ViewBuilder
     private var detailPanelArea: some View {
-        if let piece = viewModel.selectedPiece,
+        if let piece = viewModel.inspectedPiece,
            let displayed = viewModel.battleDetailDisplayedDefinition {
             let isPreviewing = viewModel.battleDetailIsPreviewingPromotion
             PieceDetailPanelView(
@@ -204,188 +219,340 @@ struct BattleView: View {
                 resistanceBadges: isPreviewing ? displayed.resistances.badgeLabels : piece.statusBadges,
                 hasPromotionChain: viewModel.battleDetailHasPromotionChain,
                 onCyclePromotion: { viewModel.cycleBattlePromotionPreview() },
-                panelHeight: 116,
+                panelHeight: 118,
                 isEnemy: piece.side == .enemy
             )
         } else {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Lv.\(viewModel.level)「\(viewModel.currentStageName)」")
-                        .font(.subheadline.bold())
-                        .foregroundColor(.white)
-                    Text(viewModel.currentSide == .player ? "駒をタップして移動・詳細確認" : "相手の手番を処理中…")
-                        .font(.caption)
-                        .foregroundColor(.white.opacity(0.8))
-                }
-                Spacer()
-                if viewModel.engine.currentStage?.id == "official:stage:17" {
-                    Text("希望耐久 \(min(viewModel.turn, 20))/20T")
-                        .font(.caption2.bold())
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color.white.opacity(0.18), in: Capsule())
-                        .foregroundColor(.white)
-                }
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 116)
-            .background(Color.black.opacity(0.76), in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.75), lineWidth: 1.5))
+            // 未選択時は完全に透明・非表示（固定高さの透過スペースのみ確保）
+            Color.clear
+                .frame(height: 118)
         }
     }
+
+    // MARK: - メイン盤面
 
     private var boardArea: some View {
         let w = viewModel.board.width
         let h = viewModel.board.height
+        let supportsZoom = (w >= 11)
+        let activeScale = max(1.0, min(3.2, boardZoom * gestureZoom))
+        let activeOffset = CGSize(
+            width: boardPan.width + gesturePan.width,
+            height: boardPan.height + gesturePan.height
+        )
+
         return GeometryReader { geo in
             let cell = min(geo.size.width / CGFloat(w), geo.size.height / CGFloat(h))
             let boardW = cell * CGFloat(w)
             let boardH = cell * CGFloat(h)
 
-            ZStack {
-                VStack(spacing: 0) {
-                    ForEach(0..<h, id: \.self) { y in
-                        HStack(spacing: 0) {
-                            ForEach(0..<w, id: \.self) { x in
-                                let pos = BoardPos(x: x, y: y)
-                                let piece = viewModel.board.piece(at: pos)
-                                let isSelected = viewModel.selectedPos == pos
-                                let isMove = viewModel.legalDestinations.contains(pos)
-                                let isAttack = viewModel.attackDestinations.contains(pos)
-                                let tileStatus = viewModel.board.tileStatus(at: pos)
+            ZStack(alignment: .topLeading) {
+                ZStack {
+                    // 下層: 静的陣地ティント & タップ判定グリッド
+                    VStack(spacing: 0) {
+                        ForEach(0..<h, id: \.self) { y in
+                            HStack(spacing: 0) {
+                                ForEach(0..<w, id: \.self) { x in
+                                    let pos = BoardPos(x: x, y: y)
+                                    let isSelected = viewModel.selectedPos == pos
+                                    let isMove = viewModel.legalDestinations.contains(pos)
+                                    let isAttack = viewModel.attackDestinations.contains(pos)
+                                    let isEnemyThreat = isMove && viewModel.enemyThreatenedPositions.contains(pos)
+                                    let isWarningTile = viewModel.warningTilePositions.contains(pos)
+                                    let tileStatus = viewModel.board.tileStatus(at: pos)
 
-                                Button {
-                                    viewModel.handleTap(at: pos)
-                                } label: {
-                                    ZStack {
-                                        Rectangle()
-                                            .fill(tileColor(y: y, totalH: h, isSelected: isSelected, isMove: isMove, isAttack: isAttack, hasStatus: tileStatus != nil))
-                                            .overlay(
-                                                Rectangle()
-                                                    .stroke(
-                                                        isSelected ? Color.yellow : Color.white.opacity(0.85),
-                                                        lineWidth: isSelected ? 2.5 : (w >= 11 ? 0.6 : 1.0)
-                                                    )
-                                            )
+                                    Button {
+                                        viewModel.handleTap(at: pos)
+                                    } label: {
+                                        ZStack {
+                                            Rectangle()
+                                                .fill(tileColor(y: y, totalH: h, isSelected: isSelected, isMove: isMove, isAttack: isAttack, hasStatus: tileStatus != nil))
 
-                                        if let piece {
-                                            ShogiPieceView.from(
-                                                instance: piece,
-                                                notation: viewModel.settings.infinityNotation,
-                                                isSelected: isSelected
-                                            )
-                                            .padding(w >= 11 ? 0.5 : 2.0)
-                                        }
-
-                                        if tileStatus?.name == "毒沼" {
-                                            VStack {
-                                                Spacer()
-                                                HStack {
-                                                    Text("毒")
-                                                        .font(.system(size: max(6, cell * 0.18), weight: .black))
-                                                        .foregroundColor(.purple)
-                                                    Spacer()
-                                                }
+                                            // 用途B: 地雷・毒沼等の常時警告三角 ⚠️
+                                            if isWarningTile {
+                                                Text("⚠️")
+                                                    .font(.system(size: max(8, cell * 0.34)))
+                                                    .opacity(0.85)
                                             }
-                                            .padding(1)
-                                        }
 
-                                        if isAttack {
-                                            Text("⚠️")
-                                                .font(.system(size: max(7, cell * 0.21)))
-                                                .offset(y: -cell * 0.36)
-                                                .allowsHitTesting(false)
+                                            // 用途A: 自駒選択時の黄色移動可能マスのうち敵攻撃圏内マスへ半透明 ⚠️
+                                            if isEnemyThreat {
+                                                Text("⚠️")
+                                                    .font(.system(size: max(9, cell * 0.40)))
+                                                    .opacity(0.72)
+                                            }
+
+                                            if tileStatus?.name == "毒沼" {
+                                                VStack {
+                                                    Spacer()
+                                                    HStack {
+                                                        Text("毒")
+                                                            .font(.system(size: max(6, cell * 0.18), weight: .black))
+                                                            .foregroundColor(.purple)
+                                                        Spacer()
+                                                    }
+                                                }
+                                                .padding(1)
+                                            }
                                         }
+                                        .frame(width: cell, height: cell)
+                                        .overlay(
+                                            Rectangle()
+                                                .stroke(
+                                                    isSelected ? Color.yellow : Color.white.opacity(0.85),
+                                                    lineWidth: isSelected ? 2.2 : 0.8
+                                                )
+                                        )
                                     }
-                                    .frame(width: cell, height: cell)
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
+
+                    // 上層: 駒レイヤー（0.12s / 高速0.06s 超キビキビ直線スライド、タップ透過）
+                    ZStack {
+                        ForEach(viewModel.board.pieces) { piece in
+                            let isSelected = (viewModel.selectedPos == piece.pos)
+                            ShogiPieceView.from(
+                                instance: piece,
+                                notation: viewModel.settings.infinityNotation,
+                                isSelected: isSelected
+                            )
+                            .frame(width: cell, height: cell)
+                            .position(
+                                x: (CGFloat(piece.pos.x) + 0.5) * cell,
+                                y: (CGFloat(piece.pos.y) + 0.5) * cell
+                            )
+                            .animation(
+                                .linear(duration: viewModel.isFastMode ? 0.06 : 0.12),
+                                value: piece.pos
+                            )
+                        }
+                    }
+                    .frame(width: boardW, height: boardH)
+                    .allowsHitTesting(false)
+
+                    // VFX レイヤー（斬撃・グロー球・爆発・ビーム・数値ポップアップ）
+                    BoardVFXOverlay(
+                        effects: viewModel.activeVFXEffects,
+                        boardWidth: w,
+                        boardHeight: h,
+                        cellSize: cell,
+                        isFastMode: viewModel.isFastMode
+                    )
+                    .frame(width: boardW, height: boardH)
                 }
-                .overlay(Rectangle().stroke(Color.white, lineWidth: 2))
-
-                BoardVFXOverlay(
-                    effects: viewModel.activeVFXEffects,
-                    boardWidth: w,
-                    boardHeight: h,
-                    cellSize: cell
+                .frame(width: boardW, height: boardH)
+                .overlay(Rectangle().stroke(Color.white, lineWidth: 1.0))
+                .scaleEffect(supportsZoom ? activeScale : 1.0)
+                .offset(supportsZoom && activeScale > 1.01 ? activeOffset : .zero)
+                .gesture(
+                    MagnificationGesture()
+                        .updating($gestureZoom) { value, state, _ in
+                            if supportsZoom { state = value }
+                        }
+                        .onEnded { value in
+                            if supportsZoom {
+                                boardZoom = max(1.0, min(3.2, boardZoom * value))
+                                if boardZoom <= 1.02 { boardPan = .zero }
+                            }
+                        }
                 )
+                .simultaneousGesture(
+                    DragGesture()
+                        .updating($gesturePan) { value, state, _ in
+                            if supportsZoom && boardZoom > 1.02 {
+                                state = value.translation
+                            }
+                        }
+                        .onEnded { value in
+                            if supportsZoom && boardZoom > 1.02 {
+                                boardPan.width += value.translation.width
+                                boardPan.height += value.translation.height
+                            }
+                        }
+                )
+                .clipped()
+                .position(x: geo.size.width * 0.5, y: geo.size.height * 0.5)
 
-                if let banner = viewModel.activeBanner, viewModel.phase == .battle {
-                    BattleBannerOverlay(kind: banner)
+                // 敵手番中: 盤面左上に赤文字＋白フチ「AI思考中...」
+                if viewModel.currentSide == .enemy && viewModel.phase == .battle {
+                    OutlinedText(
+                        text: "AI思考中...",
+                        font: .system(size: 16, weight: .black),
+                        textColor: ShogiPalette.buttonRed,
+                        strokeColor: .white,
+                        lineWidth: 2.0
+                    )
+                    .padding(.leading, 8)
+                    .padding(.top, 6)
+                    .allowsHitTesting(false)
+                }
+
+                // 11筋 / 19×19 ズームリセットボタン
+                if supportsZoom && boardZoom > 1.05 {
+                    VStack {
+                        HStack {
+                            Spacer()
+                            Button("全体表示") {
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    boardZoom = 1.0
+                                    boardPan = .zero
+                                }
+                            }
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.black.opacity(0.75), in: Capsule())
+                            .overlay(Capsule().stroke(Color.white, lineWidth: 1))
+                        }
+                        Spacer()
+                    }
+                    .padding(6)
                 }
             }
-            .frame(width: boardW, height: boardH)
-            .position(x: geo.size.width * 0.5, y: geo.size.height * 0.5)
         }
         .aspectRatio(CGFloat(w) / CGFloat(h), contentMode: .fit)
     }
 
     private func tileColor(y: Int, totalH: Int, isSelected: Bool, isMove: Bool, isAttack: Bool, hasStatus: Bool) -> Color {
-        if isSelected { return Color.yellow.opacity(0.70) }
-        if isAttack { return Color(red: 1.0, green: 0.36, blue: 0.32).opacity(0.58) }
-        if isMove { return Color.yellow.opacity(0.42) }
+        if isSelected { return Color.yellow.opacity(0.68) }
+        if isAttack { return Color(red: 1.0, green: 0.30, blue: 0.38).opacity(0.72) }
+        if isMove { return Color.yellow.opacity(0.55) }
         if hasStatus { return Color.purple.opacity(0.45) }
 
-        let mid = Double(totalH) / 2.0
-        if Double(y) < mid - 0.5 {
-            // 敵陣: 薄青〜紫
-            return Color(red: 0.56, green: 0.66, blue: 0.98).opacity(0.45)
-        } else if Double(y) > mid + 0.5 {
-            // 自陣: 薄ピンク〜赤
-            return Color(red: 0.98, green: 0.44, blue: 0.56).opacity(0.48)
+        if y < 2 {
+            // 敵陣上2段: 濃い青紫 #3A1EB8 (0.72)
+            return ShogiPalette.territoryEnemy.opacity(0.72)
+        } else if y >= totalH - 2 {
+            // 自陣下2段: 濃いローズピンク #D82848 (0.68)
+            return ShogiPalette.territoryPlayer.opacity(0.68)
         } else {
-            return Color.white.opacity(0.24)
+            // 中央段: ほぼ透明（桜背景が透ける）
+            return Color.white.opacity(0.08)
         }
     }
 
-    private func miniChipButton(title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundColor(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 5.5)
-                .padding(.vertical, 4)
-                .background(Color.black.opacity(0.58), in: RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.45), lineWidth: 0.8))
+    // MARK: - 下部左カラムコントロール
+
+    private var lowerLeftControls: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // 上段: BGM スライダー + 振動 [有り/無し]（黒背景チップなし）
+            HStack(spacing: 4) {
+                OrangeShogiSlider(
+                    label: "BGM",
+                    value: Binding(
+                        get: { viewModel.bgmVolume },
+                        set: { viewModel.updateBGMVolume($0) }
+                    ),
+                    trackWidth: 62
+                )
+                Button {
+                    viewModel.updateHapticsEnabled(!viewModel.settings.hapticsEnabled)
+                } label: {
+                    OutlinedText(
+                        text: viewModel.settings.hapticsEnabled ? "振動 有り" : "振動 無し",
+                        font: .system(size: 11.5, weight: .black),
+                        textColor: .white,
+                        strokeColor: .black,
+                        lineWidth: 1.4
+                    )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                }
+                .buttonStyle(.plain)
+            }
+
+            // 中段: SE スライダー + 速度 [普通/高速]（黒背景チップなし）
+            HStack(spacing: 4) {
+                OrangeShogiSlider(
+                    label: "SE",
+                    value: Binding(
+                        get: { viewModel.seVolume },
+                        set: { viewModel.updateSEVolume($0) }
+                    ),
+                    trackWidth: 62
+                )
+                Button {
+                    viewModel.updateAnimationSpeed(viewModel.settings.animationSpeed == .fast ? .normal : .fast)
+                } label: {
+                    OutlinedText(
+                        text: viewModel.settings.animationSpeed == .fast ? "速度 高速" : "速度 普通",
+                        font: .system(size: 11.5, weight: .black),
+                        textColor: .white,
+                        strokeColor: .black,
+                        lineWidth: 1.4
+                    )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                }
+                .buttonStyle(.plain)
+            }
+
+            // 下段: 赤 #E62020 + 太白フチの「遊び方」「途中保存」
+            HStack(spacing: 14) {
+                Button {
+                    viewModel.showHowToPlay = true
+                } label: {
+                    OutlinedText(
+                        text: "遊び方",
+                        font: .system(size: 16, weight: .black, design: .serif),
+                        textColor: ShogiPalette.buttonRed,
+                        strokeColor: .white,
+                        lineWidth: 2.0
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    viewModel.saveMidRun()
+                } label: {
+                    OutlinedText(
+                        text: "途中保存",
+                        font: .system(size: 16, weight: .black, design: .serif),
+                        textColor: ShogiPalette.buttonRed,
+                        strokeColor: .white,
+                        lineWidth: 2.0
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 2)
         }
-        .buttonStyle(.plain)
     }
+
+    // MARK: - 下部右カラム（白背景・降順・陣営色分けバトルログ）
 
     private var battleLogPanel: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(viewModel.actionLogs.suffix(18).reversed().enumerated()), id: \.offset) { _, line in
-                    Text(line)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(logColor(for: line))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(viewModel.battleLogEntries.reversed())) { entry in
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(entry.text)
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundColor(logColor(for: entry.side))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3.5)
+
+                        Divider()
+                            .background(Color.gray.opacity(0.35))
+                    }
                 }
             }
-            .padding(6)
         }
         .frame(height: 92)
-        .background(Color.black.opacity(0.64), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.65), lineWidth: 1))
+        .background(Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.65), lineWidth: 1))
     }
 
-    private func logColor(for line: String) -> Color {
-        if line.contains("撃破") || line.contains("破壊") || line.contains("敗北") {
-            return Color(red: 1.0, green: 0.48, blue: 0.48)
+    private func logColor(for side: Side?) -> Color {
+        switch side {
+        case .player: return ShogiPalette.logPlayerBlue
+        case .enemy: return ShogiPalette.logEnemyRed
+        case nil: return Color(white: 0.22)
         }
-        if line.contains("ダメージ") {
-            return Color(red: 1.0, green: 0.78, blue: 0.42)
-        }
-        if line.contains("成った") || line.contains("変化") {
-            return Color(red: 0.78, green: 0.72, blue: 1.0)
-        }
-        if line.contains("生成") || line.contains("回復") || line.contains("勝利") {
-            return Color(red: 0.56, green: 0.96, blue: 0.68)
-        }
-        return .white.opacity(0.92)
     }
 }

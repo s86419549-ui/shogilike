@@ -28,6 +28,7 @@ public final class BattleEngine {
     public var currentSide: Side = .player
     public var phase: GamePhase = .title
     public var actionLogs: [String] = []
+    public var battleLogEntries: [BattleLogEntry] = []
     public var draftChoices: [DraftChoice] = []
     public var selectedDraftChoice: DraftChoice?
     public let modRuntime: ModRuntime
@@ -79,8 +80,8 @@ public final class BattleEngine {
 
     // MARK: - ログ・演出ヘルパー
 
-    public func appendLog(_ msg: String) {
-        appendAction(msg)
+    public func appendLog(_ msg: String, side: Side? = nil) {
+        appendAction(msg, side: side)
     }
 
     public func emitVFX(_ kind: String, at pos: BoardPos?, label: String) {
@@ -151,7 +152,9 @@ public final class BattleEngine {
         )
         selectedDraftChoice = draftChoices.first
         phase = .draft
-        actionLogs = ["\(modeConfig.modeLabel) 開始: 最初の駒を1体選択してください"]
+        let initMsg = "\(modeConfig.modeLabel) 開始: 最初の駒を1体選択してください"
+        actionLogs = [initMsg]
+        battleLogEntries = [BattleLogEntry(text: initMsg, side: nil)]
         onDraftTransition?()
     }
 
@@ -199,6 +202,7 @@ public final class BattleEngine {
         self.activeBGMOverride = nil
         self.turnPhaseHistory.removeAll()
         self.actionLogs.removeAll()
+        self.battleLogEntries.removeAll()
 
         // 自軍王城（裏フラグ②時は初期 HP 10 持ち越し）
         let playerKingPos = stage.playerKingPos
@@ -276,6 +280,7 @@ public final class BattleEngine {
         activeBGMOverride = nil
         turnPhaseHistory.removeAll()
         actionLogs.removeAll()
+        battleLogEntries.removeAll()
 
         // プレイヤー王城
         _ = board.spawn(definitionId: "king_castle", side: .player, at: BoardPos(x: width / 2, y: height - 1), repository: pieceRepository)
@@ -397,6 +402,51 @@ public final class BattleEngine {
             .flatMap { legalMoves(for: $0, isManualPlayerAction: false, isAutoMove: false) }
     }
 
+    // MARK: - 敵攻撃圏 & 警告マス算出（docs/11 §6 / 用途A・B ⚠️表示）
+
+    /// 現在の盤面上で全敵駒（手動・自動移動駒含む）が次ターン到達・攻撃可能なマス集合。
+    public var enemyThreatenedPositions: Set<BoardPos> {
+        enemyThreatenedPositions(vacating: nil)
+    }
+
+    /// 選択中の自駒 `vacatedPos` が離れた後に貫通する敵スライド駒の射程も考慮した敵攻撃圏を返す。
+    public func enemyThreatenedPositions(vacating vacatedPos: BoardPos?) -> Set<BoardPos> {
+        let originalBoard = self.board
+        defer { self.board = originalBoard }
+
+        if let vacatedPos, let piece = board.piece(at: vacatedPos) {
+            self.board.remove(uid: piece.uid)
+        }
+
+        var threatened: Set<BoardPos> = []
+        let enemies = self.board.pieces.filter { $0.side == .enemy }
+        for enemy in enemies {
+            let moves = legalMoves(for: enemy, isManualPlayerAction: false, isAutoMove: true)
+            for move in moves {
+                threatened.insert(move.to)
+            }
+        }
+        return threatened
+    }
+
+    /// 用途B: 地雷・毒沼・トラップ・時限警告マスの常時 ⚠️ 表示対象座標集合。
+    public var warningTilePositions: Set<BoardPos> {
+        var result: Set<BoardPos> = []
+        for (key, _) in board.tileStatuses {
+            let parts = key.split(separator: ",")
+            if parts.count == 2, let x = Int(parts[0]), let y = Int(parts[1]) {
+                let pos = BoardPos(x: x, y: y)
+                if board.isInside(pos) {
+                    result.insert(pos)
+                }
+            }
+        }
+        for piece in board.pieces where piece.side == .enemy && piece.definitionId == "official:piece:jirai" {
+            result.insert(piece.pos)
+        }
+        return result
+    }
+
     // MARK: - 行動実行
 
     @discardableResult
@@ -438,7 +488,7 @@ public final class BattleEngine {
             board.pieces[idx].pos = to
             emitAudio("SE", slot: "se_move")
             modRuntime.invokeMove(piece: board.pieces[idx], from: from, to: to)
-            appendAction("\(sideLabel(mover.side))\(mover.definition.displayName) が (\(to.x),\(to.y)) へ移動")
+            appendAction("\(sideLabel(mover.side))\(mover.definition.displayName) が (\(to.x),\(to.y)) へ移動", side: mover.side)
 
             if let tile = board.tileStatus(at: to), tile.name == "毒沼" {
                 _ = AbilityEngine.applyDestroyEffect(source: nil, targetUid: mover.uid, suppressOnDeath: false, ignoreResistances: false, in: self)
@@ -472,14 +522,14 @@ public final class BattleEngine {
     public func passTurn() {
         guard phase == .battle else { return }
         emitAudio("SE", slot: "se_move")
-        appendAction("\(sideLabel(currentSide))がパス")
+        appendAction("\(sideLabel(currentSide))がパス", side: currentSide)
         totalMoves += 1
         advanceTurn()
     }
 
     public func resign() {
         guard phase == .battle else { return }
-        appendAction("投了しました")
+        appendAction("投了しました", side: .player)
         handleMatchEnd(winner: .enemy)
     }
 
@@ -522,13 +572,13 @@ public final class BattleEngine {
 
     public func forceVictory(reason: String) {
         guard phase == .battle else { return }
-        appendAction(reason)
+        appendAction(reason, side: .player)
         handleMatchEnd(winner: .player)
     }
 
     public func forceDefeat(reason: String) {
         guard phase == .battle else { return }
-        appendAction(reason)
+        appendAction(reason, side: .enemy)
         handleMatchEnd(winner: .enemy)
     }
 
@@ -614,14 +664,15 @@ public final class BattleEngine {
                     ? modeConfig.maxOfficialLevel
                     : (stages.last?.level ?? level)
                 if level >= maxLevel {
-                    appendAction("完全クリア！おめでとうございます！")
+                    appendAction("完全クリア！おめでとうございます！", side: .player)
                     phase = .victory
+                    emitAudio("BGM", slot: "bgm_credits")
                     onCompleteVictory?()
                     return
                 }
 
                 pendingPickIndex = level
-                appendAction("勝利！次の駒を選択してください")
+                appendAction("勝利！次の駒を選択してください", side: .player)
                 draftChoices = DraftSystem.rollChoices(
                     pickIndex: pendingPickIndex,
                     completedLevel: level,
@@ -636,14 +687,14 @@ public final class BattleEngine {
                 return
             }
 
-            appendAction("勝利！ドラフトを選択してください")
+            appendAction("勝利！ドラフトを選択してください", side: .player)
             draftChoices = DraftSystem.rollChoices(count: 3, seed: UInt64(level * 1337 + totalMoves * 31 + 7))
             selectedDraftChoice = draftChoices.first
             phase = .draft
             onDraftTransition?()
         } else {
             emitAudio("BGM", slot: "bgm_defeat")
-            appendAction("敗北…")
+            appendAction("敗北…", side: .enemy)
             phase = .defeat
             onDefeatCleanup?()
         }
@@ -677,7 +728,8 @@ public final class BattleEngine {
             currentDraftChoiceIDs: draftChoices.map { $0.definition.id },
             activeBGMTrackID: currentBGMTrackID,
             activeBGMOverride: activeBGMOverride,
-            battleLogTail: Array(actionLogs.suffix(100))
+            battleLogTail: Array(actionLogs.suffix(100)),
+            battleLogEntries: Array(battleLogEntries.suffix(100))
         )
     }
 
@@ -697,6 +749,13 @@ public final class BattleEngine {
         self.isUsingAutoDraftSlots = save.isUsingAutoDraftSlots
         self.activeBGMOverride = save.activeBGMOverride
         self.actionLogs = save.battleLogTail
+        if let savedEntries = save.battleLogEntries {
+            self.battleLogEntries = savedEntries
+        } else {
+            self.battleLogEntries = save.battleLogTail.map { line in
+                BattleLogEntry(text: line, side: Self.inferSide(from: line))
+            }
+        }
         self.currentStage = stageListForActivePack().first(where: { $0.level == save.stageLevel })
         self.backgroundTheme = currentStage?.backgroundTheme ?? .pinkMagenta
         self.draftChoices = save.currentDraftChoiceIDs.compactMap { id in
@@ -715,10 +774,21 @@ public final class BattleEngine {
         side == .player ? "自軍" : "敵"
     }
 
-    private func appendAction(_ msg: String) {
+    private static func inferSide(from msg: String) -> Side? {
+        if msg.hasPrefix("自軍") { return .player }
+        if msg.hasPrefix("敵") { return .enemy }
+        return nil
+    }
+
+    private func appendAction(_ msg: String, side: Side? = nil) {
+        let resolvedSide = side ?? Self.inferSide(from: msg)
         actionLogs.append(msg)
+        battleLogEntries.append(BattleLogEntry(text: msg, side: resolvedSide))
         if actionLogs.count > 200 {
             actionLogs.removeFirst(actionLogs.count - 200)
+        }
+        if battleLogEntries.count > 200 {
+            battleLogEntries.removeFirst(battleLogEntries.count - 200)
         }
     }
 }
