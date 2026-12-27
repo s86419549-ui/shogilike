@@ -10,8 +10,8 @@
 
 | ファイル名 | 用途 | 主な更新タイミング |
 |---|---|---|
-| `settings.json` | 音量・振動・演出速度・表示設定・プレイヤー名 | UIトグル/スライダー変更時 |
-| `progression.json` | 解禁フラグ・モード別クリア記録・図鑑発見済みID | ステージ完全クリア・図鑑確認時 |
+| `settings.json` | 音量・振動・速度・表示設定・プレイヤー名 | UIトグル/スライダー変更時 |
+| `progression.json` | 解禁フラグ・モード別クリア記録・図鑑発見済みID | ステージ完全クリア（`ClearScreenView` 遷移時）・図鑑確認時 |
 | `mid_run_save.json` | バトル画面の `途中保存`・ドラフト直後オートセーブ | `途中保存` タップ / ステージ勝利直後 |
 | `mod_prefs.json` | 有効パック一覧・シード固定値・`profiles` 選択状態 | `ModManagerView` 操作時 |
 
@@ -21,10 +21,10 @@
 public struct AppSettings: Codable, Sendable {
     public var schemaVersion: Int = 1
     public var playerName: String = "プレイヤー"
-    public var bgmVolume: Double = 0.7            // 0.0...1.0
-    public var seVolume: Double = 0.8             // 0.0...1.0
+    public var bgmVolume: Double = 0.7            // 0.0...1.0（二次カーブ適用）
+    public var seVolume: Double = 0.8             // 0.0...1.0（二次カーブ適用）
     public var hapticsEnabled: Bool = true        // 振動 [有り / 無し]
-    public var animationSpeed: AnimationSpeed = .normal // .normal / .fast（演出 [通常 / 高速]）
+    public var animationSpeed: AnimationSpeed = .normal // .normal / .fast（速度 [普通 / 高速]）
     public var infinityNotation: InfinityNotation = .infinity // .infinity ("∞") / .hyphen ("-")
     public var enableFanmadePieces: Bool = false  // デフォルトOFF
     public var selectedFanmadeStagePack: String? = nil // nil = 本家公式ステージ
@@ -47,7 +47,7 @@ public struct AppSettings: Codable, Sendable {
 | `topSecretUnlocked` | 裏ハードで裏ボス（Lv17「終末」）撃破 | タイトル画面 `□ 敵専用駒を出す` を選択可 |
 
 - **排他制御の永続化保護**: タイトル起動時、`secretRareEnabled` が `true` かつ（`hardMode` または裏フラグ①/②が `true`）の不整合状態を検出した場合は、`secretRareEnabled = false` に自動補正する。
-- **クリアデータ検知モーダル（任意設定）**: クリア済み（いずれかの公式モードクリア）かつタイトルから「はじめる」を押した際、Unityroom版同様のハードモード確認モーダルを出すか、アプリ版同様のチェックボックス直操作を優先するかは `showClearDataHardPrompt: Bool` で切替できる（デフォルト `false`＝アプリ版チェックボックス優先）。
+- **クリアデータ検知モーダル**: クリア済み（いずれかの公式モードクリア）かつタイトルから「はじめる」を押した際、「クリアデータを検知しました。ゴールドレアが出なくなる高難易度モードで始めますか？」（`はい` / `いいえ`）を表示するか、タイトルの `ハードモード` チェックボックス直操作を優先するかは `showClearDataHardPrompt: Bool` で制御する。
 
 ### 3.2 クリア記録の分離ルール
 
@@ -89,11 +89,11 @@ public struct ClearRecord: Codable, Sendable, Identifiable {
 - `playerKingCarryHP`: 裏フラグ②用の現在王城HP
 - `draftHistory` / `currentDraftChoices`: 現在のドラフト候補3枚（`希望` 1枚単独含む）と配置済みスロット番号
 - `activeBGMTrackID`: 現在再生中のBGM識別子（`輝星` の破壊後BGM維持状態を復元するため）
-- `battleLogTail`: 直近ログ（最大100件、UX復元用）
+- `battleLogTail`: 直近ログ（最大100件、陣営区分＝青/赤色分けを保持して復元）
 
 ### 4.3 ロード・破棄ルール
 - **敗北確定時**: `mid_run_save.json` を即削除する（コンティニュー不可の原作ルール遵守）。
-- **完全クリア時**: クリア記録を `progression.json` へ書き込んだ後に `mid_run_save.json` を削除する。
+- **完全クリア時**: クリア記録を `progression.json` へ書き込んだ後に `mid_run_save.json` を削除し、`ClearScreenView` へ遷移する。
 - **Mod 差分・欠損ガード**: 保存時に有効だった Mod パックが見つからない・バージョン不整合・JSON 破損がある場合は、クラッシュせず警告アラート（「保存データを読み込めません。タイトルへ戻ります」）を表示し、ユーザー承認後に破棄またはバックアップ退避（`mid_run_save.corrupted.json`）する。
 - **シークレットON時の制約**: 本家タイトル文言「シークレット（ノーマル限定。コンティニュー出来ない）」に合わせ、**敗北後リトライは不可**。途中中断からの再開（アプリ切替・終了後の復帰）のみ許容するか、設定で厳格オフにするかは実装時に `allowMidRunSaveWithSecret` で切替可能とする（デフォルト: 中断再開のみ可、敗北後は即破棄）。
 
