@@ -6,16 +6,17 @@
 
 ```text
 TitleView
- ├── [ゲーム開始] → DraftView (開始時ピック) → BattleView (Lv1..16/17)
- │                                              ├── 勝利 → DraftView (次ステージ自動配置スロット提示) → 次Lv
- │                                              ├── 敗北 → TitleView（リトライ / コンティニューなし）
- │                                              └── 完全クリア → TitleView（モード解禁・保存）
+ ├── [ゲーム開始] → (クリアデータ検知モーダル任意) → DraftView (開始時ピック) → BattleView (Lv1..16/17)
+ │                                                                              ├── 勝利 → DraftView (ライブ盤面＋勝利バナー背後) → 次Lv
+ │                                                                              ├── 敗北 → TitleView（リトライ / コンティニューなし）
+ │                                                                              └── 完全クリア → ClearScreenView（クレジット＆解禁）→ TitleView
  ├── [モード設定]
  │    ├── 難易度: ノーマル / ハード
  │    ├── 裏フラグ①（敵城HP増） / 裏フラグ②（自城HP持越: 初期10）
  │    ├── シークレットを出す（ハード/裏とは排他制御）
  │    ├── 敵専用駒モード（トップシークレット）
  │    └── 妄想モード（妄想駒プールON/OFF・妄想ステージパック選択）
+ ├── [図鑑] → EncyclopediaView（公式 / 妄想 / Mod タブ分離）
  └── [Mod管理] → ModManagerView
                   ├── Documents/Mods/ 一覧・有効/無効切替
                   ├── config_schema.json 動的設定・profiles 切替
@@ -37,7 +38,7 @@ TitleView
 - `PieceRepository` / `StageRepository` / `GameModeConfig` / `ResourceBundle` 実装
 - `5 → 7 → 9` 筋拡大および `最初`〜`15引`・`希望` の正確な自動配置スロットを全16ステージ＋Lv17で反映
 - Lv2→Lv3 シルバー3枚確定、Lv9→Lv10 ゴールド3枚確定（表N）、ハード時ゴールド除外、シークレット排他制御を完全実装
-- `TitleView` モード設定パネル、`DraftView` レアリティ表示・`▼ 成りを見る` 多段成りプレビュー、`BattleView` 背景テーマ・`-`/`∞` 表記統合
+- `TitleView` モード設定パネル、`DraftView` レアリティ表示・`成りを見る` 多段成りプレビュー、`BattleView` 背景テーマ・`-`/`∞` 表記統合
 
 ### Phase 2: 能力エンジン & 全ギミック再現（完了）
 - `AbilityEngine.swift` 実装（7段階解決順序・`maxAbilityStepsPerTurn = 512`・`evasion`・`destroy` 非移動・`guts`・`suppressOnDeath`・成りチェーン置換）
@@ -52,10 +53,11 @@ TitleView
 - `ShogiModPack` v3.1.0（特に `sandbox_free_5x5.js`）の結合テスト
 - `fanmade/` 3ファイルから Tier A 妄想駒および妄想ステージパック（公式駒縛り・高難易度版・確定負け・11筋/19筋対応）を生成・切替 UI 実装
 
-### Phase 4: UI/UX 磨き上げ & iOS 実機リリース検証
-- 盤面上の耐性バッジ、`ダメージ無効` の `-` 表示、成り候補・攻撃範囲ハイライト
-- BGM 変更フック（輝星・星鞠・希望）と効果音スロット
-- iOS 27.0.1 実機（iPhone 14 Plus）での長時間耐久・19×19盤面描画パフォーマンス確認
+### Phase 4: 本家完全再現 UI/VFX・MIDI音源パイプライン・iOS 実機リリース検証
+- 高フレームレート動画解析準拠の UI 完全刷新（肩の浅い完全フラット将棋駒、非反転角数値、縦レインボーシークレット、`終末` 黒文字、**`7×7` 移動範囲グリッド**、未選択時透過詳細パネル、白背景＋区切り線バトルログ、`⚠️` 敵攻撃圏内危険予告、敵ターン時 `パス` 非表示、`DraftView` ミニ盤面枠廃止）
+- 本家演出・周辺画面実装（`開始!!` 水平2分割斬撃、`勝利` 白光沢スイープ＆ドラフト背景残留、白放射グロー球、炎＋煙爆発クラウド、白ピンク斬撃＋フローティング数値、`TitleView` クリアデータ検知モーダル、`ClearScreenView`、`EncyclopediaView`）
+- **MIDI→SoundFont→MP3 音源パイプライン**（`assets_src/midi/*.mid` + `scripts/generate_audio_from_midi.py` + `SoundAndHapticsManager.swift`）および BGM 上書きスタック（`輝星`・`星鞠`・`希望`）とハプティクス連携
+- iOS 27.0.1 非脱獄実機（iPhone 14 Plus / KravaSigner）でのサイドロード起動・長時間耐久・19×19盤面描画パフォーマンス確認
 
 ## 3. GitHub Actions CI & 受入基準
 
@@ -63,7 +65,7 @@ TitleView
 
 1. **`swift test` 全件パス**: エンジン単体テスト（盤面拡大、2大勝利条件、ダメージ計算、能力優先順、自動配置、PRNG再現性）が 0 failures で完了すること。
 2. **XcodeGen 生成成功**: `xcodegen generate` がエラーなく完了すること。
-3. **unsigned `.ipa` ビルド成功**: 実機インストール用の署名なし `.ipa` アーティファクトが出力されること。
+3. **unsigned `.ipa` ビルド＆Shallow Bundle 検証成功**: 実機インストール用の署名なし `.ipa` が出力され、**`Payload/ShogiLike.app/Resources/` が存在せず** JSON・MP3 が `.app` 直下にフラット配置されていること（KravaSigner `Unknown` エラー防止）。
 4. **自動 GitHub Release 発行**: `main` ブランチへのプッシュ・`v*` タグプッシュ・手動実行時は自動で GitHub Release（`v1.0.0-build.<RUN_NUMBER>` または指定タグ、`isLatest: true`）を作成し `ShogiLike-unsigned.ipa` を添付すること。
 5. **禁止依存チェック**: `Sources/` 配下に `CydiaSubstrate` や `shogiloader` への参照が **0 件**であること。
-6. **非脱獄起動確認**: 実機 iOS 27.0.1 で `CODESIGNING` エラーなくタイトル→ドラフト→バトル→Mod画面が動作すること。
+6. **非脱獄起動確認**: 実機 iOS 27.0.1 で `CODESIGNING` エラーなくタイトル→ドラフト→バトル→図鑑→Mod画面が動作すること。
