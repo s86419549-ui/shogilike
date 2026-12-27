@@ -5,8 +5,8 @@
 **`ShogiLike`** は、ローグライク将棋ゲーム『将棋ライク』を **100% 自己完結のスタンドアロン SwiftUI iOS アプリ**として忠実に再現・拡張するプロジェクトである。
 
 - リポジトリルート: `C:\Users\shoma\Gemini\shogilike\`
-- ターゲット OS: iOS 16.0+（実機確認環境: iPhone 14 Plus / iOS 27.0.1 非脱獄）
-- ビルド基盤: SwiftPM (`Package.swift`) + XcodeGen (`project.yml`) + GitHub Actions (`.github/workflows/ios-build.yml`, `macos-15`)
+- ターゲット OS: iOS 16.0+（実機確認環境: iPhone 14 Plus / iOS 27.0.1 非脱獄・KravaSigner サイドロード）
+- ビルド基盤: SwiftPM (`Package.swift`) + XcodeGen (`project.yml`) + GitHub Actions (`.github/workflows/ios-build.yml`, `macos-26`)
 - 対応 Mod 形式: `ShogiModPack` v3.1.0 (`loaderApi: "1.0"`)
 - 収録データ方針:
   - **本家公式データ（デフォルト有効）**: 抽出済み Wiki データ（`docs/wiki/extracted/` の本編8ファイル）に完全準拠
@@ -19,6 +19,8 @@
 3. **抽出元生データの破壊禁止**: `docs/wiki/extracted/` 配下の11ファイルは一次ソースのアーカイブであり、手動上書き・削除してはならない。
 4. **推測による数値捏造禁止**: 駒ステータス、移動範囲、能力、ステージ初期配置、スポーンターン、隠し仕様は必ず `docs/wiki/extracted/` の記述を根拠にする。未記載・曖昧な箇所は「要検証」「Wiki未記載」と明記する。
 5. **ディレクトリ境界**: すべてのドキュメント・ソースコード・スクリプト・テストは `C:\Users\shoma\Gemini\shogilike\` 内に収める。
+6. **iOS Shallow Bundle 規約（厳守）**: `project.yml` では JSON・MP3 等のリソースを必ず `buildPhase: resources` でフラットコピーし、`type: folder` を絶対に使用しない。`Payload/ShogiLike.app/Resources/` ディレクトリが存在すると KravaSigner 等で `Unknown` / インストール失敗となるため、生成してはならない。
+7. **音響アセット制作規約（MIDI ファースト必須）**: BGM・ジングル・SE において、AI による低品質な直接 MP3 生成やチープな単音波形合成（素のサイン波・矩形波の直接出力）を禁止する。必ず **マルチトラック Standard MIDI (`.mid`) を先に作成 → SoundFont (`FluidSynth` 等) で WAV レンダリング → `ffmpeg` で音量正規化・MP3 変換** するパイプラインを経由すること（詳細は `docs/12_AUDIO_AND_VFX_SPEC.md`）。
 
 ## 3. ディレクトリ構成
 
@@ -27,7 +29,7 @@ C:\Users\shoma\Gemini\shogilike\
 ├── GEMINI.md                          # 本ファイル（全体規約・索引）
 ├── README.md                          # プロジェクト概要・ビルド・Mod導入手順
 ├── Package.swift                      # SwiftPM定義（ShogiLikeEngine / ShogiLikeApp / Tests）
-├── project.yml                        # XcodeGenプロジェクト定義（iOS 16+）
+├── project.yml                        # XcodeGenプロジェクト定義（iOS 16+・フラットリソース配置）
 ├── .github/workflows/ios-build.yml    # GitHub Actions（swift test + unsigned .ipa + 自動Release, macos-26）
 ├── scripts/
 │   ├── parse_wiki_html.py             # shogihtml/*.html → docs/wiki/extracted/*.md（標準ライブラリのみ）
@@ -52,6 +54,7 @@ C:\Users\shoma\Gemini\shogilike\
 │       ├── Info.plist                 # UIFileSharingEnabled / LSSupportsOpeningDocumentsInPlace
 │       ├── ShogiLikeApp.swift
 │       ├── GameViewModel.swift
+│       ├── ShogiDesignComponents.swift# 本家準拠の駒・7×7グリッド・詳細パネル・VFX共通UI
 │       ├── TitleView.swift
 │       ├── BattleView.swift
 │       ├── DraftView.swift
@@ -72,7 +75,7 @@ C:\Users\shoma\Gemini\shogilike\
     ├── 09_UI_UX_SPEC.md               # 本家アプリ版準拠 UI/UX・演出・レスポンシブ仕様
     ├── 10_SAVE_AND_PROGRESSION_SPEC.md# セーブ・途中保存・進捗・アンロック仕様
     ├── 11_AI_BEHAVIOR_SPEC.md         # 敵AI・自動駒行動アルゴリズム仕様
-    ├── 12_AUDIO_AND_VFX_SPEC.md       # 音響（BGM/SE）・VFX・ハプティクス詳細仕様
+    ├── 12_AUDIO_AND_VFX_SPEC.md       # 音響（MIDI→MP3・BGM/SE）・VFX・ハプティクス詳細仕様
     ├── 13_TEST_AND_VERIFICATION_SPEC.md# テスト・回帰検証マトリクス仕様
     ├── 14_DATA_SCHEMA_SPEC.md         # JSONデータスキーマ・バリデーション詳細仕様
     ├── 15_LOCALIZATION_AND_ACCESSIBILITY_SPEC.md # 表記統一・版差異・アクセシビリティ仕様
@@ -118,5 +121,5 @@ C:\Users\shoma\Gemini\shogilike\
 1. **仕様確認ファースト**: 実装変更の前に該当する `docs/01`〜`17` を確認し、ルール解釈のズレや重複実装を防ぐ。
 2. **純Swiftエンジン優先**: 盤面・能力・ターンループ・AI・ドラフト・Mod連携はすべて `Sources/ShogiLikeEngine/` に集約し、SwiftUI View にゲームロジックを書かない。
 3. **データ駆動**: 駒・ステージ・妄想パックの大量定義を Swift ファイルにベタ書きせず、`docs/08_PIECE_DATA_PIPELINE_SPEC.md` に沿った JSON リソースとローダーで扱う。
-4. **決定論的検証**: 乱数は `ModRuntime` / `BattleEngine` のシード付き PRNG を経由し、Windows 開発機では Python によるデータ検証、GitHub Actions (`macos-15`) では `swift test` と XcodeGen + unsigned `.ipa` ビルドで検証する。
+4. **決定論的検証**: 乱数は `ModRuntime` / `BattleEngine` のシード付き PRNG を経由し、Windows 開発機では Python によるデータ検証、GitHub Actions (`macos-26`) では `swift test` と XcodeGen + unsigned `.ipa` ビルド（および `.app/Resources/` 非存在チェック）で検証する。
 5. **ドキュメント同期**: 仕様・データスキーマ・API を変更したターンで、関連 `.md` も必ず同時に更新する。

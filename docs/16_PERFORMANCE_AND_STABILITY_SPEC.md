@@ -1,6 +1,6 @@
 # 16. パフォーマンス・安定性・非脱獄環境制約仕様
 
-本ドキュメントは、**iPhone 14 Plus / iOS 27.0.1（非脱獄）** をターゲット実機とした場合の、描画性能・メモリ管理・長期戦安定性・JavaScriptCore サンドボックス安全性・ビルド制約を定義する。
+本ドキュメントは、**iPhone 14 Plus / iOS 27.0.1（非脱獄・KravaSigner サイドロード）** をターゲット実機とした場合の、描画性能・メモリ管理・長期戦安定性・JavaScriptCore サンドボックス安全性・ビルド制約を定義する。
 
 ## 1. 非脱獄 iOS 27.0.1 制約（絶対厳守）
 
@@ -8,6 +8,9 @@
 - **標準フレームワーク完結**: `SwiftUI` / `Foundation` / `JavaScriptCore` / `AVFoundation` のみで構成する。
 - **外部ローダー非依存**: 既存 `ShogiModLoader` への参照・リンク・流用を完全に排除する。
 - **権限最小化**: `Info.plist` には Mod 配置用の `UIFileSharingEnabled` と `LSSupportsOpeningDocumentsInPlace` のみを含め、不要なネットワーク/トラッキング権限を持たせない。
+- **iOS Shallow Bundle 規約（厳守）**:
+  - `project.yml` のリソース配置は必ず `buildPhase: resources` によるフラットコピーとし、`type: folder` を絶対に使用しない。
+  - `Payload/ShogiLike.app/Resources/` ディレクトリが存在すると KravaSigner 等での再署名・インストール時に `Unknown` エラーや起動失敗を引き起こすため、JSON・MP3 等の全バンドルリソースは `.app` ルート直下へフラット配置する。
 
 ## 2. 盤面描画パフォーマンス基準
 
@@ -36,8 +39,9 @@
 
 ## 5. CI・静的品質ゲート
 
-GitHub Actions（`.github/workflows/ios-build.yml`, `macos-15`）で毎回確認する最低基準:
+GitHub Actions（`.github/workflows/ios-build.yml`, `macos-26`）で毎回確認する最低基準:
 1. `swift test` が **0 failures** で通過すること（[13_TEST_AND_VERIFICATION_SPEC.md](13_TEST_AND_VERIFICATION_SPEC.md)）。
 2. `xcodegen generate` および unsigned `.ipa` ビルドが成功すること。
 3. `Sources/` 配下に `CydiaSubstrate`・`shogiloader` への参照が **0 件**であること。
 4. `docs/wiki/extracted/` の11ファイルが無改変であること。
+5. `Payload/ShogiLike.app/Resources/` が存在せず、JSON・MP3 リソースが `.app` 直下にフラット配置されていること。
