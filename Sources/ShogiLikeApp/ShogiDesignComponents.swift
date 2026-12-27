@@ -163,9 +163,10 @@ struct ShogiPieceView: View {
             let isEnemy = (side == .enemy)
             let charCount = max(1, name.count)
             let baseCharFont = charCount == 1
-                ? size * 0.44
-                : (charCount == 2 ? size * 0.34 : max(8, size * 0.25))
-            let statFont = max(8, size * 0.24)
+                ? size * 0.43
+                : (charCount == 2 ? size * 0.31 : max(7.5, size * 0.23))
+            let statFont = max(7.5, size * 0.23)
+            let statStroke = max(0.55, size * 0.024)
             let inkColor: Color = isPromoted
                 ? .red
                 : (ShogiRarityStyle.usesLightInk(for: rarity, specialColor: specialColor) ? .white : .black)
@@ -184,17 +185,20 @@ struct ShogiPieceView: View {
                     .rotationEffect(.degrees(isEnemy ? 180 : 0))
 
                 VerticalPieceNameView(name: name, fontSize: baseCharFont, color: inkColor)
-                    .offset(y: isEnemy ? -size * 0.05 : size * 0.05)
+                    .offset(y: isEnemy ? -size * 0.065 : size * 0.065)
                     .rotationEffect(.degrees(isEnemy ? 180 : 0))
 
                 if showsStats {
                     // 動画準拠: 自軍は 左上=攻(赤) 右上=防(青) 右下=体(緑)
                     // 敵軍は 180°回転位置（右下=攻(赤) 左下=防(青) 左上=体(緑)）で視認性を保つ
-                    if !isEnemy {
-                        statCornerOverlay(atk: atkText, def: defText, hp: hpText, fontSize: statFont, isEnemy: false)
-                    } else {
-                        statCornerOverlay(atk: atkText, def: defText, hp: hpText, fontSize: statFont, isEnemy: true)
-                    }
+                    statCornerOverlay(
+                        atk: atkText,
+                        def: defText,
+                        hp: hpText,
+                        fontSize: statFont,
+                        strokeWidth: statStroke,
+                        isEnemy: isEnemy
+                    )
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -202,24 +206,24 @@ struct ShogiPieceView: View {
     }
 
     @ViewBuilder
-    private func statCornerOverlay(atk: String?, def: String?, hp: String?, fontSize: CGFloat, isEnemy: Bool) -> some View {
+    private func statCornerOverlay(atk: String?, def: String?, hp: String?, fontSize: CGFloat, strokeWidth: CGFloat, isEnemy: Bool) -> some View {
         let font = Font.system(size: fontSize, weight: .black, design: .rounded)
         if !isEnemy {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
                     if let atk {
-                        OutlinedText(text: atk, font: font, textColor: Color(red: 0.88, green: 0.12, blue: 0.12), strokeColor: .white, lineWidth: 1.1)
+                        OutlinedText(text: atk, font: font, textColor: Color(red: 0.88, green: 0.12, blue: 0.12), strokeColor: .white, lineWidth: strokeWidth)
                     }
                     Spacer(minLength: 0)
                     if let def {
-                        OutlinedText(text: def, font: font, textColor: Color(red: 0.10, green: 0.36, blue: 0.90), strokeColor: .white, lineWidth: 1.1)
+                        OutlinedText(text: def, font: font, textColor: Color(red: 0.10, green: 0.36, blue: 0.90), strokeColor: .white, lineWidth: strokeWidth)
                     }
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
                     if let hp {
-                        OutlinedText(text: hp, font: font, textColor: Color(red: 0.08, green: 0.62, blue: 0.18), strokeColor: .white, lineWidth: 1.1)
+                        OutlinedText(text: hp, font: font, textColor: Color(red: 0.08, green: 0.62, blue: 0.18), strokeColor: .white, lineWidth: strokeWidth)
                     }
                 }
             }
@@ -229,18 +233,18 @@ struct ShogiPieceView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
                     if let hp {
-                        OutlinedText(text: hp, font: font, textColor: Color(red: 0.08, green: 0.62, blue: 0.18), strokeColor: .white, lineWidth: 1.1)
+                        OutlinedText(text: hp, font: font, textColor: Color(red: 0.08, green: 0.62, blue: 0.18), strokeColor: .white, lineWidth: strokeWidth)
                     }
                     Spacer(minLength: 0)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 0) {
                     if let def {
-                        OutlinedText(text: def, font: font, textColor: Color(red: 0.10, green: 0.36, blue: 0.90), strokeColor: .white, lineWidth: 1.1)
+                        OutlinedText(text: def, font: font, textColor: Color(red: 0.10, green: 0.36, blue: 0.90), strokeColor: .white, lineWidth: strokeWidth)
                     }
                     Spacer(minLength: 0)
                     if let atk {
-                        OutlinedText(text: atk, font: font, textColor: Color(red: 0.88, green: 0.12, blue: 0.12), strokeColor: .white, lineWidth: 1.1)
+                        OutlinedText(text: atk, font: font, textColor: Color(red: 0.88, green: 0.12, blue: 0.12), strokeColor: .white, lineWidth: strokeWidth)
                     }
                 }
             }
@@ -306,10 +310,11 @@ extension ShogiPieceView {
 struct MoveRangeGridView: View {
     let definition: PieceDefinition
     var cellSize: CGFloat = 14
+    var isEnemy: Bool = false
 
     var body: some View {
-        let stepSet = Set(definition.moves)
-        let effectSet = Set(definition.effectRange)
+        let stepSet = Set(definition.moves.map { isEnemy ? GridOffset(-$0.dx, -$0.dy) : $0 })
+        let effectSet = Set(definition.effectRange.map { isEnemy ? GridOffset(-$0.dx, -$0.dy) : $0 })
         let slideSet = computeSlideCells()
 
         VStack(spacing: 1) {
@@ -330,6 +335,7 @@ struct MoveRangeGridView: View {
                                     .fill(Color(red: 0.98, green: 0.65, blue: 0.28))
                                     .overlay(ShogiPieceShape().stroke(Color.white.opacity(0.8), lineWidth: 0.5))
                                     .padding(1.5)
+                                    .rotationEffect(.degrees(isEnemy ? 180 : 0))
                             }
                         }
                         .frame(width: cellSize, height: cellSize)
@@ -344,9 +350,11 @@ struct MoveRangeGridView: View {
     private func computeSlideCells() -> Set<GridOffset> {
         var result: Set<GridOffset> = []
         for dir in definition.slideDirections {
+            let ddx = isEnemy ? -dir.dx : dir.dx
+            let ddy = isEnemy ? -dir.dy : dir.dy
             for k in 1...2 {
-                let x = dir.dx * k
-                let y = dir.dy * k
+                let x = ddx * k
+                let y = ddy * k
                 if abs(x) <= 2 && abs(y) <= 2 {
                     result.insert(GridOffset(x, y))
                 }
@@ -386,6 +394,7 @@ struct PieceDetailPanelView: View {
     let hasPromotionChain: Bool
     let onCyclePromotion: () -> Void
     var panelHeight: CGFloat = 118
+    var isEnemy: Bool = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -404,10 +413,17 @@ struct PieceDetailPanelView: View {
                     statRow(label: "体力", value: hpDisplay, color: Color(red: 0.56, green: 0.96, blue: 0.62))
                 }
             }
-            .frame(width: 70)
+            .frame(width: 76)
 
             // 中央: 5×5 移動範囲グリッド
-            MoveRangeGridView(definition: definition, cellSize: 13.5)
+            VStack(spacing: 2) {
+                MoveRangeGridView(definition: definition, cellSize: 13.5, isEnemy: isEnemy)
+                if isEnemy {
+                    Text("敵方向基準")
+                        .font(.system(size: 7.5, weight: .bold))
+                        .foregroundColor(.white.opacity(0.75))
+                }
+            }
 
             // 右: スクロール可能な説明文
             ScrollView(.vertical, showsIndicators: true) {
@@ -487,6 +503,8 @@ struct PieceDetailPanelView: View {
             Text(value)
                 .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                 .foregroundColor(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
     }
 }
@@ -548,10 +566,11 @@ struct OrangeShogiSlider: View {
 
 struct JapaneseFloralBackgroundView: View {
     let theme: BackgroundTheme
+    var level: Int? = nil
 
     var body: some View {
         ZStack {
-            gradient(for: theme)
+            gradient(for: theme, level: level)
             Canvas { context, size in
                 let flowerColor = petalColor(for: theme)
                 drawStylizedFlower(in: &context, center: CGPoint(x: size.width * 0.18, y: size.height * 0.78), radius: size.width * 0.28, rotation: -0.3, color: flowerColor)
@@ -563,7 +582,47 @@ struct JapaneseFloralBackgroundView: View {
         .ignoresSafeArea()
     }
 
-    private func gradient(for theme: BackgroundTheme) -> LinearGradient {
+    private func gradient(for theme: BackgroundTheme, level: Int?) -> LinearGradient {
+        if let level {
+            switch level {
+            case 1:
+                return LinearGradient(colors: [Color(red: 1.00, green: 0.85, blue: 0.92), Color(red: 0.98, green: 0.72, blue: 0.85)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 2:
+                return LinearGradient(colors: [Color(red: 1.00, green: 0.88, blue: 0.88), Color(red: 0.98, green: 0.70, blue: 0.80)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 3:
+                return LinearGradient(colors: [Color(red: 0.96, green: 0.78, blue: 0.93), Color(red: 0.92, green: 0.62, blue: 0.86)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 4:
+                return LinearGradient(colors: [Color(red: 0.98, green: 0.68, blue: 0.82), Color(red: 0.90, green: 0.48, blue: 0.72)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 5:
+                return LinearGradient(colors: [Color(red: 0.86, green: 0.56, blue: 0.88), Color(red: 0.72, green: 0.36, blue: 0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 6:
+                return LinearGradient(colors: [Color(red: 0.84, green: 0.64, blue: 0.95), Color(red: 0.68, green: 0.44, blue: 0.86)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 7:
+                return LinearGradient(colors: [Color(red: 0.72, green: 0.68, blue: 0.98), Color(red: 0.54, green: 0.50, blue: 0.90)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 8:
+                return LinearGradient(colors: [Color(red: 0.58, green: 0.62, blue: 0.98), Color(red: 0.40, green: 0.42, blue: 0.88)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 9:
+                return LinearGradient(colors: [Color(red: 0.54, green: 0.68, blue: 1.00), Color(red: 0.36, green: 0.48, blue: 0.92)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 10:
+                return LinearGradient(colors: [Color(red: 0.40, green: 0.48, blue: 0.90), Color(red: 0.24, green: 0.30, blue: 0.74)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 11:
+                return LinearGradient(colors: [Color(red: 0.44, green: 0.40, blue: 0.86), Color(red: 0.24, green: 0.22, blue: 0.64)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 12:
+                return LinearGradient(colors: [Color(red: 0.28, green: 0.42, blue: 0.88), Color(red: 0.14, green: 0.24, blue: 0.66)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 13:
+                return LinearGradient(colors: [Color(red: 0.22, green: 0.28, blue: 0.68), Color(red: 0.10, green: 0.14, blue: 0.42)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 14:
+                return LinearGradient(colors: [Color(red: 0.88, green: 0.24, blue: 0.34), Color(red: 0.54, green: 0.08, blue: 0.18)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 15:
+                return LinearGradient(colors: [Color(red: 0.95, green: 0.97, blue: 1.00), Color(red: 0.82, green: 0.87, blue: 0.95)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 16:
+                return LinearGradient(colors: [Color(red: 0.84, green: 0.18, blue: 0.30), Color(red: 0.44, green: 0.06, blue: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case 17:
+                return LinearGradient(colors: [Color(red: 0.98, green: 0.99, blue: 1.00), Color(red: 0.88, green: 0.92, blue: 0.98)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            default:
+                break
+            }
+        }
         switch theme {
         case .pinkMagenta:
             return LinearGradient(

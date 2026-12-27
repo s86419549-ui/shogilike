@@ -9,7 +9,10 @@ struct BattleView: View {
 
     var body: some View {
         ZStack {
-            JapaneseFloralBackgroundView(theme: viewModel.backgroundTheme)
+            JapaneseFloralBackgroundView(
+                theme: viewModel.backgroundTheme,
+                level: viewModel.engine.currentStage?.pack == "official" ? viewModel.level : nil
+            )
 
             VStack(spacing: 6) {
                 // ヘッダー: あなたのターン/相手のターン・Turn・Level
@@ -119,7 +122,7 @@ struct BattleView: View {
                             ),
                             trackWidth: 68
                         )
-                        HStack(spacing: 6) {
+                        HStack(spacing: 4) {
                             miniChipButton(
                                 title: viewModel.settings.hapticsEnabled ? "振動:有" : "振動:無",
                                 action: { viewModel.updateHapticsEnabled(!viewModel.settings.hapticsEnabled) }
@@ -129,11 +132,11 @@ struct BattleView: View {
                                 action: { viewModel.updateAnimationSpeed(viewModel.settings.animationSpeed == .fast ? .normal : .fast) }
                             )
                         }
-                        HStack(spacing: 6) {
+                        HStack(spacing: 4) {
                             miniChipButton(title: "途中保存", action: { viewModel.saveMidRun() })
                         }
                     }
-                    .frame(width: 118, alignment: .leading)
+                    .frame(width: 124, alignment: .leading)
 
                     battleLogPanel
                 }
@@ -170,6 +173,12 @@ struct BattleView: View {
     }
 
     private var headerTextColor: Color {
+        if viewModel.engine.currentStage?.pack == "official" {
+            if (8...14).contains(viewModel.level) || viewModel.level == 16 {
+                return .white
+            }
+            return Color(red: 0.08, green: 0.14, blue: 0.56)
+        }
         switch viewModel.backgroundTheme {
         case .deepIndigo, .crimsonSakura:
             return .white
@@ -195,7 +204,8 @@ struct BattleView: View {
                 resistanceBadges: isPreviewing ? displayed.resistances.badgeLabels : piece.statusBadges,
                 hasPromotionChain: viewModel.battleDetailHasPromotionChain,
                 onCyclePromotion: { viewModel.cycleBattlePromotionPreview() },
-                panelHeight: 116
+                panelHeight: 116,
+                isEnemy: piece.side == .enemy
             )
         } else {
             HStack {
@@ -282,8 +292,8 @@ struct BattleView: View {
 
                                         if isAttack {
                                             Text("⚠️")
-                                                .font(.system(size: max(8, cell * 0.24)))
-                                                .offset(y: -cell * 0.26)
+                                                .font(.system(size: max(7, cell * 0.21)))
+                                                .offset(y: -cell * 0.36)
                                                 .allowsHitTesting(false)
                                         }
                                     }
@@ -314,9 +324,9 @@ struct BattleView: View {
     }
 
     private func tileColor(y: Int, totalH: Int, isSelected: Bool, isMove: Bool, isAttack: Bool, hasStatus: Bool) -> Color {
-        if isSelected { return Color.yellow.opacity(0.65) }
-        if isAttack { return Color(red: 1.0, green: 0.44, blue: 0.48).opacity(0.62) }
-        if isMove { return Color(red: 0.72, green: 0.62, blue: 0.98).opacity(0.60) }
+        if isSelected { return Color.yellow.opacity(0.70) }
+        if isAttack { return Color(red: 1.0, green: 0.36, blue: 0.32).opacity(0.58) }
+        if isMove { return Color.yellow.opacity(0.42) }
         if hasStatus { return Color.purple.opacity(0.45) }
 
         let mid = Double(totalH) / 2.0
@@ -336,7 +346,9 @@ struct BattleView: View {
             Text(title)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundColor(.white)
-                .padding(.horizontal, 7)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 5.5)
                 .padding(.vertical, 4)
                 .background(Color.black.opacity(0.58), in: RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.45), lineWidth: 0.8))

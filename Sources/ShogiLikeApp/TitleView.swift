@@ -84,12 +84,13 @@ struct TitleView: View {
                             )
                         )
                         fusumaCheckbox(
-                            label: "シークレットを出す（ノーマル限定）",
+                            label: "シークレットを出す（表ノーマル限定）",
                             isOn: Binding(
                                 get: { viewModel.modeConfig.enableSecretDraft },
                                 set: { viewModel.updateSecretDraft($0) }
                             )
                         )
+                        .opacity((viewModel.modeConfig.difficulty == .hard || viewModel.modeConfig.hasAnyBackFlag) && !viewModel.modeConfig.enableSecretDraft ? 0.68 : 1.0)
                         fusumaCheckbox(
                             label: "敵王城の体力がレベルに応じて増加",
                             isOn: Binding(
@@ -248,15 +249,15 @@ struct TitleView: View {
                     }
                 }
 
-                // 下部の白い和雲装飾（動画準拠）
-                let cloudColor = Color.white.opacity(0.84)
-                let baseY = size.height * 0.78
+                // 左右の白い和雲装飾（動画準拠：下部のチェックボックスと重ならない位置）
+                let cloudColor = Color.white.opacity(0.86)
+                let baseY = size.height * 0.52
                 if side == .leading {
                     let bars: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-                        (0.00, 0.00, 0.78, 16),
-                        (0.08, 0.035, 0.56, 14),
-                        (0.02, 0.075, 0.90, 18),
-                        (0.16, 0.115, 0.54, 14)
+                        (0.00, 0.00, 0.68, 15),
+                        (0.06, 0.032, 0.48, 13),
+                        (0.00, 0.068, 0.76, 16),
+                        (0.12, 0.104, 0.44, 13)
                     ]
                     for (rx, dy, rw, h) in bars {
                         let rect = CGRect(x: size.width * rx, y: baseY + size.height * dy, width: size.width * rw, height: h)
@@ -264,10 +265,10 @@ struct TitleView: View {
                     }
                 } else {
                     let bars: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-                        (0.24, 0.01, 0.76, 18),
-                        (0.40, 0.05, 0.62, 15),
-                        (0.14, 0.095, 0.88, 17),
-                        (0.32, 0.135, 0.64, 14)
+                        (0.32, 0.01, 0.68, 16),
+                        (0.46, 0.045, 0.54, 13),
+                        (0.22, 0.082, 0.78, 16),
+                        (0.38, 0.118, 0.62, 13)
                     ]
                     for (rx, dy, rw, h) in bars {
                         let rect = CGRect(x: size.width * rx, y: baseY + size.height * dy, width: size.width * rw, height: h)

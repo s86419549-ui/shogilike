@@ -38,12 +38,6 @@ struct DraftView: View {
                 // 中央: 大きな五角形の将棋駒カード（3択／希望1択）
                 Spacer(minLength: 4)
 
-                if viewModel.shouldShowVictoryUnderDraft {
-                    BattleBannerOverlay(kind: .victory)
-                        .scaleEffect(0.72)
-                        .padding(.vertical, -26)
-                }
-
                 HStack(spacing: 14) {
                     ForEach(viewModel.draftChoices) { choice in
                         let isSelected = viewModel.selectedDraftChoice?.id == choice.id
@@ -113,8 +107,10 @@ struct DraftView: View {
                                 strokeColor: .black,
                                 lineWidth: 2.5
                             )
-                            .padding(.horizontal, 36)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 40)
+                            .padding(.vertical, 7)
+                            .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.88), lineWidth: 1.5))
                         }
                         .buttonStyle(.plain)
                     } else {
@@ -155,6 +151,15 @@ struct DraftView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.bottom, 10)
+            }
+
+            // ステージクリア直後のみ短時間フェード表示（カードに重ならないようタップ透過）
+            if viewModel.shouldShowVictoryUnderDraft {
+                BattleBannerOverlay(kind: .victory)
+                    .scaleEffect(0.82)
+                    .offset(y: -48)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
             }
         }
     }

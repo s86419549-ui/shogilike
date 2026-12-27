@@ -70,23 +70,58 @@ struct RootView: View {
     }
 }
 
-/// 動画 `36:53`〜`37:14` 準拠の完全制覇画面。
+/// 動画 `36:53`〜`37:14` 準拠の完全制覇画面（クレジットロール付き・タップでスキップ可能）。
 struct ClearScreenView: View {
     @ObservedObject var viewModel: GameViewModel
-    @State private var showThankYou = false
+    @State private var stage: Int = 0
+    @State private var creditsOffset: CGFloat = 260
+
+    private let creditLines: [String] = [
+        "将棋ライク Standalone Edition",
+        "",
+        "参考原作・デザイン",
+        "こめも / ぺんぎー",
+        "",
+        "参考サウンド",
+        "DOVA-SYNDROME",
+        "",
+        "iOS 再実装エンジン",
+        "ShogiLikeEngine (Swift / SwiftUI)",
+        "",
+        "Mod 互換ランタイム",
+        "ShogiModPack v3.1.0 (loaderApi 1.0)"
+    ]
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if stage < 2 {
+                        withAnimation(.easeInOut(duration: 0.35)) {
+                            stage = 2
+                        }
+                    }
+                }
 
             VStack(spacing: 22) {
                 Spacer()
 
-                if !showThankYou {
+                if stage == 0 {
                     Text("完全制覇")
                         .font(.system(size: 56, weight: .black, design: .serif))
                         .foregroundColor(.white)
                         .transition(.opacity)
+                } else if stage == 1 {
+                    VStack(spacing: 10) {
+                        ForEach(Array(creditLines.enumerated()), id: \.offset) { _, line in
+                            Text(line)
+                                .font(.system(size: line.isEmpty ? 6 : (line.contains("将棋ライク") ? 20 : 15), weight: line.contains("将棋ライク") ? .bold : .regular))
+                                .foregroundColor(.white.opacity(0.92))
+                        }
+                    }
+                    .offset(y: creditsOffset)
+                    .transition(.opacity)
                 } else {
                     Text("Thank you for playing!")
                         .font(.system(size: 30, weight: .bold))
@@ -151,8 +186,18 @@ struct ClearScreenView: View {
         }
         .onAppear {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+                guard stage == 0 else { return }
+                withAnimation(.easeInOut(duration: 0.45)) {
+                    stage = 1
+                }
+                withAnimation(.linear(duration: 4.5)) {
+                    creditsOffset = -280
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6.3) {
+                guard stage < 2 else { return }
                 withAnimation(.easeInOut(duration: 0.5)) {
-                    showThankYou = true
+                    stage = 2
                 }
             }
         }

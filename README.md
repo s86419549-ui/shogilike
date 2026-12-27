@@ -42,7 +42,7 @@
 
 ## ビルド・テスト
 
-### macOS / GitHub Actions (`macos-15`)
+### macOS / GitHub Actions (`macos-26`)
 
 ```bash
 # エンジン単体テスト

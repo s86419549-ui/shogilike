@@ -54,6 +54,7 @@ final class GameViewModel: ObservableObject {
     let engine: BattleEngine
 
     private var lastClearedFromBattleLevel: Int = 0
+    @Published var showDraftVictoryBanner: Bool = false
 
     /// Mod パックの配置ルート（`Documents/Mods/` 統一）。
     var modsRootURL: URL {
@@ -111,7 +112,14 @@ final class GameViewModel: ObservableObject {
                 self.persistMidRunSave()
                 if self.engine.pendingPickIndex > 0 {
                     self.lastClearedFromBattleLevel = self.engine.level
-                    self.showBanner(.victory, duration: self.isFastMode ? 0.65 : 1.35)
+                    let flash = self.isFastMode ? 0.60 : 1.25
+                    self.showDraftVictoryBanner = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + flash) { [weak self] in
+                        withAnimation(.easeOut(duration: 0.25)) {
+                            self?.showDraftVictoryBanner = false
+                        }
+                    }
+                    self.showBanner(.victory, duration: flash)
                 }
             }
         }
@@ -141,7 +149,7 @@ final class GameViewModel: ObservableObject {
     }
 
     var shouldShowVictoryUnderDraft: Bool {
-        phase == .draft && engine.pendingPickIndex > 0 && lastClearedFromBattleLevel == engine.level
+        phase == .draft && engine.pendingPickIndex > 0 && lastClearedFromBattleLevel == engine.level && showDraftVictoryBanner
     }
 
     var levelHeaderLabel: String {
@@ -360,6 +368,7 @@ final class GameViewModel: ObservableObject {
         modeConfig = engine.modeConfig
         activeBGMTrackID = engine.currentBGMTrackID
         activeBanner = nil
+        showDraftVictoryBanner = false
         clearSelection()
         syncFromEngine()
         syncModDiagnostics()
@@ -424,6 +433,7 @@ final class GameViewModel: ObservableObject {
         previewStepByChoiceId.removeAll()
         battlePreviewStep = 0
         lastClearedFromBattleLevel = 0
+        showDraftVictoryBanner = false
         newlyUnlockedMessages = []
         activeBanner = nil
         engine.startOfficialRun(
@@ -457,6 +467,7 @@ final class GameViewModel: ObservableObject {
         engine.phase = .title
         activeBGMTrackID = "bgm_title"
         activeBanner = nil
+        showDraftVictoryBanner = false
         previewStepByChoiceId.removeAll()
         battlePreviewStep = 0
         clearSelection()
