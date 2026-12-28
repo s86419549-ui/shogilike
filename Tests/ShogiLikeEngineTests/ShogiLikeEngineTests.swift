@@ -529,6 +529,7 @@ final class ShogiLikeEngineTests: XCTestCase {
         eShinshi.currentSide = .player
         _ = eShinshi.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
         _ = eShinshi.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = eShinshi.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 0))
         _ = eShinshi.board.spawn(definitionId: "official:piece:shinshi", side: .player, at: BoardPos(x: 0, y: 4))
         for t in 1...4 {
             eShinshi.advanceToTurnForTesting(t)

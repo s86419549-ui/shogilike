@@ -922,12 +922,17 @@ public enum AbilityEngine {
     // MARK: - バトル開始時イベント（全駒データ駆動）
 
     public static func runBattleStartEvents(in engine: BattleEngine) {
+        let beforeSides = Dictionary(uniqueKeysWithValues: engine.board.pieces.map { ($0.uid, $0.side) })
         let snapshot = engine.board.pieces.sorted { sortKey($0) < sortKey($1) }
         for piece in snapshot {
             guard engine.phase == .battle else { return }
             guard let live = engine.board.piece(uid: piece.uid) else { continue }
             runAbilities(trigger: "onBattleStart", source: live, context: AbilityContext(), in: engine)
-            engine.checkMatchEndAfterAction(lastAttackerSide: live.side, lastDefenderSide: live.side.opposite)
+        }
+        let afterSides = Dictionary(uniqueKeysWithValues: engine.board.pieces.map { ($0.uid, $0.side) })
+        let boardAffected = beforeSides.contains { uid, side in afterSides[uid] != side }
+        if boardAffected {
+            engine.checkMatchEndAfterAction(lastAttackerSide: .player, lastDefenderSide: .enemy)
         }
     }
 
@@ -1069,12 +1074,17 @@ public enum AbilityEngine {
 
     public static func runTurnEndEvents(in engine: BattleEngine) {
         guard engine.phase == .battle else { return }
+        let beforeSides = Dictionary(uniqueKeysWithValues: engine.board.pieces.map { ($0.uid, $0.side) })
         let snapshot = engine.board.pieces.sorted { sortKey($0) < sortKey($1) }
         for piece in snapshot {
             guard engine.phase == .battle else { return }
             guard let live = engine.board.piece(uid: piece.uid) else { continue }
             runAbilities(trigger: "onTurnEnd", source: live, context: AbilityContext(), in: engine)
-            engine.checkMatchEndAfterAction(lastAttackerSide: live.side, lastDefenderSide: live.side.opposite)
+        }
+        let afterSides = Dictionary(uniqueKeysWithValues: engine.board.pieces.map { ($0.uid, $0.side) })
+        let boardAffected = beforeSides.contains { uid, side in afterSides[uid] != side }
+        if boardAffected {
+            engine.checkMatchEndAfterAction(lastAttackerSide: .player, lastDefenderSide: .enemy)
         }
     }
 
