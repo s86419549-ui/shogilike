@@ -57,6 +57,16 @@ struct DraftView: View {
                 }
                 .padding(.horizontal, 14)
 
+                // 常時表示の独立案内文
+                OutlinedText(
+                    text: "編成に加える駒を選んでください",
+                    font: .system(size: 16, weight: .black),
+                    textColor: .white,
+                    strokeColor: .black,
+                    lineWidth: 1.8
+                )
+                .padding(.vertical, 2)
+
                 // 下部: 統一詳細パネル（選択時のみ表示）
                 if let choice = viewModel.selectedDraftChoice {
                     let shown = viewModel.displayedDefinition(for: choice)
@@ -96,14 +106,7 @@ struct DraftView: View {
                         freePlacementGrid
                     }
                 } else {
-                    OutlinedText(
-                        text: "編成に加える駒を選んでください",
-                        font: .system(size: 17, weight: .black),
-                        textColor: .white,
-                        strokeColor: .black,
-                        lineWidth: 1.8
-                    )
-                    .padding(.vertical, 48)
+                    Spacer().frame(height: 126)
                 }
 
                 Spacer(minLength: 16)

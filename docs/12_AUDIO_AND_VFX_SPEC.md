@@ -108,3 +108,10 @@ SwiftUI の軽量 `Canvas` / `Shape` / `withAnimation` で構成し、19×19 盤
 
 ## 5. クレジット・ライセンス表記方針
 - 「完全制覇」後のクレジット画面では、本家『将棋ライク』への出典・敬意表記（参考: 本家企画/システム/グラフィック等 `こめも`・`ぺんぎー`、サウンド `DOVA-SYNDROME`）と、スタンドアロン再実装部分（MIDI/SoundFont 自作音源含む）のクレジットを混同しないよう明確に区分して表示する。
+
+## 6. 実装同期メモ（全23スロット MIDI→MP3・ランタイム再生・3層モーション）
+- `scripts/generate_audio_from_midi.py` により BGM 11曲＋SE 12種の **全23スロット** をマルチトラック `.mid` → `FluidSynth` (`FluidR3_GM.sf2`) → `ffmpeg` (`loudnorm` / 192kbps `.mp3`) で生成し、`python3 scripts/generate_audio_from_midi.py --check` で存在・非0バイトを検証する。
+- `SoundAndHapticsManager` はレガシー BGM 名（`bgm_battle_normal` 等）の自動エイリアス解決、ジングル切替時の `0.18s` フェードアウト、`AVAudioSession` 再有効化、割り込み・フォアグラウンド復帰時のループ再開を実装する。
+- 盤面は下層（タイル・`⚠️` 統合・赤高コントラスト攻撃枠）、中層（`easeOut` スライド＋`0.09s`/`0.045s` 攻撃ランジ踏み込み）、上層（`zIndex(10)` `BoardVFXOverlay` ピーク保持フェード）の 3層 `ZStack` で構成する。
+- 襖遷移（`FusumaDoorsOverlay`）は `RootView` 最前面で実行し、`DraftView` を背後に描画したまま `0.30s` のタメ後に `easeInOut(0.65s)` で開く。`勝利` シャインスイープは `1.10s`（高速 `0.45s`） unobstructed 表示後に `DraftView` をフェードインする。
+

@@ -41,6 +41,8 @@ public final class BattleEngine {
     public var abilityStepsThisTurn: Int = 0
     public var autoMoveScanOrder: AutoMoveScanOrder = .topToBottomLeftToRight
     public var activeBGMOverride: BGMOverride?
+    public var graveyardPieces: [PieceInstance] = []
+    public var abilityChainDepth: Int = 0
     public private(set) var currentStage: StageDefinition?
     public private(set) var backgroundTheme: BackgroundTheme = .pinkMagenta
     public private(set) var pickedRoster: [String] = []
@@ -50,9 +52,10 @@ public final class BattleEngine {
     public private(set) var activeSeed: UInt64 = 1
     public private(set) var turnPhaseHistory: [String] = []
 
-    /// VFX / 音響スロット通知（実音源未配置でもクラッシュしない）
+    /// VFX / 音響 / 攻撃踏み込みスロット通知（実音源未配置でもクラッシュしない）
     public var onVFXEvent: ((String, BoardPos?, String) -> Void)?
     public var onAudioSlot: ((String, String) -> Void)?
+    public var onAttackLunge: ((Int, BoardPos, BoardPos) -> Void)?
     public var onDefeatCleanup: (() -> Void)?
     public var onDraftTransition: (() -> Void)?
     public var onCompleteVictory: (() -> Void)?
@@ -61,7 +64,11 @@ public final class BattleEngine {
     public var roster: [(definitionId: String, pos: BoardPos)] = []
 
     public var currentBGMTrackID: String {
-        activeBGMOverride?.trackId ?? currentStage?.bgmTrackId ?? "bgm_battle_early"
+        let raw = activeBGMOverride?.trackId ?? currentStage?.bgmTrackId ?? "bgm_battle_early"
+        if raw == "bgm_battle_normal" {
+            return level <= 5 ? "bgm_battle_early" : "bgm_battle_mid"
+        }
+        return raw
     }
 
     public init(
@@ -90,6 +97,10 @@ public final class BattleEngine {
 
     public func emitAudio(_ kind: String, slot: String) {
         onAudioSlot?(kind, slot)
+    }
+
+    public func emitAttackLunge(attackerUid: Int, from: BoardPos, to: BoardPos) {
+        onAttackLunge?(attackerUid, from, to)
     }
 
     // MARK: - ラン開始・ステージ構築
@@ -129,10 +140,13 @@ public final class BattleEngine {
         activeSeed = seed == 0 ? 1 : seed
         rng = SeededPRNG(seed: activeSeed)
         isUsingAutoDraftSlots = true
+        board = BoardState(width: 5, height: 5)
         level = 1
         turn = 1
         totalMoves = 0
         abilityStepsThisTurn = 0
+        abilityChainDepth = 0
+        graveyardPieces.removeAll()
         activeBGMOverride = nil
         turnPhaseHistory.removeAll()
         pickedRoster = []
@@ -152,9 +166,8 @@ public final class BattleEngine {
         )
         selectedDraftChoice = draftChoices.first
         phase = .draft
-        let initMsg = "\(modeConfig.modeLabel) 開始: 最初の駒を1体選択してください"
-        actionLogs = [initMsg]
-        battleLogEntries = [BattleLogEntry(text: initMsg, side: nil)]
+        actionLogs = []
+        battleLogEntries = []
         onDraftTransition?()
     }
 
@@ -199,6 +212,8 @@ public final class BattleEngine {
         self.currentSide = .player
         self.phase = .battle
         self.abilityStepsThisTurn = 0
+        self.abilityChainDepth = 0
+        self.graveyardPieces.removeAll()
         self.activeBGMOverride = nil
         self.turnPhaseHistory.removeAll()
         self.actionLogs.removeAll()
@@ -264,7 +279,7 @@ public final class BattleEngine {
         modRuntime.syncPieceState(from: board)
         modRuntime.invokeMatchStart()
         flushModBoardUpdates()
-        appendAction("Level \(stage.level)「\(stage.name)」開始！（\(stage.boardWidth)×\(stage.boardHeight)）")
+        appendAction("Level \(stage.level)「\(stage.name)」開始")
         AbilityEngine.runBattleStartEvents(in: self)
         if phase == .battle {
             triggerTurnStartHooks(for: .player)
@@ -277,6 +292,8 @@ public final class BattleEngine {
         currentSide = .player
         phase = .battle
         abilityStepsThisTurn = 0
+        abilityChainDepth = 0
+        graveyardPieces.removeAll()
         activeBGMOverride = nil
         turnPhaseHistory.removeAll()
         actionLogs.removeAll()
@@ -313,7 +330,7 @@ public final class BattleEngine {
         modRuntime.syncPieceState(from: board)
         modRuntime.invokeMatchStart()
         flushModBoardUpdates()
-        appendAction("Level \(level) 開始！（盤面 \(width)×\(height)）")
+        appendAction("Level \(level) 開始")
         AbilityEngine.runBattleStartEvents(in: self)
         if phase == .battle {
             triggerTurnStartHooks(for: .player)
@@ -331,6 +348,36 @@ public final class BattleEngine {
         if !isAutoMove && def.isManualMoveDisabled { return [] }
         if def.isKing { return [] }
 
+        // 能動ターゲット能力（十三 / 洗脳 等）
+        if def.hasActiveTargetAbility && !isAutoMove {
+            guard let activeAb = def.abilities.first(where: { $0.trigger == "onActiveTarget" }) else {
+                return []
+            }
+            if activeAb.boolParam("oncePerBattle") && piece.customState["_usedOnce"] == "1" {
+                return []
+            }
+            let kingCost = activeAb.intParam("costAllyKingHP") ?? 0
+            if kingCost > 0 {
+                guard let allyKing = board.pieces.first(where: { $0.side == piece.side && $0.definition.isKing }),
+                      allyKing.hp > kingCost else {
+                    return []
+                }
+            }
+            let excludeKing = activeAb.boolParam("excludeKing")
+            let isConvert = activeAb.stringParam("eventId") == "sennou_convert"
+            return board.pieces.compactMap { target in
+                guard target.side != piece.side else { return nil }
+                if excludeKing && target.definition.isKing { return nil }
+                if isConvert && (target.resistances.contains(.effectImmune) || target.resistances.contains(.transformImmune)) {
+                    return nil
+                }
+                if isManualPlayerAction && target.resistances.contains(.manualAttackBlocked) {
+                    return nil
+                }
+                return MoveOption(from: piece.pos, to: target.pos, isAttack: true)
+            }
+        }
+
         var result: [MoveOption] = []
         var visited: Set<BoardPos> = []
 
@@ -341,6 +388,13 @@ public final class BattleEngine {
                 if occupant.side != piece.side {
                     // 五条は直接攻撃不可（移動後の周囲1マス破壊＋99ダメージで攻撃）
                     if def.id == "official:piece:gojou" {
+                        return true
+                    }
+                    // 特定対象への攻撃禁止パッシブ（豚兵 / 紅豚 -> 魔女）
+                    if def.abilities.contains(where: {
+                        $0.trigger == "passive" && $0.kind == "blockAttackTarget"
+                            && $0.stringParam("blockedName") == occupant.definition.displayName
+                    }) {
                         return true
                     }
                     // プレイヤー手動操作時は manualAttackBlocked（帯子・魔性）を攻撃対象にできない
@@ -463,7 +517,19 @@ public final class BattleEngine {
 
         modRuntime.syncPieceState(from: board)
 
-        if let target = board.piece(at: to), target.side != mover.side {
+        if mover.definition.hasActiveTargetAbility {
+            let ok = AbilityEngine.executeActiveTargetAbility(sourceUid: mover.uid, targetPos: to, in: self)
+            if !ok {
+                flushModBoardUpdates()
+                return false
+            }
+            checkMatchEndAfterAction(lastAttackerSide: mover.side, lastDefenderSide: mover.side.opposite)
+            if phase != .battle {
+                flushModBoardUpdates()
+                totalMoves += 1
+                return true
+            }
+        } else if let target = board.piece(at: to), target.side != mover.side {
             let result = AbilityEngine.resolveDirectAttack(
                 attackerUid: mover.uid,
                 targetUid: target.uid,
@@ -476,24 +542,25 @@ public final class BattleEngine {
                 flushModBoardUpdates()
                 return false
             }
-            if result.destroyedTarget {
-                checkMatchEndAfterAction(lastAttackerSide: mover.side, lastDefenderSide: target.side)
-                if phase != .battle {
-                    flushModBoardUpdates()
-                    totalMoves += 1
-                    return true
-                }
+            checkMatchEndAfterAction(lastAttackerSide: mover.side, lastDefenderSide: target.side)
+            if phase != .battle {
+                flushModBoardUpdates()
+                totalMoves += 1
+                return true
             }
         } else {
             board.pieces[idx].pos = to
             emitAudio("SE", slot: "se_move")
             modRuntime.invokeMove(piece: board.pieces[idx], from: from, to: to)
-            appendAction("\(sideLabel(mover.side))\(mover.definition.displayName) が (\(to.x),\(to.y)) へ移動", side: mover.side)
+            appendAction("\(mover.definition.displayName)が移動した", side: mover.side)
 
             if let tile = board.tileStatus(at: to), tile.name == "毒沼" {
                 _ = AbilityEngine.applyDestroyEffect(source: nil, targetUid: mover.uid, suppressOnDeath: false, ignoreResistances: false, in: self)
-            } else if let moved = board.piece(uid: mover.uid) {
-                AbilityEngine.triggerAfterMoveEffects(piece: moved, from: from, in: self)
+            } else {
+                AbilityEngine.triggerOnStepOnEffects(moverUid: mover.uid, at: to, in: self)
+                if let moved = board.piece(uid: mover.uid) {
+                    AbilityEngine.triggerAfterMoveEffects(piece: moved, from: from, in: self)
+                }
             }
             checkMatchEndAfterAction(lastAttackerSide: mover.side, lastDefenderSide: mover.side.opposite)
             if phase != .battle {
@@ -503,12 +570,21 @@ public final class BattleEngine {
             }
         }
 
-        // 正式成り置換（promotesTo / promotionChain に従う、赤文字フラグ連動）
+        // 正式成り置換（promotesTo / promotionChain / onPromote に従う、赤文字フラグ連動）
         if let updated = board.piece(uid: mover.uid) {
             let reachedEnd = (updated.side == .player && updated.pos.y == 0)
                 || (updated.side == .enemy && updated.pos.y == board.height - 1)
-            if reachedEnd && (updated.definition.promotesTo != nil || updated.definition.promoteCausesDeath) {
+            let hasPromoteAction = updated.definition.promotesTo != nil
+                || updated.definition.promoteCausesDeath
+                || updated.definition.abilities.contains(where: { $0.trigger == "onPromote" })
+            if reachedEnd && hasPromoteAction {
                 _ = AbilityEngine.promotePiece(uid: updated.uid, in: self)
+                checkMatchEndAfterAction(lastAttackerSide: updated.side, lastDefenderSide: updated.side.opposite)
+                if phase != .battle {
+                    flushModBoardUpdates()
+                    totalMoves += 1
+                    return true
+                }
             }
         }
 
@@ -522,7 +598,7 @@ public final class BattleEngine {
     public func passTurn() {
         guard phase == .battle else { return }
         emitAudio("SE", slot: "se_move")
-        appendAction("\(sideLabel(currentSide))がパス", side: currentSide)
+        appendAction("\(sideLabel(currentSide))がパスした", side: currentSide)
         totalMoves += 1
         advanceTurn()
     }
@@ -588,7 +664,9 @@ public final class BattleEngine {
             return !board.pieces.contains { $0.side == .enemy }
         }
         let hasKing = board.pieces.contains { $0.side == side && $0.definition.isKing }
-        let hasNonKing = board.pieces.contains { $0.side == side && !$0.definition.isKing }
+        let hasNonKing = board.pieces.contains {
+            $0.side == side && !$0.definition.isKing && !$0.definition.loseIfOnlySurvivor
+        }
         return !hasKing || !hasNonKing
     }
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "official",
-  "generatedAtISO8601": "2026-12-25T03:48:12Z",
+  "generatedAtISO8601": "2026-12-28T06:12:02Z",
   "pieces": [
     {
       "id": "official:piece:king_castle",
@@ -578,10 +578,24 @@
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": 0,
+          "dy": -1
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [],
       "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "destroy",
+          "targetRule": "front1",
+          "value": 1,
+          "params": {
+            "onlyName": "歩兵"
+          }
+        },
         {
           "trigger": "onTurnStart",
           "kind": "spawn",
@@ -625,17 +639,35 @@
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [],
       "abilities": [
         {
           "trigger": "onTurnStart",
           "kind": "spawn",
-          "targetRule": "around1",
+          "targetRule": "leftRight1",
           "value": 1,
           "params": {
-            "pieceId": "official:piece:kyuusei",
+            "pieceId": "official:piece:knight"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 33,
+          "params": {
+            "eventId": "umaya_kyuusei",
             "triggerTurn": 33
           }
         }
@@ -683,7 +715,7 @@
         {
           "trigger": "onBattleStart",
           "kind": "forceWin",
-          "targetRule": "owner",
+          "targetRule": "self",
           "value": 1,
           "params": {}
         }
@@ -717,7 +749,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -731,13 +763,24 @@
       "resistances": [],
       "abilities": [
         {
-          "trigger": "onTurnStart",
+          "trigger": "passive",
           "kind": "autoMove",
-          "targetRule": "forward1",
+          "targetRule": "self",
           "value": 1,
           "params": {
-            "manualDisabled": true,
-            "selfDamage": 4
+            "mode": "forwardOnly",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "damageEffect",
+          "targetRule": "self",
+          "value": 4,
+          "params": {
+            "ignoreDefense": true,
+            "hitsKing": false,
+            "isSelfCost": true
           }
         }
       ],
@@ -984,7 +1027,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "randomEmpty",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:rinne",
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "rinne_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1121,7 +1175,15 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "destroy",
+          "targetRule": "killer",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "onryou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1167,7 +1229,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "forwardOnly",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "wild_horse_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1208,7 +1281,18 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "transform",
+          "targetRule": "killer",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:hitobashira",
+            "keepSide": true
+          }
+        }
+      ],
       "movementPattern": "hitobashira_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1278,7 +1362,19 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAttack",
+          "kind": "transform",
+          "targetRule": "target",
+          "value": 1,
+          "params": {
+            "intoPieceId": "same",
+            "newSide": "self",
+            "keepTargetDef": true
+          }
+        }
+      ],
       "movementPattern": "kisei_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1417,7 +1513,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDamaged",
+          "kind": "transform",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:mario",
+            "alwaysTrigger": true
+          }
+        }
+      ],
       "movementPattern": "chou_mario_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1493,7 +1600,28 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "damageEffect",
+          "targetRule": "around2",
+          "value": 1,
+          "params": {
+            "side": "enemy",
+            "randomCount": 1
+          }
+        },
+        {
+          "trigger": "onDamaged",
+          "kind": "transform",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:chou_mario",
+            "alwaysTrigger": true
+          }
+        }
+      ],
       "movementPattern": "hi_mario_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1544,7 +1672,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDamaged",
+          "kind": "transform",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:chou_mario",
+            "alwaysTrigger": true
+          }
+        }
+      ],
       "movementPattern": "kou_mario_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1604,7 +1743,17 @@
       "resistances": [
         "damageImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "damageEffect",
+          "targetRule": "around1",
+          "value": 99,
+          "params": {
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "kyo_mario_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1720,10 +1869,29 @@
         "damageImmune",
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "bgmOverride",
+          "targetRule": "self",
+          "value": 0,
+          "params": {
+            "trackId": "bgm_override_hoshi_mari"
+          }
+        },
+        {
+          "trigger": "onPromote",
+          "kind": "bgmOverride",
+          "targetRule": "self",
+          "value": 0,
+          "params": {
+            "trackId": "bgm_override_hoshi_mari"
+          }
+        }
+      ],
       "movementPattern": "hoshi_mario_custom",
       "vfxProfile": null,
-      "bgmOverride": null,
+      "bgmOverride": "bgm_override_hoshi_mari",
       "description": "星を手に入れ無敵になった配管工。",
       "notes": "alaki paca ようこそデジタルワールド",
       "origin": "無敵マリオ",
@@ -1757,7 +1925,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 50,
+          "params": {
+            "eventId": "ippei_all_in"
+          }
+        }
+      ],
       "movementPattern": "ippei_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1821,7 +1999,19 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onPromote",
+          "kind": "modifyStats",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "hp": 1,
+            "maxHp": 1,
+            "includeKing": true
+          }
+        }
+      ],
       "movementPattern": "naripei_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1871,7 +2061,26 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 3,
+          "params": {
+            "eventId": "nabeatsu_switch"
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "nabeatsu_reset"
+          }
+        }
+      ],
       "movementPattern": "nabeatsu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1923,7 +2132,26 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 33,
+          "params": {
+            "eventId": "nabeatsu_switch"
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 3,
+          "params": {
+            "eventId": "nabeatsu_reset"
+          }
+        }
+      ],
       "movementPattern": "ahou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -1960,7 +2188,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "forcePromote",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "triggerTurn": 3
+          }
+        }
+      ],
       "movementPattern": "hiroyuki_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -2002,7 +2240,26 @@
         "damageImmune",
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onPromote",
+          "kind": "transform",
+          "targetRule": "randomEnemy",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:haijin",
+            "newSide": "enemy",
+            "excludeKing": true
+          }
+        },
+        {
+          "trigger": "passive",
+          "kind": "loseIfOnlySurvivor",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "ronpa_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -2039,7 +2296,19 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "forcePromote",
+          "targetRule": "randomAlly",
+          "value": 1,
+          "params": {
+            "intervalTurns": 3,
+            "inOwnZone": true,
+            "onlyPromotable": true
+          }
+        }
+      ],
       "movementPattern": "kyoushi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -2109,7 +2378,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "damageEffect",
+          "targetRule": "forwardFirstEnemy",
+          "value": 1,
+          "params": {
+            "blockedByAlly": true
+          }
+        }
+      ],
       "movementPattern": "iwao_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -2181,7 +2460,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "damageEffect",
+          "targetRule": "forwardRow3",
+          "value": 1,
+          "params": {
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "dennou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -2235,7 +2524,45 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "destroy",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "onlyName": "歩兵"
+          }
+        },
+        {
+          "trigger": "onAttack",
+          "kind": "modifyStats",
+          "targetRule": "target",
+          "value": -1,
+          "params": {
+            "atk": -1,
+            "def": -1
+          }
+        },
+        {
+          "trigger": "onAttack",
+          "kind": "heal",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "overMax": true
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "forcePromote",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "triggerTurn": 8
+          }
+        }
+      ],
       "movementPattern": "kyosha_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -2344,7 +2671,28 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "heal",
+          "targetRule": "allyKing",
+          "value": 1,
+          "params": {
+            "triggerTurn": 4,
+            "overMax": true
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "heal",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "intervalTurns": 5,
+            "onlyKing": true
+          }
+        }
+      ],
       "movementPattern": "daiku_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -2574,7 +2922,18 @@
       ],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "damageEffect",
+          "targetRule": "around3",
+          "value": 2,
+          "params": {
+            "side": "enemy",
+            "randomCount": 1
+          }
+        }
+      ],
       "movementPattern": "yumihei_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -2934,7 +3293,17 @@
       ],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "damageEffect",
+          "targetRule": "around4",
+          "value": 2,
+          "params": {
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "kensei_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3004,7 +3373,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "shuushiki_set_kings_1"
+          }
+        }
+      ],
       "movementPattern": "shuushiki_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3043,7 +3422,17 @@
       "resistances": [
         "autoMoveHate"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "allyZone",
+          "value": 3,
+          "params": {
+            "pool": "randomAll"
+          }
+        }
+      ],
       "movementPattern": "fukubukuro_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3084,7 +3473,17 @@
       "resistances": [
         "autoMoveHate"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "allyZone",
+          "value": 3,
+          "params": {
+            "pool": "randomGold"
+          }
+        }
+      ],
       "movementPattern": "hihou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3264,7 +3663,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:shito",
+            "intervalTurns": 12
+          }
+        }
+      ],
       "movementPattern": "suuki_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3337,7 +3747,17 @@
         "effectImmune",
         "suppressOnDeath"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "destroy",
+          "targetRule": "allNonKings",
+          "value": 1,
+          "params": {
+            "suppressOnDeath": true
+          }
+        }
+      ],
       "movementPattern": "luoji_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3527,7 +3947,15 @@
         "ignoreEvasion",
         "autoMoveHate"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAttack",
+          "kind": "noop",
+          "targetRule": "self",
+          "value": 0,
+          "params": {}
+        }
+      ],
       "movementPattern": "shujun_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3658,7 +4086,26 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:kougai"
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "spawn",
+          "targetRule": "originPos",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:gold"
+          }
+        }
+      ],
       "movementPattern": "renkin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3873,7 +4320,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "spawn",
+          "targetRule": "originPos",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:rook"
+          }
+        }
+      ],
       "movementPattern": "chouhi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3927,7 +4384,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 2,
+          "params": {
+            "pieceId": "official:piece:bishop"
+          }
+        }
+      ],
       "movementPattern": "choukaku_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -3957,7 +4424,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -3997,7 +4464,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnEnd",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:jirai"
+          }
+        }
+      ],
       "movementPattern": "wanashi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4031,13 +4508,61 @@
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": -1,
+          "dy": -1
+        },
+        {
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "dx": 1,
+          "dy": -1
+        },
+        {
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": -1,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "destroy",
+          "targetRule": "killer",
+          "value": 1,
+          "params": {}
+        },
+        {
+          "trigger": "onStepOn",
+          "kind": "destroy",
+          "targetRule": "attacker",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "jirai_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4109,7 +4634,27 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "spawn",
+          "targetRule": "randomEmpty",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:kotori"
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "destroy",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "onlyName": "小鳥",
+            "ignoreResistances": true
+          }
+        }
+      ],
       "movementPattern": "raira_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4139,7 +4684,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -4182,7 +4727,18 @@
         "damageImmune",
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "random",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "kotori_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4219,7 +4775,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "customHook",
+          "targetRule": "enemyKing",
+          "value": 70,
+          "params": {
+            "eventId": "kamikaze_70pct"
+          }
+        }
+      ],
       "movementPattern": "kamikaze_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4290,7 +4856,15 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAttack",
+          "kind": "destroy",
+          "targetRule": "target",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "evil_sword_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4364,7 +4938,15 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAttack",
+          "kind": "destroy",
+          "targetRule": "target",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "seima_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4567,7 +5149,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "kihei_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4611,7 +5204,33 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "destroy",
+          "targetRule": "front1",
+          "value": 1,
+          "params": {
+            "onlyName": "歩兵"
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "selfDestruct",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "destroy",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "side": "all"
+          }
+        }
+      ],
       "movementPattern": "jibaku_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4641,7 +5260,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [
@@ -4683,7 +5302,18 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "random",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "kinsen_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4715,7 +5345,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [
@@ -4757,7 +5387,36 @@
       "resistances": [
         "destroyImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "modifyStats",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "atk": 1
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "heal",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "capMax": 5
+          }
+        }
+      ],
       "movementPattern": "fuchin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4827,7 +5486,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "transform",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:butahei",
+            "side": "all"
+          }
+        }
+      ],
       "movementPattern": "majo_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4869,7 +5539,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "blockAttackTarget",
+          "targetRule": "self",
+          "value": 0,
+          "params": {
+            "blockedName": "魔女"
+          }
+        }
+      ],
       "movementPattern": "butahei_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4927,7 +5607,17 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "blockAttackTarget",
+          "targetRule": "self",
+          "value": 0,
+          "params": {
+            "blockedName": "魔女"
+          }
+        }
+      ],
       "movementPattern": "kurenai_buta_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -4961,14 +5651,47 @@
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": -1,
+          "dy": -1
+        },
+        {
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "dx": 1,
+          "dy": -1
+        },
+        {
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": -1,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [],
       "abilities": [
         {
           "trigger": "onTurnStart",
           "kind": "spawn",
-          "targetRule": "around1",
+          "targetRule": "cardinal1",
           "value": 1,
           "params": {
             "pieceId": "official:piece:wild_horse",
@@ -5047,7 +5770,19 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnEnd",
+          "kind": "fullHeal",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "side": "ally",
+            "includeSelf": true,
+            "excludeKing": true
+          }
+        }
+      ],
       "movementPattern": "kuroo_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5117,7 +5852,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "modifyStats",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "side": "ally",
+            "atk": 1
+          }
+        }
+      ],
       "movementPattern": "shuuzou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5173,7 +5919,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnEnd",
+          "kind": "modifyStats",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "atk": 1,
+            "excludeKing": true
+          }
+        }
+      ],
       "movementPattern": "ensei_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5242,8 +5999,20 @@
       "slideDirections": [],
       "effectRange": [],
       "promoteCausesDeath": false,
-      "resistances": [],
-      "abilities": [],
+      "resistances": [
+        "promoteImmune"
+      ],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "spawn",
+          "targetRule": "originPos",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:bakudan"
+          }
+        }
+      ],
       "movementPattern": "bakuo_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5315,7 +6084,35 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onPromote",
+          "kind": "customHook",
+          "targetRule": "allEnemies",
+          "value": 1,
+          "params": {
+            "eventId": "bakuma_attach_bombs"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "allEnemies",
+          "value": 1,
+          "params": {
+            "eventId": "bakuma_detonate_bombs"
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "customHook",
+          "targetRule": "allEnemies",
+          "value": 0,
+          "params": {
+            "eventId": "bakuma_clear_bombs"
+          }
+        }
+      ],
       "movementPattern": "bakuma_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5401,7 +6198,17 @@
       ],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "bakudan_explode"
+          }
+        }
+      ],
       "movementPattern": "bakudan_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5471,7 +6278,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "pool": "randomAll",
+            "costHighestAllyHP": 1
+          }
+        }
+      ],
       "movementPattern": "ai_unit_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5507,10 +6325,53 @@
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": -1,
+          "dy": -1
+        },
+        {
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "dx": 1,
+          "dy": -1
+        },
+        {
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": -1,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "allyKingAround",
+          "value": 3,
+          "params": {
+            "pieceId": "official:piece:kihei"
+          }
+        }
+      ],
       "movementPattern": "tenmou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5547,7 +6408,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onKingLethal",
+          "kind": "customHook",
+          "targetRule": "allyKing",
+          "value": 1,
+          "params": {
+            "eventId": "anzai_save"
+          }
+        }
+      ],
       "movementPattern": "anzai_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5577,7 +6448,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -5617,7 +6488,36 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "spawn",
+          "targetRule": "allyZone",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:numadai",
+            "side": "enemy"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "kaiji_check_promote"
+          }
+        },
+        {
+          "trigger": "onDamaged",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "kaiji_check_promote"
+          }
+        }
+      ],
       "movementPattern": "kaiji_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5691,7 +6591,37 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onPromote",
+          "kind": "customHook",
+          "targetRule": "allEnemies",
+          "value": 0,
+          "params": {
+            "eventId": "tokai_zero_numadai_def"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "damageEffect",
+          "targetRule": "namedEnemy",
+          "value": 1,
+          "params": {
+            "targetName": "沼台",
+            "ignoreDefense": true
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "damageEffect",
+          "targetRule": "namedEnemy",
+          "value": 1,
+          "params": {
+            "targetName": "沼台",
+            "ignoreDefense": true
+          }
+        }
+      ],
       "movementPattern": "tokai_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5728,7 +6658,28 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "modifyStats",
+          "targetRule": "allEnemies",
+          "value": 1,
+          "params": {
+            "hp": 1,
+            "maxHp": 1
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "enemyZone",
+          "value": 1,
+          "params": {
+            "pool": "randomGold",
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "numadai_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5790,7 +6741,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "gon_janken"
+          }
+        }
+      ],
       "movementPattern": "gon_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5862,7 +6823,29 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onPromote",
+          "kind": "damageEffect",
+          "targetRule": "around1",
+          "value": 99,
+          "params": {
+            "side": "all",
+            "pickHighestHP": true
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "transform",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:haijin",
+            "triggerTurn": 2,
+            "forceEvenIfSameTurn": true
+          }
+        }
+      ],
       "movementPattern": "bo_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -5896,10 +6879,63 @@
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": -1,
+          "dy": -1
+        },
+        {
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "dx": 1,
+          "dy": -1
+        },
+        {
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": -1,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnEnd",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 8,
+          "params": {
+            "pieceId": "official:piece:silver"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 10,
+          "params": {
+            "eventId": "iwami_cashout",
+            "intervalTurns": 10
+          }
+        }
+      ],
       "movementPattern": "iwami_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6096,7 +7132,24 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 3,
+          "params": {
+            "eventId": "tekkou_randomize"
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "heal",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "tekkou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6168,7 +7221,34 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 3,
+          "params": {
+            "eventId": "maka_buff"
+          }
+        },
+        {
+          "trigger": "onKill",
+          "kind": "modifyStats",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "maxHp": 1,
+            "hp": 1
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "heal",
+          "targetRule": "self",
+          "value": 2,
+          "params": {}
+        }
+      ],
       "movementPattern": "maka_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6238,7 +7318,28 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "transform",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:shinja",
+            "side": "enemy",
+            "newSide": "self"
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "forcePromote",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "onlyName": "信者"
+          }
+        }
+      ],
       "movementPattern": "kyouso_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6308,7 +7409,20 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "transform",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:shinja",
+            "side": "enemy",
+            "newSide": "self",
+            "randomCount": 1
+          }
+        }
+      ],
       "movementPattern": "shinja_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6382,7 +7496,18 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "kyoushin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6452,7 +7577,24 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "allyKingAround",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:hinashi"
+          }
+        },
+        {
+          "trigger": "onKill",
+          "kind": "forcePromote",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "hinashi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6524,7 +7666,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "allyKingAround",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:hinashi"
+          }
+        }
+      ],
       "movementPattern": "zanka_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6594,7 +7746,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnEnd",
+          "kind": "transform",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:hekireki"
+          }
+        }
+      ],
       "movementPattern": "zenitsu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6668,7 +7830,27 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "transform",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:zenitsu"
+          }
+        }
+      ],
       "movementPattern": "hekireki_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6780,7 +7962,26 @@
         "effectImmune",
         "suppressOnDeath"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "shinpan_bribe_and_duel"
+          }
+        },
+        {
+          "trigger": "onEnemySpawnOrTransform",
+          "kind": "destroy",
+          "targetRule": "target",
+          "value": 1,
+          "params": {
+            "suppressOnDeath": true
+          }
+        }
+      ],
       "movementPattern": "shinpan_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6834,7 +8035,38 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 3,
+          "params": {
+            "eventId": "onin_ambush"
+          }
+        },
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "random",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "damageEffect",
+          "targetRule": "around1",
+          "value": 2,
+          "params": {
+            "side": "enemy",
+            "randomCount": 1,
+            "ignoreDefense": true
+          }
+        }
+      ],
       "movementPattern": "onin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -6941,7 +8173,18 @@
         "destroyImmune",
         "evasion"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "utsusemi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7075,7 +8318,26 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "pay_highest_ally_hp"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "selfDestruct",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "triggerTurn": 9
+          }
+        }
+      ],
       "movementPattern": "kiryuu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7111,12 +8373,92 @@
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": -1,
+          "dy": -1
+        },
+        {
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "dx": 1,
+          "dy": -1
+        },
+        {
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": -1,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [
         "transformImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "destroy",
+          "targetRule": "frontLine",
+          "value": 1,
+          "params": {
+            "onlyName": "歩兵"
+          }
+        },
+        {
+          "trigger": "onBattleStart",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:usagime"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:usagime",
+            "maxOnBoard": 3
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "univa_upkeep"
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "univa_collapse"
+          }
+        }
+      ],
       "movementPattern": "univa_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7153,7 +8495,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 2,
+          "params": {
+            "eventId": "shinshi_donate"
+          }
+        }
+      ],
       "movementPattern": "shinshi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7264,7 +8616,34 @@
         "effectImmune",
         "aiHidden"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAttack",
+          "kind": "destroy",
+          "targetRule": "target",
+          "value": 1,
+          "params": {}
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "heal",
+          "targetRule": "allAllies",
+          "value": 10,
+          "params": {
+            "onlyName": "兎庭",
+            "intervalTurns": 5
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "ryoushi_check_sea"
+          }
+        }
+      ],
       "movementPattern": "ryoushi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7376,7 +8755,19 @@
         "transformImmune",
         "aiHidden"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "transform",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:shinshi",
+            "side": "all",
+            "excludeKing": true
+          }
+        }
+      ],
       "movementPattern": "usagime_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7413,7 +8804,17 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "pay_highest_ally_hp"
+          }
+        }
+      ],
       "movementPattern": "sekomu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7475,7 +8876,37 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:livedoor"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "randomEmpty",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:yasai",
+            "maxOnBoard": 2
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "randomEmpty",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:roukyuu",
+            "maxOnBoard": 2
+          }
+        }
+      ],
       "movementPattern": "horie_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7545,7 +8976,28 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "modifyStats",
+          "targetRule": "self",
+          "value": -1,
+          "params": {
+            "atk": -1,
+            "def": -1
+          }
+        }
+      ],
       "movementPattern": "livedoor_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7587,7 +9039,37 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "farthestForward",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "randomEmpty",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:roukyuu",
+            "side": "enemy"
+          }
+        },
+        {
+          "trigger": "onPromote",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "roukyuu_flip_side"
+          }
+        }
+      ],
       "movementPattern": "roukyuu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7626,7 +9108,17 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onStepOn",
+          "kind": "heal",
+          "targetRule": "attacker",
+          "value": 1,
+          "params": {
+            "overMax": true
+          }
+        }
+      ],
       "movementPattern": "yasai_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -7656,7 +9148,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -7670,11 +9162,14 @@
       "resistances": [],
       "abilities": [
         {
-          "trigger": "onTurnStart",
+          "trigger": "passive",
           "kind": "autoMove",
-          "targetRule": "forward1",
+          "targetRule": "self",
           "value": 1,
-          "params": {}
+          "params": {
+            "mode": "forwardOnly",
+            "manualDisabled": true
+          }
         }
       ],
       "movementPattern": "kyoufu_custom",
@@ -7708,7 +9203,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -7722,7 +9217,18 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "forwardOnly",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "kurofu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -8038,7 +9544,15 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAttack",
+          "kind": "destroy",
+          "targetRule": "target",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "akuma_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -8068,7 +9582,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -8082,7 +9596,18 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "forwardOnly",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "shirofu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -8437,7 +9962,17 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "allyZone",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:fukuin"
+          }
+        }
+      ],
       "movementPattern": "tenshi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -8476,7 +10011,19 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "heal",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "inOwnZone": true,
+            "overMax": true,
+            "includeKing": true
+          }
+        }
+      ],
       "movementPattern": "fukuin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -8575,6 +10122,16 @@
       "promoteCausesDeath": false,
       "resistances": [],
       "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "damageEffect",
+          "targetRule": "effectRange",
+          "value": 3,
+          "params": {
+            "side": "enemy",
+            "randomCount": 6
+          }
+        },
         {
           "trigger": "onTurnEnd",
           "kind": "heal",
@@ -8787,7 +10344,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -8815,7 +10372,27 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "destroy",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "azarashi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -8887,7 +10464,27 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "destroy",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "zenryoku_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -8927,7 +10524,28 @@
         "ignoreEvasion",
         "manualAttackBlocked"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onActiveTarget",
+          "kind": "damageEffect",
+          "targetRule": "target",
+          "value": 99,
+          "params": {
+            "costAllyKingHP": 1,
+            "excludeKing": true,
+            "ignoreEvasion": true
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "selfDestruct",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "triggerTurn": 4
+          }
+        }
+      ],
       "movementPattern": "juusan_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -8983,7 +10601,27 @@
       "resistances": [
         "aiHidden"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "destroy",
+          "targetRule": "cardinal1",
+          "value": 1,
+          "params": {
+            "side": "enemy",
+            "randomCount": 2
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "selfDestruct",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "triggerTurn": 3
+          }
+        }
+      ],
       "movementPattern": "shikaku_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9024,7 +10662,45 @@
         "effectImmune",
         "suppressOnDeath"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "destroy",
+          "targetRule": "randomEnemy",
+          "value": 5,
+          "params": {
+            "excludeKing": true,
+            "suppressOnDeath": true
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "destroy",
+          "targetRule": "randomEnemy",
+          "value": 1,
+          "params": {
+            "excludeKing": true,
+            "suppressOnDeath": true
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "destroy",
+          "targetRule": "randomAlly",
+          "value": 1,
+          "params": {
+            "excludeKing": true,
+            "suppressOnDeath": true
+          }
+        },
+        {
+          "trigger": "passive",
+          "kind": "loseIfOnlySurvivor",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "zennou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9054,7 +10730,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -9078,7 +10754,34 @@
       "effectRange": [],
       "promoteCausesDeath": true,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "random",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 3,
+          "params": {
+            "pieceId": "official:piece:zoushoku"
+          }
+        },
+        {
+          "trigger": "passive",
+          "kind": "loseIfOnlySurvivor",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "zoushoku_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9108,7 +10811,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -9120,7 +10823,40 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "forwardOnly",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onBattleStart",
+          "kind": "transform",
+          "targetRule": "forward2",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:fuhai",
+            "side": "ally"
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "transform",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:fuhai",
+            "side": "enemy",
+            "newSide": "self",
+            "randomCount": 1
+          }
+        }
+      ],
       "movementPattern": "fuhai_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9152,7 +10888,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -9172,7 +10908,30 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "random",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "transform",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:kifu",
+            "side": "enemy",
+            "newSide": "self",
+            "randomCount": 1
+          }
+        }
+      ],
       "movementPattern": "kifu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9260,12 +11019,39 @@
       "resistances": [],
       "abilities": [
         {
-          "trigger": "onDeath",
+          "trigger": "onAfterMove",
+          "kind": "spawn",
+          "targetRule": "originPos",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:curse"
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
           "kind": "spawn",
           "targetRule": "around1",
           "value": 1,
           "params": {
             "pieceId": "official:piece:onryou"
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "destroy",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "side": "enemy"
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "curse_chain_vanish"
           }
         }
       ],
@@ -9342,7 +11128,15 @@
         "effectImmune",
         "autoMoveHate"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "loseIfOnlySurvivor",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "inki_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9382,7 +11176,27 @@
         "effectImmune",
         "suppressOnDeath"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 2,
+          "params": {
+            "eventId": "pay_highest_ally_hp"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 7,
+          "params": {
+            "eventId": "oppen_doom",
+            "triggerTurn": 7
+          }
+        }
+      ],
       "movementPattern": "oppen_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9452,7 +11266,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 2,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "kiryuu_dragon_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9492,7 +11317,20 @@
         "ignoreEvasion",
         "manualAttackBlocked"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onActiveTarget",
+          "kind": "customHook",
+          "targetRule": "target",
+          "value": 1,
+          "params": {
+            "eventId": "sennou_convert",
+            "costAllyKingHP": 1,
+            "excludeKing": true,
+            "oncePerBattle": true
+          }
+        }
+      ],
       "movementPattern": "sennou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9562,7 +11400,27 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "transform",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:tatehei",
+            "onlyName": "歩兵"
+          }
+        },
+        {
+          "trigger": "onBattleStart",
+          "kind": "modifyStats",
+          "targetRule": "allyKing",
+          "value": 1,
+          "params": {
+            "def": 1
+          }
+        }
+      ],
       "movementPattern": "bokushi_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9625,7 +11483,17 @@
       ],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "damageEffect",
+          "targetRule": "front1",
+          "value": 1,
+          "params": {
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "tatehei_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9686,10 +11554,25 @@
         }
       ],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": 0,
+          "dy": -1
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "damageEffect",
+          "targetRule": "front1",
+          "value": 2,
+          "params": {
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "juujun_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9761,7 +11644,60 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "destroy",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "onlyName": "歩兵",
+            "triggerTurn": 2
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "heal",
+          "targetRule": "allyKing",
+          "value": 3,
+          "params": {
+            "triggerTurn": 3,
+            "overMax": true
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "around2",
+          "value": 3,
+          "params": {
+            "pieceId": "official:piece:fuhai",
+            "side": "self",
+            "triggerTurn": 10
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "around2",
+          "value": 3,
+          "params": {
+            "pieceId": "official:piece:fuhai",
+            "side": "enemy",
+            "triggerTurn": 10
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "allyZone",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:ai_unit",
+            "triggerTurn": 12
+          }
+        }
+      ],
       "movementPattern": "iron_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9831,7 +11767,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnEnd",
+          "kind": "forcePromote",
+          "targetRule": "around2",
+          "value": 1,
+          "params": {
+            "side": "all",
+            "excludeSelf": true
+          }
+        }
+      ],
       "movementPattern": "shishou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9872,7 +11819,24 @@
         "effectImmune",
         "aiHidden"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnEnd",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "eventId": "fujii_awaken_honshogi"
+          }
+        },
+        {
+          "trigger": "passive",
+          "kind": "loseIfOnlySurvivor",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "fujii_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -9915,7 +11879,8 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_pawn_custom",
@@ -9982,7 +11947,8 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_tokin_custom",
@@ -10027,7 +11993,8 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_lance_custom",
@@ -10078,7 +12045,8 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_knight_custom",
@@ -10141,7 +12109,8 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_silver_custom",
@@ -10208,7 +12177,8 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_gold_custom",
@@ -10265,7 +12235,8 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_bishop_custom",
@@ -10341,13 +12312,14 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_horse_custom",
       "vfxProfile": null,
       "bgmOverride": null,
-      "description": "",
+      "description": "真の力を取り戻した竜馬。 将棋に「効果」なんてものは存在しないので、ほかの駒の能力を無視する。 将棋に「防御力」「体力」などという概念は存在しないので、この駒の攻撃はあらゆる駒の防御、体力を無視する(無敵の駒は倒せない)。 この駒によって破壊された場合は、死亡時に効果を発動できない。",
       "notes": null,
       "origin": "龍馬",
       "promotesTo": null,
@@ -10398,7 +12370,8 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_rook_custom",
@@ -10474,13 +12447,14 @@
       "promoteCausesDeath": false,
       "resistances": [
         "effectImmune",
-        "suppressOnDeath"
+        "suppressOnDeath",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "true_dragon_custom",
       "vfxProfile": null,
       "bgmOverride": null,
-      "description": "",
+      "description": "真の力を取り戻した竜王。 将棋に「効果」なんてものは存在しないので、ほかの駒の能力を無視する。 将棋に「防御力」「体力」などという概念は存在しないので、この駒の攻撃はあらゆる駒の防御、体力を無視する(無敵の駒は倒せない)。 この駒によって破壊された場合は、死亡時に効果を発動できない。",
       "notes": null,
       "origin": "龍王",
       "promotesTo": null,
@@ -10546,7 +12520,15 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "unlimitedRetry",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "kyouma_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -10618,7 +12600,52 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "transform",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:onifu",
+            "onlyName": "歩兵"
+          }
+        },
+        {
+          "trigger": "onBattleStart",
+          "kind": "modifyStats",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "atk": 1
+          }
+        },
+        {
+          "trigger": "onPromote",
+          "kind": "selfDestruct",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "selfDestruct",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "triggerTurn": 17
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "allyKingAround",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:doushin"
+          }
+        }
+      ],
       "movementPattern": "ouki_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -10648,7 +12675,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -10660,7 +12687,18 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "forwardOnly",
+            "manualDisabled": true
+          }
+        }
+      ],
       "movementPattern": "onifu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -10812,7 +12850,17 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onKill",
+          "kind": "transform",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "intoPieceId": "official:piece:rishin"
+          }
+        }
+      ],
       "movementPattern": "hishin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -10884,7 +12932,18 @@
       "resistances": [
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onKill",
+          "kind": "modifyStats",
+          "targetRule": "around1",
+          "value": -1,
+          "params": {
+            "side": "enemy",
+            "atk": -1
+          }
+        }
+      ],
       "movementPattern": "rishin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -10921,7 +12980,15 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "draftGoldRateUp",
+          "targetRule": "self",
+          "value": 2,
+          "params": {}
+        }
+      ],
       "movementPattern": "kakuhen_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -10991,7 +13058,43 @@
       "effectRange": [],
       "promoteCausesDeath": true,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "damageEffect",
+          "targetRule": "around2",
+          "value": 2,
+          "params": {
+            "side": "enemy",
+            "randomCount": 1
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "damageEffect",
+          "targetRule": "around1",
+          "value": 2,
+          "params": {
+            "side": "enemy"
+          }
+        },
+        {
+          "trigger": "onPromote",
+          "kind": "selfDestruct",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "selfDestruct",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "triggerTurn": 10
+          }
+        }
+      ],
       "movementPattern": "ootani_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11028,7 +13131,19 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "randomEmpty",
+          "value": 2,
+          "params": {
+            "pieceId": "official:piece:genkin",
+            "side": "enemy",
+            "maxOnBoard": 10
+          }
+        }
+      ],
       "movementPattern": "maezawa_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11068,7 +13183,17 @@
         "effectImmune",
         "guts"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onStepOn",
+          "kind": "customHook",
+          "targetRule": "attacker",
+          "value": 1,
+          "params": {
+            "eventId": "genkin_pickup"
+          }
+        }
+      ],
       "movementPattern": "genkin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11116,7 +13241,35 @@
       "resistances": [
         "destroyImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "destroy",
+          "targetRule": "front1",
+          "value": 1,
+          "params": {
+            "onlyName": "歩兵"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "front1",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:jibaku"
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "customHook",
+          "targetRule": "around1",
+          "value": 50,
+          "params": {
+            "eventId": "cannon_charm_female"
+          }
+        }
+      ],
       "movementPattern": "cannon_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11189,7 +13342,19 @@
         "effectImmune",
         "suppressOnDeath"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "destroy",
+          "targetRule": "randomEnemy",
+          "value": 1,
+          "params": {
+            "intervalTurns": 2,
+            "excludeKing": true,
+            "suppressOnDeath": true
+          }
+        }
+      ],
       "movementPattern": "yagami_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11324,7 +13489,33 @@
         "damageImmune",
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "spawn",
+          "targetRule": "randomEmpty",
+          "value": 8,
+          "params": {
+            "pieceId": "official:piece:ryuutou"
+          }
+        },
+        {
+          "trigger": "onAttack",
+          "kind": "destroy",
+          "targetRule": "target",
+          "value": 1,
+          "params": {}
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "customHook",
+          "targetRule": "originPos",
+          "value": 1,
+          "params": {
+            "eventId": "spawn_poison_swamp"
+          }
+        }
+      ],
       "movementPattern": "dokuryuu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11361,7 +13552,15 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onStepOn",
+          "kind": "destroy",
+          "targetRule": "attacker",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "dokunuma_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11419,7 +13618,26 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "customHook",
+          "targetRule": "originPos",
+          "value": 1,
+          "params": {
+            "eventId": "spawn_poison_swamp"
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 2,
+          "params": {
+            "pieceId": "official:piece:ryuutou"
+          }
+        }
+      ],
       "movementPattern": "ryuutou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11459,7 +13677,19 @@
         "damageImmune",
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "damageEffect",
+          "targetRule": "allyKing",
+          "value": 1945,
+          "params": {
+            "triggerTurn": 10,
+            "ignoreDefense": true,
+            "hitsKing": true
+          }
+        }
+      ],
       "movementPattern": "shuusen_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11531,7 +13761,26 @@
       "resistances": [
         "destroyImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "destroy",
+          "targetRule": "ownZoneEnemies",
+          "value": 1,
+          "params": {
+            "intervalTurns": 3
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "destroy",
+          "targetRule": "enemyZoneAll",
+          "value": 1,
+          "params": {
+            "triggerTurn": 10
+          }
+        }
+      ],
       "movementPattern": "maou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11763,7 +14012,17 @@
       "resistances": [
         "manualAttackBlocked"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "around3",
+          "value": 1,
+          "params": {
+            "eventId": "mashou_charm_males"
+          }
+        }
+      ],
       "movementPattern": "mashou_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11918,7 +14177,31 @@
         "effectImmune",
         "manualAttackBlocked"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onAfterMove",
+          "kind": "damageEffect",
+          "targetRule": "around1",
+          "value": 2,
+          "params": {
+            "side": "all",
+            "randomCount": 1,
+            "ignoreDefense": true,
+            "hitsKing": true
+          }
+        },
+        {
+          "trigger": "onTurnEnd",
+          "kind": "damageEffect",
+          "targetRule": "namedEnemy",
+          "value": 2,
+          "params": {
+            "targetName": "聖帝",
+            "ignoreDefense": true,
+            "hitsKing": false
+          }
+        }
+      ],
       "movementPattern": "obiko_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -11990,7 +14273,27 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "modifyStats",
+          "targetRule": "allyKing",
+          "value": 1,
+          "params": {
+            "def": 1
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "heal",
+          "targetRule": "allAllies",
+          "value": 1,
+          "params": {
+            "inOwnZone": true,
+            "includeKing": true
+          }
+        }
+      ],
       "movementPattern": "seijo_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -12029,7 +14332,27 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "heal",
+          "targetRule": "allyKing",
+          "value": 20,
+          "params": {
+            "triggerTurn": 20,
+            "overMax": true
+          }
+        },
+        {
+          "trigger": "onDeath",
+          "kind": "heal",
+          "targetRule": "enemyKing",
+          "value": 5,
+          "params": {
+            "overMax": true
+          }
+        }
+      ],
       "movementPattern": "seihai_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -12059,7 +14382,7 @@
         "hpIsInfinity": false
       },
       "isKing": false,
-      "isStatic": true,
+      "isStatic": false,
       "canMoveAnywhere": false,
       "stepMoves": [
         {
@@ -12117,7 +14440,26 @@
       "resistances": [
         "damageImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 2,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true,
+            "stopOnEffectDestroy": true
+          }
+        },
+        {
+          "trigger": "onAttack",
+          "kind": "destroy",
+          "targetRule": "target",
+          "value": 1,
+          "params": {}
+        }
+      ],
       "movementPattern": "majuu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -12189,7 +14531,27 @@
       "resistances": [
         "damageImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 2,
+          "params": {
+            "mode": "random",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "destroy",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "side": "enemy"
+          }
+        }
+      ],
       "movementPattern": "jaryuu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -12277,7 +14639,18 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 1,
+          "params": {
+            "mode": "random",
+            "manualDisabled": false
+          }
+        }
+      ],
       "movementPattern": "seijuu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -12366,7 +14739,19 @@
       "resistances": [
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "passive",
+          "kind": "autoMove",
+          "targetRule": "self",
+          "value": 2,
+          "params": {
+            "mode": "detectEnemy",
+            "manualDisabled": true,
+            "excludesKing": true
+          }
+        }
+      ],
       "movementPattern": "seiryuu_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -12439,13 +14824,66 @@
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": -1,
+          "dy": -1
+        },
+        {
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "dx": 1,
+          "dy": -1
+        },
+        {
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": -1,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [
         "damageImmune",
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 1,
+          "params": {
+            "pieceId": "official:piece:jato"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 15,
+          "params": {
+            "eventId": "jashin_sacrifice",
+            "triggerTurn": 15
+          }
+        }
+      ],
       "movementPattern": "jashin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -12479,13 +14917,66 @@
       "canMoveAnywhere": false,
       "stepMoves": [],
       "slideDirections": [],
-      "effectRange": [],
+      "effectRange": [
+        {
+          "dx": -1,
+          "dy": -1
+        },
+        {
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "dx": 1,
+          "dy": -1
+        },
+        {
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "dx": -1,
+          "dy": 1
+        },
+        {
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "dx": 1,
+          "dy": 1
+        }
+      ],
       "promoteCausesDeath": false,
       "resistances": [
         "damageImmune",
         "effectImmune"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onTurnStart",
+          "kind": "spawn",
+          "targetRule": "around1",
+          "value": 2,
+          "params": {
+            "pieceId": "official:piece:seito"
+          }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "customHook",
+          "targetRule": "self",
+          "value": 15,
+          "params": {
+            "eventId": "seishin_sacrifice",
+            "triggerTurn": 15
+          }
+        }
+      ],
       "movementPattern": "seishin_custom",
       "vfxProfile": null,
       "bgmOverride": null,
@@ -12628,7 +15119,9 @@
         "damageImmune",
         "effectImmune",
         "autoMoveHate",
-        "ignoreDefAndRes"
+        "ignoreDefAndRes",
+        "ignoreEvasion",
+        "suppressOnDeath"
       ],
       "abilities": [
         {
@@ -12678,10 +15171,20 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [],
-      "abilities": [],
+      "abilities": [
+        {
+          "trigger": "onBattleStart",
+          "kind": "bgmOverride",
+          "targetRule": "self",
+          "value": 0,
+          "params": {
+            "trackId": "bgm_override_shining_star"
+          }
+        }
+      ],
       "movementPattern": "kisei_star_custom",
       "vfxProfile": null,
-      "bgmOverride": null,
+      "bgmOverride": "bgm_override_shining_star",
       "description": "BGMがシャイニングスターになる。",
       "notes": null,
       "origin": "魔王魂 シャイニングスター",
@@ -12763,7 +15266,8 @@
           "params": {
             "alsoDestroy": true,
             "hitsAllies": true,
-            "vfx": "purple_beam"
+            "suppressOnDeath": true,
+            "vfx": "beam_cyan_white"
           }
         },
         {
@@ -12775,10 +15279,24 @@
             "alsoDestroy": true,
             "suppressOnDeath": true
           }
+        },
+        {
+          "trigger": "onTurnStart",
+          "kind": "fullHeal",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
+        },
+        {
+          "trigger": "passive",
+          "kind": "loseIfOnlySurvivor",
+          "targetRule": "self",
+          "value": 1,
+          "params": {}
         }
       ],
       "movementPattern": "gojou_custom",
-      "vfxProfile": "purple_beam",
+      "vfxProfile": "beam_cyan_white",
       "bgmOverride": null,
       "description": "僕、最強だから。(大嘘) 他の駒の能力を受けず、破壊されない。フィールド上のどこにでも移動できる。 移動後、自身の周囲1マス以内にある敵全てに破壊効果と99ダメージを与える。 毎ターン開始時、体力が全回復する。(無意味) バトル開始時、仮想の質量を高速で押し出し、前方一定範囲内の敵味方全てに破壊効果と999ダメージを与える。 この駒以外の自身の駒が全滅した場合、敗北となる。",
       "notes": null,
@@ -13014,7 +15532,7 @@
         {
           "trigger": "onBattleStart",
           "kind": "spawn",
-          "targetRule": "randomEmpty",
+          "targetRule": "around1",
           "value": 1,
           "params": {
             "pieceId": "official:piece:hanabatake"
@@ -13027,6 +15545,7 @@
           "value": 99,
           "params": {
             "hitsKing": true,
+            "ignoreDefense": true,
             "vfx": "beam_cyan_white"
           }
         }
@@ -13141,23 +15660,25 @@
       ],
       "abilities": [
         {
-          "trigger": "onTurnStart",
+          "trigger": "passive",
           "kind": "autoMove",
-          "targetRule": "detectEnemy",
+          "targetRule": "self",
           "value": 2,
           "params": {
+            "mode": "detectEnemy",
             "manualDisabled": true
           }
         },
         {
           "trigger": "onTurnEnd",
-          "kind": "buff",
+          "kind": "modifyStats",
           "targetRule": "self",
           "value": 1,
           "params": {
             "atk": 1,
             "def": 1,
-            "hp": 1
+            "hp": 1,
+            "maxHp": 1
           }
         }
       ],
@@ -13202,27 +15723,19 @@
       ],
       "abilities": [
         {
-          "trigger": "onBattleStart",
-          "kind": "bgmOverride",
-          "targetRule": "global",
-          "value": 0,
-          "params": {
-            "trackId": "bgm_hero"
-          }
-        },
-        {
           "trigger": "onTurnStart",
           "kind": "customHook",
-          "targetRule": "global",
+          "targetRule": "self",
           "value": 20,
           "params": {
-            "eventId": "kibou_awaken"
+            "eventId": "kibou_awaken",
+            "triggerTurn": 20
           }
         }
       ],
       "movementPattern": "kibou_custom",
       "vfxProfile": null,
-      "bgmOverride": "bgm_hero",
+      "bgmOverride": null,
       "description": "ただ耐えろ。耐えて耐えて耐え凌げ。 その先に、きっと希望が待っている。",
       "notes": "裏ボス突入時のみ Hero（作曲：Low）",
       "origin": null,
@@ -13326,13 +15839,22 @@
       ],
       "abilities": [
         {
-          "trigger": "onTurnStart",
+          "trigger": "passive",
           "kind": "autoMove",
-          "targetRule": "detectEnemy",
+          "targetRule": "self",
           "value": 2,
           "params": {
-            "destroysOnAttack": true
+            "mode": "detectEnemy",
+            "manualDisabled": false,
+            "stopOnEffectDestroy": true
           }
+        },
+        {
+          "trigger": "onAttack",
+          "kind": "destroy",
+          "targetRule": "target",
+          "value": 1,
+          "params": {}
         }
       ],
       "movementPattern": "shinjuu_custom",
@@ -13409,13 +15931,24 @@
       ],
       "abilities": [
         {
-          "trigger": "onTurnStart",
+          "trigger": "passive",
           "kind": "autoMove",
-          "targetRule": "detectEnemy",
+          "targetRule": "self",
           "value": 2,
           "params": {
-            "manualDisabled": true,
-            "afterMoveAoEDamage": 10
+            "mode": "detectEnemy",
+            "manualDisabled": true
+          }
+        },
+        {
+          "trigger": "onAfterMove",
+          "kind": "damageEffect",
+          "targetRule": "around1",
+          "value": 10,
+          "params": {
+            "side": "all",
+            "ignoreDefense": true,
+            "hitsKing": false
           }
         }
       ],

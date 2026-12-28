@@ -60,7 +60,7 @@ enum ShogiPalette {
     static let gridSlidePink = Color(red: 0xE8 / 255.0, green: 0x78 / 255.0, blue: 0xB8 / 255.0)
     static let gridStepYellow = Color(red: 0xF5 / 255.0, green: 0xD5 / 255.0, blue: 0x3B / 255.0)
     static let gridEffectCyan = Color(red: 0x52 / 255.0, green: 0xDC / 255.0, blue: 0xFA / 255.0)
-    static let gridEmptyGray = Color(white: 0.24)
+    static let gridEmptyGray = Color(white: 0.30)
 
     static let territoryEnemy = Color(red: 0x3A / 255.0, green: 0x1E / 255.0, blue: 0xB8 / 255.0)
     static let territoryPlayer = Color(red: 0xD8 / 255.0, green: 0x28 / 255.0, blue: 0x48 / 255.0)
@@ -260,7 +260,7 @@ struct ShogiPieceView: View {
                             Group {
                                 if isSelected {
                                     ShogiPieceShape()
-                                        .stroke(Color.yellow, lineWidth: 2.5)
+                                        .stroke(Color.yellow, lineWidth: 3.0)
                                 }
                             }
                         )
@@ -271,14 +271,15 @@ struct ShogiPieceView: View {
                         .rotationEffect(.degrees(isEnemy ? 180 : 0))
                 }
                 .frame(width: bodyW, height: bodyH)
+                .scaleEffect(isSelected ? 1.04 : 1.0)
 
-                // 四隅数値（味方・敵ともに絶対に反転しない正立固定）
+                // 四隅数値（味方・敵ともに絶対に反転しない正立固定・桁数自動縮小）
                 if showsStats {
                     statCornerOverlay(
                         atk: atkText,
                         def: defText,
                         hp: hpText,
-                        fontSize: statFont,
+                        baseFontSize: statFont,
                         strokeWidth: statStroke
                     )
                 }
@@ -287,35 +288,53 @@ struct ShogiPieceView: View {
         }
     }
 
+    private func scaledStatFontSize(_ text: String, base: CGFloat) -> CGFloat {
+        let len = text.count
+        let scale: CGFloat
+        if len <= 1 {
+            scale = 1.0
+        } else if len == 2 {
+            scale = 0.86
+        } else if len == 3 {
+            scale = 0.68
+        } else {
+            scale = 0.52
+        }
+        return max(6.5, base * scale)
+    }
+
     @ViewBuilder
     private func statCornerOverlay(
         atk: String?,
         def: String?,
         hp: String?,
-        fontSize: CGFloat,
+        baseFontSize: CGFloat,
         strokeWidth: CGFloat
     ) -> some View {
-        let font = Font.system(size: fontSize, weight: .black, design: .default)
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 if let atk {
                     OutlinedText(
                         text: atk,
-                        font: font,
+                        font: .system(size: scaledStatFontSize(atk, base: baseFontSize), weight: .black, design: .default),
                         textColor: ShogiPalette.statATK,
                         strokeColor: .white,
                         lineWidth: strokeWidth
                     )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
                 }
                 Spacer(minLength: 0)
                 if let def {
                     OutlinedText(
                         text: def,
-                        font: font,
+                        font: .system(size: scaledStatFontSize(def, base: baseFontSize), weight: .black, design: .default),
                         textColor: ShogiPalette.statDEF,
                         strokeColor: .white,
                         lineWidth: strokeWidth
                     )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
                 }
             }
             Spacer(minLength: 0)
@@ -324,11 +343,13 @@ struct ShogiPieceView: View {
                 if let hp {
                     OutlinedText(
                         text: hp,
-                        font: font,
+                        font: .system(size: scaledStatFontSize(hp, base: baseFontSize), weight: .black, design: .default),
                         textColor: ShogiPalette.statHP,
                         strokeColor: .white,
                         lineWidth: strokeWidth
                     )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
                 }
             }
         }
@@ -440,8 +461,10 @@ struct MoveRangeGridView: View {
                 }
             }
         }
+        .frame(width: cellSize * 7, height: cellSize * 7)
         .background(ShogiPalette.gridEmptyGray)
         .overlay(Rectangle().stroke(Color.white, lineWidth: 0.75))
+        .id("\(definition.id)-\(isEnemy)")
     }
 
     private func computeSlideCells() -> Set<GridOffset> {
@@ -516,15 +539,15 @@ struct PieceDetailPanelView: View {
 
     var body: some View {
         let viewportHeight = max(40, panelHeight - 16)
-        HStack(spacing: 7) {
-            // 左: 数値なしミニ駒アイコン + 全白文字の縦並びステータス
+        HStack(spacing: 6) {
+            // 左: 数値なしミニ駒アイコン + 全白文字の縦並びステータス（左端切れ防止幅 88）
             VStack(spacing: 3) {
                 ShogiPieceView.from(
                     definition: definition,
                     isPromoted: isPromoted,
                     showsStats: false
                 )
-                .frame(width: 40, height: 44)
+                .frame(width: 38, height: 42)
 
                 VStack(alignment: .leading, spacing: 1) {
                     statRow(label: "攻撃：", value: atkDisplay)
@@ -532,12 +555,12 @@ struct PieceDetailPanelView: View {
                     statRow(label: "体力：", value: hpDisplay)
                 }
             }
-            .frame(width: 68)
+            .frame(width: 88)
 
             // 中央: 7×7 移動範囲グリッド
             MoveRangeGridView(
                 definition: definition,
-                cellSize: min(14.0, (panelHeight - 16) / 7.0),
+                cellSize: min(13.0, (panelHeight - 18) / 7.0),
                 isEnemy: isEnemy
             )
 
@@ -650,12 +673,13 @@ struct PieceDetailPanelView: View {
             Text(label)
                 .font(.system(size: 9.5, weight: .semibold))
                 .foregroundColor(.white)
-            Spacer(minLength: 0)
+                .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 2)
             Text(value)
                 .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                 .foregroundColor(.white)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.65)
         }
     }
 }
@@ -721,7 +745,7 @@ struct OrangeShogiSlider: View {
     }
 }
 
-// MARK: - ステージ別 和風桜背景（Lv14-16 深紅 + 左下白花弁スターバースト）
+// MARK: - ステージ別 和風桜背景（本物の5枚花弁切れ込み桜＋舞う花びら）
 
 struct JapaneseFloralBackgroundView: View {
     let theme: BackgroundTheme
@@ -732,35 +756,63 @@ struct JapaneseFloralBackgroundView: View {
             gradient(for: theme, level: level)
             Canvas { context, size in
                 let flowerColor = petalColor(for: theme, level: level)
-                // 大きな半透明白桜シルエット
-                drawStylizedFlower(
+                // 右上・左上・右下・左下の5枚花弁桜シルエット
+                drawSakuraBlossom(
                     in: &context,
                     center: CGPoint(x: size.width * 0.88, y: size.height * 0.14),
                     radius: size.width * 0.25,
-                    rotation: 0.45,
+                    rotation: 0.42,
                     color: flowerColor
                 )
-                drawStylizedFlower(
+                drawSakuraBlossom(
                     in: &context,
-                    center: CGPoint(x: size.width * 0.12, y: size.height * 0.12),
+                    center: CGPoint(x: size.width * 0.12, y: size.height * 0.11),
                     radius: size.width * 0.14,
-                    rotation: 0.2,
-                    color: flowerColor.opacity(0.65)
+                    rotation: 0.18,
+                    color: flowerColor.opacity(0.72)
                 )
-                drawStylizedFlower(
+                drawSakuraBlossom(
                     in: &context,
-                    center: CGPoint(x: size.width * 0.88, y: size.height * 0.88),
-                    radius: size.width * 0.18,
-                    rotation: 1.05,
-                    color: flowerColor.opacity(0.65)
+                    center: CGPoint(x: size.width * 0.86, y: size.height * 0.88),
+                    radius: size.width * 0.19,
+                    rotation: 1.02,
+                    color: flowerColor.opacity(0.75)
                 )
-                // 左下の白花弁スターバースト装飾
-                drawStarburstFlower(
+                // 左下: 柔らかい大小の桜の重なり（鋭角スターバースト廃止）
+                drawSakuraBlossom(
                     in: &context,
-                    center: CGPoint(x: size.width * 0.08, y: size.height * 0.86),
-                    radius: size.width * 0.30,
+                    center: CGPoint(x: size.width * 0.10, y: size.height * 0.86),
+                    radius: size.width * 0.26,
+                    rotation: 0.65,
                     color: flowerColor.opacity(0.95)
                 )
+                drawSakuraBlossom(
+                    in: &context,
+                    center: CGPoint(x: size.width * 0.26, y: size.height * 0.94),
+                    radius: size.width * 0.13,
+                    rotation: 0.12,
+                    color: flowerColor.opacity(0.65)
+                )
+
+                // 舞う単体花びら
+                let petals: [(CGFloat, CGFloat, CGFloat, Double, Double)] = [
+                    (0.32, 0.08, 0.045, 0.6, 0.62),
+                    (0.66, 0.24, 0.036, 1.8, 0.55),
+                    (0.18, 0.40, 0.042, 2.5, 0.48),
+                    (0.84, 0.52, 0.038, 0.9, 0.52),
+                    (0.46, 0.72, 0.040, 3.1, 0.46),
+                    (0.62, 0.91, 0.046, 1.2, 0.58),
+                    (0.06, 0.64, 0.034, 2.1, 0.50)
+                ]
+                for (rx, ry, rr, rot, alpha) in petals {
+                    drawDriftingPetal(
+                        in: &context,
+                        center: CGPoint(x: size.width * rx, y: size.height * ry),
+                        length: size.width * rr,
+                        rotation: rot,
+                        color: flowerColor.opacity(alpha)
+                    )
+                }
             }
         }
         .ignoresSafeArea()
@@ -821,47 +873,70 @@ struct JapaneseFloralBackgroundView: View {
 
     private func petalColor(for theme: BackgroundTheme, level: Int?) -> Color {
         if level == 17 || theme == .endgameWhiteSakura {
-            return Color(red: 0.74, green: 0.80, blue: 0.92).opacity(0.45)
+            return Color(red: 0.74, green: 0.80, blue: 0.92).opacity(0.48)
         }
-        return Color.white.opacity(0.26)
+        return Color.white.opacity(0.28)
     }
 
-    private func drawStylizedFlower(in context: inout GraphicsContext, center: CGPoint, radius: CGFloat, rotation: Double, color: Color) {
+    private func sakuraPetalPath(center: CGPoint, radius: CGFloat, angle: Double) -> Path {
+        func pt(_ r: CGFloat, _ da: Double) -> CGPoint {
+            let a = angle + da
+            return CGPoint(x: center.x + cos(a) * r, y: center.y + sin(a) * r)
+        }
+        var p = Path()
+        let base = pt(radius * 0.10, 0)
+        p.move(to: base)
+        p.addCurve(
+            to: pt(radius * 0.98, -0.22),
+            control1: pt(radius * 0.34, -0.56),
+            control2: pt(radius * 0.86, -0.56)
+        )
+        // 花弁先端の柔らかな桜の切れ込み（ハート型）
+        p.addQuadCurve(
+            to: pt(radius * 0.78, 0.0),
+            control: pt(radius * 0.92, -0.06)
+        )
+        p.addQuadCurve(
+            to: pt(radius * 0.98, 0.22),
+            control: pt(radius * 0.92, 0.06)
+        )
+        p.addCurve(
+            to: base,
+            control1: pt(radius * 0.86, 0.56),
+            control2: pt(radius * 0.34, 0.56)
+        )
+        p.closeSubpath()
+        return p
+    }
+
+    private func drawSakuraBlossom(in context: inout GraphicsContext, center: CGPoint, radius: CGFloat, rotation: Double, color: Color) {
         for i in 0..<5 {
             let angle = rotation + Double(i) * (2.0 * .pi / 5.0)
-            var p = Path()
-            let c1 = CGPoint(x: center.x + cos(angle - 0.36) * radius * 0.95, y: center.y + sin(angle - 0.36) * radius * 0.95)
-            let notch = CGPoint(x: center.x + cos(angle) * radius * 0.76, y: center.y + sin(angle) * radius * 0.76)
-            let c2 = CGPoint(x: center.x + cos(angle + 0.36) * radius * 0.95, y: center.y + sin(angle + 0.36) * radius * 0.95)
-            let leftMid = CGPoint(x: center.x + cos(angle - 0.52) * radius * 0.45, y: center.y + sin(angle - 0.52) * radius * 0.45)
-            let rightMid = CGPoint(x: center.x + cos(angle + 0.52) * radius * 0.45, y: center.y + sin(angle + 0.52) * radius * 0.45)
-
-            p.move(to: center)
-            p.addQuadCurve(to: c1, control: leftMid)
-            p.addLine(to: notch)
-            p.addLine(to: c2)
-            p.addQuadCurve(to: center, control: rightMid)
-            p.closeSubpath()
-            context.fill(p, with: .color(color))
+            let petal = sakuraPetalPath(center: center, radius: radius, angle: angle)
+            context.fill(petal, with: .color(color))
+        }
+        // 中央の繊細な花芯・おしべ
+        let coreR = max(2.0, radius * 0.10)
+        context.fill(
+            Path(ellipseIn: CGRect(x: center.x - coreR, y: center.y - coreR, width: coreR * 2, height: coreR * 2)),
+            with: .color(color.opacity(0.65))
+        )
+        for i in 0..<5 {
+            let a = rotation + Double(i) * (2.0 * .pi / 5.0) + 0.31
+            let sx = center.x + cos(a) * radius * 0.26
+            let sy = center.y + sin(a) * radius * 0.26
+            let dotR = max(1.2, radius * 0.032)
+            context.fill(
+                Path(ellipseIn: CGRect(x: sx - dotR, y: sy - dotR, width: dotR * 2, height: dotR * 2)),
+                with: .color(color.opacity(0.85))
+            )
         }
     }
 
-    private func drawStarburstFlower(in context: inout GraphicsContext, center: CGPoint, radius: CGFloat, color: Color) {
-        // 放射状花弁スターバースト
-        let rays = 10
-        for i in 0..<rays {
-            let a = Double(i) * (2.0 * .pi / Double(rays))
-            var ray = Path()
-            let tip = CGPoint(x: center.x + cos(a) * radius, y: center.y + sin(a) * radius)
-            let left = CGPoint(x: center.x + cos(a - 0.09) * radius * 0.25, y: center.y + sin(a - 0.09) * radius * 0.25)
-            let right = CGPoint(x: center.x + cos(a + 0.09) * radius * 0.25, y: center.y + sin(a + 0.09) * radius * 0.25)
-            ray.move(to: left)
-            ray.addLine(to: tip)
-            ray.addLine(to: right)
-            ray.closeSubpath()
-            context.fill(ray, with: .color(color))
-        }
-        drawStylizedFlower(in: &context, center: center, radius: radius * 0.62, rotation: 0.25, color: color.opacity(0.65))
+    private func drawDriftingPetal(in context: inout GraphicsContext, center: CGPoint, length: CGFloat, rotation: Double, color: Color) {
+        let offsetCenter = CGPoint(x: center.x - cos(rotation) * length * 0.45, y: center.y - sin(rotation) * length * 0.45)
+        let p = sakuraPetalPath(center: offsetCenter, radius: length, angle: rotation)
+        context.fill(p, with: .color(color))
     }
 }
 
@@ -948,13 +1023,15 @@ private struct RadialGlowOrbVFX: View {
     let size: CGFloat
     let isFastMode: Bool
     @State private var expanded = false
+    @State private var fading = false
 
     var body: some View {
-        let dur = isFastMode ? 0.12 : 0.28
+        let hold = isFastMode ? 0.03 : 0.06
+        let dur = isFastMode ? 0.11 : 0.22
         Circle()
             .fill(
                 RadialGradient(
-                    colors: [Color.white, Color(red: 1.0, green: 0.96, blue: 0.68).opacity(0.85), Color.clear],
+                    colors: [Color.white, Color(red: 1.0, green: 0.96, blue: 0.62).opacity(0.92), Color.clear],
                     center: .center,
                     startRadius: 1,
                     endRadius: size * 0.5
@@ -962,96 +1039,115 @@ private struct RadialGlowOrbVFX: View {
             )
             .frame(width: size, height: size)
             .scaleEffect(expanded ? 1.25 : 0.30)
-            .opacity(expanded ? 0.0 : 0.95)
+            .opacity(fading ? 0.0 : 0.98)
             .onAppear {
-                withAnimation(.easeOut(duration: dur)) {
+                withAnimation(.easeOut(duration: dur + hold)) {
                     expanded = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + hold) {
+                    withAnimation(.easeOut(duration: dur)) {
+                        fading = true
+                    }
                 }
             }
     }
 }
 
-/// 成り・変化: 着地と同時のピンク〜白フラッシュ (0.15s)
+/// 成り・変化: 着地と同時のピンク〜白フラッシュ (0.18s)
 private struct PromoteFlashVFX: View {
     let size: CGFloat
     let isFastMode: Bool
     @State private var animate = false
+    @State private var fading = false
 
     var body: some View {
-        let dur = isFastMode ? 0.08 : 0.15
+        let hold = isFastMode ? 0.025 : 0.05
+        let dur = isFastMode ? 0.07 : 0.13
         Rectangle()
             .fill(
                 RadialGradient(
-                    colors: [Color.white, Color(red: 1.0, green: 0.60, blue: 0.85).opacity(0.85), Color.clear],
+                    colors: [Color.white, Color(red: 1.0, green: 0.56, blue: 0.84).opacity(0.92), Color.clear],
                     center: .center,
                     startRadius: 1,
                     endRadius: size * 0.55
                 )
             )
             .frame(width: size, height: size)
-            .scaleEffect(animate ? 1.15 : 0.70)
-            .opacity(animate ? 0.0 : 1.0)
+            .scaleEffect(animate ? 1.18 : 0.68)
+            .opacity(fading ? 0.0 : 1.0)
             .onAppear {
-                withAnimation(.easeOut(duration: dur)) {
+                withAnimation(.easeOut(duration: dur + hold)) {
                     animate = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + hold) {
+                    withAnimation(.easeOut(duration: dur)) {
+                        fading = true
+                    }
                 }
             }
     }
 }
 
-/// 通常攻撃: 白〜ピンク斬撃 + 橙白スパーク + フローティングダメージ数値 (0.25s)
+/// 通常攻撃: 白〜ピンク斬撃 + 橙白スパーク + フローティングダメージ数値 (0.28s)
 private struct AttackSlashVFX: View {
     let size: CGFloat
     let label: String
     let isFastMode: Bool
     @State private var progress = false
+    @State private var fading = false
 
     var body: some View {
-        let dur = isFastMode ? 0.10 : 0.25
+        let hold = isFastMode ? 0.03 : 0.06
+        let dur = isFastMode ? 0.09 : 0.22
         ZStack {
             // 斜め白〜ピンク斬撃
             Capsule()
                 .fill(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.0), Color.white, Color(red: 1.0, green: 0.52, blue: 0.78), Color.white.opacity(0.0)],
+                        colors: [Color.white.opacity(0.0), Color.white, Color(red: 1.0, green: 0.48, blue: 0.78), Color.white.opacity(0.0)],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
                 )
-                .frame(width: size * (progress ? 1.35 : 0.35), height: max(4, size * 0.12))
+                .frame(width: size * (progress ? 1.42 : 0.45), height: max(5, size * 0.14))
                 .rotationEffect(.degrees(-42))
-                .opacity(progress ? 0.0 : 1.0)
+                .opacity(fading ? 0.0 : 1.0)
 
             // 橙白スパーク
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [.white, Color.orange.opacity(0.9), .clear],
+                        colors: [.white, Color.orange.opacity(0.95), .clear],
                         center: .center,
                         startRadius: 1,
-                        endRadius: size * 0.45
+                        endRadius: size * 0.48
                     )
                 )
-                .frame(width: size * 0.9, height: size * 0.9)
-                .scaleEffect(progress ? 1.2 : 0.4)
-                .opacity(progress ? 0.0 : 0.9)
+                .frame(width: size * 0.96, height: size * 0.96)
+                .scaleEffect(progress ? 1.24 : 0.45)
+                .opacity(fading ? 0.0 : 0.95)
 
             // フローティングダメージ数値ポップアップ
             if !label.isEmpty {
                 OutlinedText(
                     text: label,
-                    font: .system(size: max(12, size * 0.36), weight: .black),
+                    font: .system(size: max(13, size * 0.38), weight: .black),
                     textColor: Color(red: 1.0, green: 0.96, blue: 0.42),
                     strokeColor: .black,
-                    lineWidth: 1.8
+                    lineWidth: 2.0
                 )
-                .offset(y: progress ? -size * 0.55 : -size * 0.10)
-                .opacity(progress ? 0.0 : 1.0)
+                .offset(y: progress ? -size * 0.62 : -size * 0.10)
+                .opacity(fading ? 0.0 : 1.0)
             }
         }
         .onAppear {
-            withAnimation(.easeOut(duration: dur)) {
+            withAnimation(.easeOut(duration: dur + hold)) {
                 progress = true
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + hold) {
+                withAnimation(.easeOut(duration: dur)) {
+                    fading = true
+                }
             }
         }
     }
@@ -1062,33 +1158,40 @@ private struct ExplosionCloudVFX: View {
     let size: CGFloat
     let isFastMode: Bool
     @State private var burst = false
+    @State private var fading = false
 
     var body: some View {
-        let dur = isFastMode ? 0.14 : 0.32
+        let hold = isFastMode ? 0.03 : 0.06
+        let dur = isFastMode ? 0.11 : 0.26
         ZStack {
             // 淡灰の煙クラウド
             Circle()
-                .fill(Color(white: 0.85).opacity(0.75))
-                .frame(width: size * 0.95, height: size * 0.95)
-                .scaleEffect(burst ? 1.28 : 0.35)
-                .opacity(burst ? 0.0 : 0.85)
+                .fill(Color(white: 0.88).opacity(0.84))
+                .frame(width: size * 0.98, height: size * 0.98)
+                .scaleEffect(burst ? 1.32 : 0.38)
+                .opacity(fading ? 0.0 : 0.90)
             // 炎コア
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [.white, Color.yellow, Color.orange, Color.red.opacity(0.85), .clear],
+                        colors: [.white, Color.yellow, Color.orange, Color.red.opacity(0.90), .clear],
                         center: .center,
                         startRadius: 2,
-                        endRadius: size * 0.48
+                        endRadius: size * 0.50
                     )
                 )
                 .frame(width: size, height: size)
-                .scaleEffect(burst ? 1.15 : 0.25)
-                .opacity(burst ? 0.0 : 1.0)
+                .scaleEffect(burst ? 1.18 : 0.30)
+                .opacity(fading ? 0.0 : 1.0)
         }
         .onAppear {
-            withAnimation(.easeOut(duration: dur)) {
+            withAnimation(.easeOut(duration: dur + hold)) {
                 burst = true
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + hold) {
+                withAnimation(.easeOut(duration: dur)) {
+                    fading = true
+                }
             }
         }
     }
@@ -1100,28 +1203,33 @@ private struct BeamPillarVFX: View {
     let width: CGFloat
     let isFastMode: Bool
     @State private var active = false
+    @State private var fading = false
 
     var body: some View {
-        let dur = isFastMode ? 0.18 : 0.45
+        let hold = isFastMode ? 0.04 : 0.09
+        let dur = isFastMode ? 0.14 : 0.36
         Rectangle()
             .fill(
                 LinearGradient(
                     colors: [
                         Color.cyan.opacity(0.0),
-                        Color.cyan.opacity(0.95),
+                        Color.cyan.opacity(0.98),
                         Color.white,
-                        Color.cyan.opacity(0.95),
+                        Color.cyan.opacity(0.98),
                         Color.cyan.opacity(0.0)
                     ],
                     startPoint: .leading,
                     endPoint: .trailing
                 )
             )
-            .frame(width: width * (active ? 0.18 : 1.15), height: height)
-            .opacity(active ? 0.0 : 1.0)
+            .frame(width: width * (active ? 0.22 : 1.25), height: height)
+            .opacity(fading ? 0.0 : 1.0)
             .onAppear {
-                withAnimation(.easeOut(duration: dur)) {
-                    active = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + hold) {
+                    withAnimation(.easeOut(duration: dur)) {
+                        active = true
+                        fading = true
+                    }
                 }
             }
     }
@@ -1172,15 +1280,18 @@ private struct DiagonalHalfClipShape: Shape {
 
     func path(in rect: CGRect) -> Path {
         var p = Path()
+        let topX = rect.minX + rect.width * 0.30
+        let bottomX = rect.minX + rect.width * 0.68
         if isUpperRight {
-            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            p.move(to: CGPoint(x: topX, y: rect.minY))
             p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
             p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.maxY))
+            p.addLine(to: CGPoint(x: bottomX, y: rect.maxY))
             p.closeSubpath()
         } else {
             p.move(to: CGPoint(x: rect.minX, y: rect.minY))
-            p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.maxY))
+            p.addLine(to: CGPoint(x: topX, y: rect.minY))
+            p.addLine(to: CGPoint(x: bottomX, y: rect.maxY))
             p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
             p.closeSubpath()
         }
@@ -1203,6 +1314,7 @@ struct StartSlashBannerView: View {
     @State private var splitOffset: CGFloat = 0.0
     @State private var splitOpacity: Double = 1.0
     @State private var backdropOpacity: Double = 0.55
+    @State private var slashOpacity: Double = 0.0
 
     var body: some View {
         let scale = isFastMode ? 0.45 : 1.0
@@ -1220,16 +1332,27 @@ struct StartSlashBannerView: View {
                 startWord(textColor: .white, strokeColor: .black)
                     .mask(
                         DiagonalHalfClipShape(isUpperRight: true)
-                            .scale(1.4)
                     )
-                    .offset(x: splitOffset * 0.22, y: -splitOffset)
+                    .offset(x: splitOffset * 0.24, y: -splitOffset)
 
                 startWord(textColor: .white, strokeColor: .black)
                     .mask(
                         DiagonalHalfClipShape(isUpperRight: false)
-                            .scale(1.4)
                     )
-                    .offset(x: -splitOffset * 0.22, y: splitOffset)
+                    .offset(x: -splitOffset * 0.24, y: splitOffset)
+
+                // 斜め白斬撃フラッシュ線
+                Rectangle()
+                    .fill(
+                        LinearGradient(
+                            colors: [.clear, .white, .white, .clear],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: 150, height: 5)
+                    .rotationEffect(.degrees(64))
+                    .opacity(slashOpacity)
             }
             .scaleEffect(mainScale)
             .opacity(mainOpacity * splitOpacity)
@@ -1251,6 +1374,10 @@ struct StartSlashBannerView: View {
             }
             // Phase 3 (0.25〜0.60s 静止ホールド) → Phase 4 (0.60〜0.85s 斜め斬撃分割)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.60 * scale) {
+                slashOpacity = 0.95
+                withAnimation(.easeOut(duration: 0.12 * scale)) {
+                    slashOpacity = 0.0
+                }
                 withAnimation(.easeIn(duration: 0.25 * scale)) {
                     splitOffset = 58
                     splitOpacity = 0.0
@@ -1368,6 +1495,7 @@ struct HowToPlaySheet: View {
                 }
             }
         }
+        .tint(Color(red: 0.78, green: 0.16, blue: 0.16))
     }
 
     private func section(title: String, body: String) -> some View {
@@ -1454,7 +1582,7 @@ struct LicenseAndSubmenuSheet: View {
                     Text("参考原作クレジット: こめも / ぺんぎー、参考サウンドクレジット: DOVA-SYNDROME")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                    Text("同梱音源: MIDI → FluidSynth (GeneralUser GS SoundFont) → FFmpeg 192kbps MP3 自作アレンジ")
+                    Text("同梱音源: MIDI → FluidSynth (GM SoundFont) → FFmpeg 192kbps MP3 自作アレンジ")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -1469,5 +1597,6 @@ struct LicenseAndSubmenuSheet: View {
                 ModManagerView(viewModel: viewModel)
             }
         }
+        .tint(Color(red: 0.78, green: 0.16, blue: 0.16))
     }
 }

@@ -112,6 +112,16 @@ public final class PieceRepository: @unchecked Sendable {
         return nil
     }
 
+    public func findDefinitionByName(_ name: String) -> PieceDefinition? {
+        if let off = officialPieces.first(where: { $0.displayName == name }) {
+            return off
+        }
+        if isFanmadeLoaded, let fan = fanmadePieces.first(where: { $0.displayName == name }) {
+            return fan
+        }
+        return nil
+    }
+
     /// `▼ 成りを見る` プレビュー用の成りチェーン定義配列（元駒を含まず、成り順）。
     public func promotionChainDefinitions(for idOrAlias: String) -> [PieceDefinition] {
         guard let base = findDefinition(for: idOrAlias) else { return [] }
@@ -210,6 +220,11 @@ public final class PieceRepository: @unchecked Sendable {
                 if completedLevel < 5 && fp.rarity == .gold { continue }
                 pool.append(fp)
             }
+        }
+
+        if ownedPieceIds.contains("official:piece:kakuhen") {
+            let goldExtras = pool.filter { $0.rarity == .gold }
+            pool.append(contentsOf: goldExtras)
         }
 
         return pool

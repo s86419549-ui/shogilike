@@ -30,12 +30,14 @@ struct RootView: View {
                 ZStack {
                     BattleView(viewModel: viewModel)
                         .allowsHitTesting(false)
-                    // 勝利後は「勝利」バナーを暗転の背後に残留させる
+                    // 勝利後は「勝利」バナーを暗転の背後に残留させ、シャインスイープを妨げずに見せる
                     if viewModel.shouldShowVictoryUnderDraft {
                         VictoryShineBannerView(isFastMode: viewModel.isFastMode)
                             .allowsHitTesting(false)
                     }
                     DraftView(viewModel: viewModel)
+                        .opacity(viewModel.draftOverlayOpacity)
+                        .allowsHitTesting(viewModel.draftOverlayOpacity > 0.5)
                 }
 
             case .victory:
@@ -43,6 +45,13 @@ struct RootView: View {
 
             case .defeat:
                 DefeatOverlayHost(viewModel: viewModel)
+            }
+
+            // 襖トランジション（DraftView を背後に描画したまま左右へスライドオープン）
+            if viewModel.isFusumaOverlayVisible {
+                FusumaDoorsOverlay(offsetRatio: viewModel.fusumaOffsetRatio)
+                    .allowsHitTesting(true)
+                    .zIndex(50)
             }
         }
         .sheet(isPresented: $viewModel.showModManager) {

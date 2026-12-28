@@ -25,6 +25,7 @@ public enum AutoMoveKind: Equatable, Sendable {
     case random(times: Int)
     case detectEnemy(times: Int, excludesKing: Bool)
     case forwardOnly
+    case farthestForward(times: Int)
 }
 
 /// 直接攻撃解決の最終結果。
@@ -53,10 +54,20 @@ public struct DirectAttackResult: Equatable, Sendable {
     }
 }
 
+/// 能力解決時の実行コンテキスト。
+private struct AbilityContext {
+    var target: PieceInstance? = nil
+    var killer: PieceInstance? = nil
+    var originPos: BoardPos? = nil
+    var deadPiece: PieceInstance? = nil
+}
+
 /// `docs/04_ABILITY_ENGINE_SPEC.md`・`docs/05`・`docs/11`・`docs/12` 準拠の純 Swift 能力解決エンジン。
+/// 公式 205 駒および妄想 3,163 駒の `abilities: [AbilityEntryDTO]` をデータ駆動で統一解決する。
 public enum AbilityEngine {
     /// 無限ループ・連鎖暴走ガード（`docs/16` 準拠）。
     public static let maxAbilityStepsPerTurn = 512
+    public static let maxAbilityChainDepth = 16
 
     /// 周囲8マスの固定走査順（ハッシュランダム化排除）。
     private static let around1Offsets: [BoardPos] = [
@@ -65,7 +76,7 @@ public enum AbilityEngine {
         BoardPos(x: -1, y: 1),  BoardPos(x: 0, y: 1),  BoardPos(x: 1, y: 1)
     ]
 
-    /// 攻撃時破壊効果を持つ駒 ID（SimpleAI からも共有参照）。
+    /// 攻撃時破壊効果を持つ代表公式駒 ID（SimpleAI 互換参照）。
     public static let destroyOnAttackIds: Set<String> = [
         "official:piece:evil_sword",
         "official:piece:seima",
@@ -76,7 +87,12 @@ public enum AbilityEngine {
 
     /// 通常ダメージが 0 でも有効となる攻撃時効果（破壊・変化など）を持つ駒かどうか。
     public static func hasNonDamageAttackEffect(for piece: PieceInstance) -> Bool {
-        destroyOnAttackIds.contains(piece.definitionId)
+        if destroyOnAttackIds.contains(piece.definitionId) {
+            return true
+        }
+        return piece.definition.abilities.contains {
+            $0.trigger == "onAttack" && ($0.kind == "destroy" || $0.kind == "transform")
+        }
     }
 
     /// `一撃` のログ表記ダメージ（`Int32.max`）。
@@ -87,7 +103,6 @@ public enum AbilityEngine {
     @discardableResult
     public static func consumeAbilityStep(in engine: BattleEngine, context: String) -> Bool {
         if engine.abilityStepsThisTurn >= maxAbilityStepsPerTurn {
-            engine.appendLog("能力解決ステップ上限(\(maxAbilityStepsPerTurn))に到達したため中断: \(context)")
             return false
         }
         engine.abilityStepsThisTurn += 1
@@ -185,6 +200,9 @@ public enum AbilityEngine {
             return DirectAttackResult(executed: false, evaded: false, damageDealt: 0, destroyedTarget: false, destroyedByEffect: false, attackerMoved: false)
         }
 
+        // 踏み込みアニメーション通知
+        engine.emitAttackLunge(attackerUid: attacker.uid, from: originalFrom, to: to)
+
         // 2. 回避判定（空蝉）
         let ignoresAll = attacker.resistances.contains(.ignoreDefAndRes)
         let ignoresEvasion = ignoresAll || attacker.resistances.contains(.ignoreEvasion)
@@ -193,11 +211,10 @@ public enum AbilityEngine {
                 engine.board.pieces[targetIdx].pos = escapePos
                 engine.emitVFX("evade", at: escapePos, label: "回避")
                 engine.emitAudio("SE", slot: "se_evade")
-                engine.appendLog("\(target.definition.displayName) は (\(escapePos.x),\(escapePos.y)) へ回避した！")
+                engine.appendLog("\(target.definition.displayName)は攻撃を回避した！", side: target.side)
                 return DirectAttackResult(executed: true, evaded: true, damageDealt: 0, destroyedTarget: false, destroyedByEffect: false, attackerMoved: false)
             } else {
-                // 周囲が全て埋まっている場合は攻撃自体を成立させない
-                engine.appendLog("\(target.definition.displayName) への攻撃は回避不能空き無しで不成立")
+                engine.appendLog("\(target.definition.displayName)への攻撃は不成立となった", side: target.side)
                 return DirectAttackResult(executed: false, evaded: true, damageDealt: 0, destroyedTarget: false, destroyedByEffect: false, attackerMoved: false)
             }
         }
@@ -213,46 +230,85 @@ public enum AbilityEngine {
         var destroyedByEffect = false
 
         if ignoresAll {
-            engine.board.pieces[targetIdx].hp = 0
+            if let tIdx = engine.board.pieces.firstIndex(where: { $0.uid == targetUid }) {
+                engine.board.pieces[tIdx].hp = 0
+            }
             destroyedByNormal = true
             engine.emitVFX("beam_cyan_white", at: target.pos, label: "2147483647")
             engine.emitAudio("SE", slot: "se_beam_fire")
-            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) に \(finalDamage) ダメージ", side: attacker.side)
+            engine.appendLog("\(attacker.definition.displayName)が\(target.definition.displayName)に\(finalDamage)ダメージ", side: attacker.side)
         } else if finalDamage == 0 {
             engine.emitVFX("attack_hit", at: target.pos, label: "0")
             engine.emitAudio("SE", slot: "se_attack_hit")
-            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) に 0 ダメージ", side: attacker.side)
+            engine.appendLog("\(attacker.definition.displayName)が\(target.definition.displayName)に0ダメージ", side: attacker.side)
         } else if target.hpIsInfinity {
             engine.emitVFX("attack_hit", at: target.pos, label: "∞")
             engine.emitAudio("SE", slot: "se_attack_hit")
-            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) は耐えた（HP ∞）", side: attacker.side)
-        } else {
-            let beforeHP = engine.board.pieces[targetIdx].hp
+            engine.appendLog("\(attacker.definition.displayName)の攻撃を\(target.definition.displayName)は耐えた", side: attacker.side)
+        } else if let tIdx = engine.board.pieces.firstIndex(where: { $0.uid == targetUid }) {
+            let beforeHP = engine.board.pieces[tIdx].hp
             var nextHP = beforeHP - finalDamage
-            // 4. 食いしばり判定（回数制限なし）
-            if nextHP <= 0 && beforeHP >= 2 && target.resistances.contains(.guts) {
+            // 3.5 安西による王城致死回避
+            if nextHP <= 0 && target.definition.isKing && tryTriggerAnzaiSave(forKingSide: target.side, in: engine) {
+                nextHP = 1
+            } else if nextHP <= 0 && beforeHP >= 2 && target.resistances.contains(.guts) {
+                // 4. 食いしばり判定（回数制限なし）
                 nextHP = 1
                 engine.emitVFX("guts", at: target.pos, label: "食いしばり")
                 engine.emitAudio("SE", slot: "se_guts")
-                engine.appendLog("\(target.definition.displayName) は食いしばった！（HP 1）", side: target.side)
+                engine.appendLog("\(target.definition.displayName)は食いしばった！", side: target.side)
             } else {
                 engine.emitVFX("attack_hit", at: target.pos, label: "-\(finalDamage)")
                 engine.emitAudio("SE", slot: "se_attack_hit")
             }
-            engine.board.pieces[targetIdx].hp = nextHP
-            engine.appendLog("\(sideLabel(attacker.side))\(attacker.definition.displayName) → \(target.definition.displayName) に \(finalDamage) ダメージ", side: attacker.side)
+            if let liveIdx = engine.board.pieces.firstIndex(where: { $0.uid == targetUid }) {
+                engine.board.pieces[liveIdx].hp = nextHP
+            }
+            engine.appendLog("\(attacker.definition.displayName)が\(target.definition.displayName)に\(finalDamage)ダメージ", side: attacker.side)
             destroyedByNormal = nextHP <= 0
         }
 
-        // 5. 攻撃時破壊効果（対象がまだ生きている場合。破壊効果撃破では攻撃側は移動しない）
-        let hasDestroyOnAttack = destroyOnAttackIds.contains(attacker.definitionId)
-        if !destroyedByNormal && hasDestroyOnAttack && engine.board.piece(uid: targetUid) != nil {
-            let suppress = ignoresAll || attacker.resistances.contains(.suppressOnDeath)
-            destroyedByEffect = applyDestroyEffect(
-                source: attacker,
-                targetUid: targetUid,
-                suppressOnDeath: suppress,
-                ignoreResistances: false,
+        // 5. 攻撃時効果（破壊・変化・デバフ・回復など）
+        if let liveAttacker = engine.board.piece(uid: attackerUid),
+           let liveTarget = engine.board.piece(uid: targetUid),
+           !destroyedByNormal {
+            let hasStructuredAttack = liveAttacker.definition.abilities.contains { $0.trigger == "onAttack" }
+            if hasStructuredAttack {
+                let targetExistedBefore = engine.board.piece(uid: targetUid) != nil
+                let targetDefBefore = liveTarget.definitionId
+                let targetSideBefore = liveTarget.side
+                runAbilities(
+                    trigger: "onAttack",
+                    source: liveAttacker,
+                    context: AbilityContext(target: liveTarget, killer: liveAttacker, originPos: originalFrom),
+                    in: engine
+                )
+                if targetExistedBefore && engine.board.piece(uid: targetUid) == nil {
+                    destroyedByEffect = true
+                } else if let afterTarget = engine.board.piece(uid: targetUid),
+                          (afterTarget.definitionId != targetDefBefore || afterTarget.side != targetSideBefore) {
+                    destroyedByEffect = true
+                }
+            } else if destroyOnAttackIds.contains(liveAttacker.definitionId) {
+                let suppress = ignoresAll || liveAttacker.resistances.contains(.suppressOnDeath)
+                destroyedByEffect = applyDestroyEffect(
+                    source: liveAttacker,
+                    targetUid: targetUid,
+                    suppressOnDeath: suppress,
+                    ignoreResistances: false,
+                    in: engine
+                )
+            }
+        }
+
+        // 5.5 被弾時効果（対象生存時: 超鞠/火鞠/開司/巨花 など）
+        if !destroyedByNormal && !destroyedByEffect,
+           let liveTarget = engine.board.piece(uid: targetUid),
+           (finalDamage > 0 || liveTarget.definition.abilities.contains(where: { $0.trigger == "onDamaged" && $0.kind == "customHook" })) {
+            runAbilities(
+                trigger: "onDamaged",
+                source: liveTarget,
+                context: AbilityContext(target: attacker, killer: attacker),
                 in: engine
             )
         }
@@ -261,6 +317,17 @@ public enum AbilityEngine {
         if destroyedByNormal {
             let suppress = ignoresAll || attacker.resistances.contains(.suppressOnDeath)
             handleDestruction(deadUid: targetUid, killer: attacker, suppressOnDeath: suppress, emitDestroyVFX: true, in: engine)
+        }
+
+        // 6.5 撃破時効果（onKill: 魔化・火無・飛信・李信 等）
+        if (destroyedByNormal || destroyedByEffect),
+           let liveAttacker = engine.board.piece(uid: attackerUid) {
+            runAbilities(
+                trigger: "onKill",
+                source: liveAttacker,
+                context: AbilityContext(target: target, deadPiece: target),
+                in: engine
+            )
         }
 
         // 7. 移動確定 & 移動後効果（破壊効果撃破の場合は攻撃側は移動しない）
@@ -273,6 +340,8 @@ public enum AbilityEngine {
             // 毒沼マス進入判定
             if let tile = engine.board.tileStatus(at: to), tile.name == "毒沼" {
                 _ = applyDestroyEffect(source: nil, targetUid: attackerUid, suppressOnDeath: false, ignoreResistances: false, in: engine)
+            } else {
+                triggerOnStepOnEffects(moverUid: attackerUid, at: to, in: engine)
             }
         }
 
@@ -291,6 +360,54 @@ public enum AbilityEngine {
         )
     }
 
+    // MARK: - 能動ターゲット能力（十三 / 洗脳 等）
+
+    @discardableResult
+    public static func executeActiveTargetAbility(
+        sourceUid: Int,
+        targetPos: BoardPos,
+        in engine: BattleEngine
+    ) -> Bool {
+        guard let source = engine.board.piece(uid: sourceUid),
+              let target = engine.board.piece(at: targetPos),
+              target.side != source.side,
+              let activeAb = source.definition.abilities.first(where: { $0.trigger == "onActiveTarget" }) else {
+            return false
+        }
+        if activeAb.boolParam("oncePerBattle") && source.customState["_usedOnce"] == "1" {
+            return false
+        }
+        let kingCost = activeAb.intParam("costAllyKingHP") ?? 0
+        if kingCost > 0 {
+            guard let kIdx = engine.board.pieces.firstIndex(where: { $0.side == source.side && $0.definition.isKing }),
+                  engine.board.pieces[kIdx].hp > kingCost else {
+                return false
+            }
+            engine.board.pieces[kIdx].hp -= kingCost
+            engine.emitVFX("attack_hit", at: engine.board.pieces[kIdx].pos, label: "-\(kingCost)")
+        }
+        engine.emitAttackLunge(attackerUid: source.uid, from: source.pos, to: target.pos)
+        executeAbility(activeAb, source: source, context: AbilityContext(target: target), in: engine)
+        return true
+    }
+
+    // MARK: - 踏み込み・トラップ効果（地雷 / 現金 / 野菜 / 毒沼）
+
+    public static func triggerOnStepOnEffects(moverUid: Int, at pos: BoardPos, in engine: BattleEngine) {
+        let traps = engine.board.pieces.filter {
+            $0.uid != moverUid && $0.pos == pos
+        }
+        for trap in traps {
+            guard let mover = engine.board.piece(uid: moverUid) else { break }
+            runAbilities(
+                trigger: "onStepOn",
+                source: trap,
+                context: AbilityContext(target: mover, killer: mover),
+                in: engine
+            )
+        }
+    }
+
     // MARK: - 汎用効果（ダメージ効果・破壊・変化・成らせる・成り）
 
     /// ダメージ効果（能力由来だが通常攻撃扱い：`effectImmune` 貫通、`damageImmune` で 0、`guts` 適用）。
@@ -303,6 +420,7 @@ public enum AbilityEngine {
         hitsKing: Bool = true,
         suppressOnDeath: Bool = false,
         vfxProfile: String? = nil,
+        ignoreEvasionOverride: Bool = false,
         in engine: BattleEngine
     ) -> Bool {
         guard consumeAbilityStep(in: engine, context: "applyDamageEffect") else { return false }
@@ -314,13 +432,15 @@ public enum AbilityEngine {
         }
 
         // 回避判定（空蝉）
-        let ignoresEvasion = source?.resistances.contains(.ignoreEvasion) == true
+        let ignoresEvasion = ignoreEvasionOverride
+            || source?.resistances.contains(.ignoreEvasion) == true
             || source?.resistances.contains(.ignoreDefAndRes) == true
         if target.resistances.contains(.evasion) && !ignoresEvasion {
             if let escapePos = firstEmptyAround(target.pos, in: engine.board) {
                 engine.board.pieces[idx].pos = escapePos
                 engine.emitVFX("evade", at: escapePos, label: "回避")
                 engine.emitAudio("SE", slot: "se_evade")
+                engine.appendLog("\(target.definition.displayName)は攻撃を回避した！", side: target.side)
                 return false
             }
             return false
@@ -348,24 +468,30 @@ public enum AbilityEngine {
         }
 
         if finalDamage == 0 || target.hpIsInfinity {
-            engine.appendLog("\(source?.definition.displayName ?? "効果") → \(target.definition.displayName) に \(target.hpIsInfinity ? "∞" : "0") ダメージ", side: source?.side)
+            engine.appendLog("\(source?.definition.displayName ?? "効果")が\(target.definition.displayName)に\(target.hpIsInfinity ? "∞" : "0")ダメージ", side: source?.side)
             return false
         }
 
         let beforeHP = engine.board.pieces[idx].hp
         var nextHP = beforeHP - finalDamage
-        if nextHP <= 0 && beforeHP >= 2 && target.resistances.contains(.guts) {
+        if nextHP <= 0 && target.definition.isKing && tryTriggerAnzaiSave(forKingSide: target.side, in: engine) {
+            nextHP = 1
+        } else if nextHP <= 0 && beforeHP >= 2 && target.resistances.contains(.guts) {
             nextHP = 1
             engine.emitVFX("guts", at: target.pos, label: "食いしばり")
             engine.emitAudio("SE", slot: "se_guts")
-            engine.appendLog("\(target.definition.displayName) は食いしばった！（HP 1）", side: target.side)
+            engine.appendLog("\(target.definition.displayName)は食いしばった！", side: target.side)
         }
-        engine.board.pieces[idx].hp = nextHP
-        engine.appendLog("\(source?.definition.displayName ?? "効果") → \(target.definition.displayName) に \(finalDamage) ダメージ", side: source?.side)
+        if let liveIdx = engine.board.pieces.firstIndex(where: { $0.uid == targetUid }) {
+            engine.board.pieces[liveIdx].hp = nextHP
+        }
+        engine.appendLog("\(source?.definition.displayName ?? "効果")が\(target.definition.displayName)に\(finalDamage)ダメージ", side: source?.side)
 
         if nextHP <= 0 {
             handleDestruction(deadUid: targetUid, killer: source, suppressOnDeath: suppressOnDeath, emitDestroyVFX: true, in: engine)
             return true
+        } else if let liveTarget = engine.board.piece(uid: targetUid) {
+            runAbilities(trigger: "onDamaged", source: liveTarget, context: AbilityContext(target: source, killer: source), in: engine)
         }
         return false
     }
@@ -410,24 +536,36 @@ public enum AbilityEngine {
         targetUid: Int,
         intoDefinitionId: String,
         newSide: Side? = nil,
+        alwaysTrigger: Bool = false,
+        keepTargetDef: Bool = false,
         in engine: BattleEngine
     ) -> Bool {
         guard consumeAbilityStep(in: engine, context: "applyTransformEffect") else { return false }
         guard let idx = engine.board.pieces.firstIndex(where: { $0.uid == targetUid }) else { return false }
         let target = engine.board.pieces[idx]
 
-        if target.resistances.contains(.transformImmune) || target.resistances.contains(.effectImmune) {
+        if !alwaysTrigger && (target.resistances.contains(.transformImmune) || target.resistances.contains(.effectImmune)) {
             return false
         }
 
-        let newDef = engine.pieceRepository.definition(for: intoDefinitionId)
+        let oldName = target.definition.displayName
+        let oldDefStat = target.def
+        let newDef = engine.pieceRepository.findDefinition(for: intoDefinitionId)
+            ?? engine.pieceRepository.definition(for: "official:piece:pawn")
         engine.board.pieces[idx].replaceDefinition(newDef, markPromoted: false)
+        if keepTargetDef {
+            engine.board.pieces[idx].def = oldDefStat
+        }
         if let newSide {
             engine.board.pieces[idx].side = newSide
         }
         engine.emitVFX("transform", at: target.pos, label: newDef.displayName)
         engine.emitAudio("SE", slot: "se_transform")
-        engine.appendLog("\(source?.definition.displayName ?? "効果") が \(target.definition.displayName) を \(newDef.displayName) に変化させた", side: source?.side ?? newSide)
+        engine.appendLog("\(oldName)が\(newDef.displayName)に変化した", side: source?.side ?? newSide ?? target.side)
+
+        if let transformed = engine.board.piece(uid: targetUid) {
+            triggerEnemyShinpanReaction(target: transformed, in: engine)
+        }
         return true
     }
 
@@ -450,29 +588,39 @@ public enum AbilityEngine {
         let curDef = piece.definition
 
         if curDef.promoteCausesDeath {
-            engine.appendLog("\(curDef.displayName) は成りの代償で破壊された")
-            handleDestruction(deadUid: uid, killer: nil, suppressOnDeath: false, in: engine)
+            engine.appendLog("\(curDef.displayName)は成りの代償で破壊された", side: piece.side)
+            handleDestruction(deadUid: uid, killer: nil, suppressOnDeath: false, emitDestroyVFX: true, in: engine)
             return true
         }
 
+        // 成り先定義がないが onPromote 能力（王騎・大谷などの自壊等）がある場合
         guard let nextId = curDef.promotesTo ?? curDef.promotionChain.first,
               let nextDef = engine.pieceRepository.findDefinition(for: nextId) else {
-            return false
+            let hasOwnPromote = curDef.abilities.contains { $0.trigger == "onPromote" }
+            guard hasOwnPromote else { return false }
+            runAbilities(trigger: "onPromote", source: piece, context: AbilityContext(), in: engine)
+            return true
         }
 
         engine.board.pieces[idx].replaceDefinition(nextDef, markPromoted: true)
         engine.emitVFX("promote", at: piece.pos, label: nextDef.displayName)
         engine.emitAudio("SE", slot: "se_promote")
-        engine.appendLog("\(curDef.displayName) が \(nextDef.displayName) に成った！", side: piece.side)
+        engine.appendLog("\(curDef.displayName)が\(nextDef.displayName)に成った！", side: piece.side)
 
-        // 星鞠への成りによる BGM 上書き（後勝ち）
-        if nextDef.id == "official:piece:hoshi_mario" {
-            setBGMOverride(trackId: "bgm_override_hoshi_mari", sourcePieceId: nextDef.id, in: engine)
+        // 元駒の onPromote 能力（例: 1+1 の 5% 田 変化）
+        if let updated = engine.board.piece(uid: uid) {
+            for ab in curDef.abilities where ab.trigger == "onPromote" {
+                executeAbility(ab, source: updated, context: AbilityContext(), in: engine)
+            }
+        }
+        // 成り先駒の onPromote 能力（例: 星鞠BGM、成兵、論破、爆魔、東海、ボ）
+        if let updated = engine.board.piece(uid: uid), updated.definitionId == nextDef.id {
+            runAbilities(trigger: "onPromote", source: updated, context: AbilityContext(), in: engine)
         }
         return true
     }
 
-    // MARK: - 破壊 & 死亡時効果
+    // MARK: - 破壊 & 死亡時効果 / 味方死亡時効果（墓地・偽死対応）
 
     private static func handleDestruction(
         deadUid: Int,
@@ -487,11 +635,46 @@ public enum AbilityEngine {
             engine.emitAudio("SE", slot: "se_destroy")
         }
         engine.board.remove(uid: deadUid)
-        engine.appendLog("\(deadPiece.definition.displayName) を撃破！", side: killer?.side ?? deadPiece.side.opposite)
+        engine.appendLog("\(deadPiece.definition.displayName)を撃破！", side: killer?.side ?? deadPiece.side.opposite)
 
         if !suppressOnDeath {
             engine.modRuntime.invokeDead(piece: deadPiece)
             triggerOnDeathEffects(deadPiece: deadPiece, killer: killer, in: engine)
+        }
+
+        // 味方死亡時イベント（生存中の味方 + 墓地登録済みの偽死など）
+        let isSelfDestructOfDead = (killer?.uid == deadPiece.uid)
+        if !isSelfDestructOfDead {
+            let livingAllies = engine.board.pieces
+                .filter { $0.side == deadPiece.side }
+                .sorted { sortKey($0) < sortKey($1) }
+            for ally in livingAllies {
+                guard let liveAlly = engine.board.piece(uid: ally.uid) else { continue }
+                if liveAlly.definition.abilities.contains(where: { $0.trigger == "onAllyDeath" }) {
+                    runAbilities(
+                        trigger: "onAllyDeath",
+                        source: liveAlly,
+                        context: AbilityContext(target: killer, killer: killer, deadPiece: deadPiece),
+                        in: engine
+                    )
+                }
+            }
+
+            let graveyardMatches = engine.graveyardPieces.filter {
+                $0.side == deadPiece.side && $0.definition.abilities.contains(where: { $0.trigger == "onAllyDeath" && $0.boolParam("fromGraveyard") })
+            }
+            for deadWatcher in graveyardMatches {
+                var consumed = false
+                for ab in deadWatcher.definition.abilities where ab.trigger == "onAllyDeath" && ab.boolParam("fromGraveyard") {
+                    if ab.boolParam("consumeGraveyard") {
+                        consumed = true
+                    }
+                    executeAbility(ab, source: deadWatcher, context: AbilityContext(target: killer, killer: killer, deadPiece: deadPiece), in: engine)
+                }
+                if consumed {
+                    engine.graveyardPieces.removeAll { $0.uid == deadWatcher.uid }
+                }
+            }
         }
     }
 
@@ -501,50 +684,12 @@ public enum AbilityEngine {
         in engine: BattleEngine
     ) {
         guard consumeAbilityStep(in: engine, context: "onDeath:\(deadPiece.definitionId)") else { return }
-
-        switch deadPiece.definitionId {
-        case "official:piece:ryuutou":
-            // 龍頭: 破壊時に周囲1マス以内へ龍頭を最大2体生成
-            let empties = emptyAround(deadPiece.pos, in: engine.board)
-            var spawnedCount = 0
-            for pos in empties {
-                if spawnedCount >= 2 { break }
-                _ = engine.board.spawn(definitionId: "official:piece:ryuutou", side: deadPiece.side, at: pos, repository: engine.pieceRepository)
-                spawnedCount += 1
-            }
-            if spawnedCount > 0 {
-                engine.emitVFX("buff", at: deadPiece.pos, label: "分裂")
-                engine.appendLog("龍頭が周囲に龍頭を \(spawnedCount) 体生成した", side: deadPiece.side)
-            }
-
-        case "official:piece:seihai":
-            // 聖杯: 破壊されたとき敵軍王城（対プレイヤーなら自軍王城）の HP +5
-            let targetSide = deadPiece.side.opposite
-            if let kIdx = engine.board.pieces.firstIndex(where: { $0.side == targetSide && $0.definition.isKing }) {
-                let kingPos = engine.board.pieces[kIdx].pos
-                engine.board.pieces[kIdx].hp += 5
-                engine.board.pieces[kIdx].maxHP = max(engine.board.pieces[kIdx].maxHP, engine.board.pieces[kIdx].hp)
-                engine.emitVFX("heal", at: kingPos, label: "+5")
-                engine.appendLog("聖杯の効果で\(sideLabel(targetSide))王城の HP が +5 された", side: targetSide)
-            }
-
-        case "official:piece:curse":
-            // 呪怨: 周囲空きマスに怨霊を1体生成
-            if let open = firstEmptyAround(deadPiece.pos, in: engine.board) {
-                _ = engine.board.spawn(definitionId: "official:piece:onryou", side: deadPiece.side, at: open, repository: engine.pieceRepository)
-                engine.emitVFX("buff", at: open, label: "怨霊")
-                engine.appendLog("呪怨が怨霊を残した", side: deadPiece.side)
-            }
-
-        case "official:piece:onryou", "official:piece:jirai":
-            // 怨霊・地雷: 攻撃してきた相手を道連れ破壊
-            if let killer, engine.board.piece(uid: killer.uid) != nil {
-                _ = applyDestroyEffect(source: deadPiece, targetUid: killer.uid, suppressOnDeath: false, ignoreResistances: false, in: engine)
-            }
-
-        default:
-            break
-        }
+        runAbilities(
+            trigger: "onDeath",
+            source: deadPiece,
+            context: AbilityContext(target: killer, killer: killer, deadPiece: deadPiece),
+            in: engine
+        )
     }
 
     // MARK: - 移動後効果（2回目の追加移動後は原則再発火なし）
@@ -555,78 +700,27 @@ public enum AbilityEngine {
         in engine: BattleEngine
     ) {
         guard consumeAbilityStep(in: engine, context: "afterMove:\(piece.definitionId)") else { return }
-
-        switch piece.definitionId {
-        case "official:piece:gojou":
-            // 五条: 周囲1マスの敵全てに破壊効果と 99 ダメージ
-            let targets = engine.board.pieces.filter {
-                $0.side != piece.side && isAdjacent1(piece.pos, $0.pos)
-            }.sorted(by: { sortKey($0) < sortKey($1) })
-            for t in targets {
-                let destroyed = applyDestroyEffect(source: piece, targetUid: t.uid, suppressOnDeath: true, ignoreResistances: false, in: engine)
-                if !destroyed && engine.board.piece(uid: t.uid) != nil {
-                    _ = applyDamageEffect(source: piece, targetUid: t.uid, damage: 99, ignoreDefense: true, hitsKing: true, suppressOnDeath: true, vfxProfile: "attack_hit", in: engine)
-                }
-            }
-
-        case "official:piece:ryuutou":
-            // 龍頭: 元いた場所に毒沼を生成
-            engine.board.setTileStatus("毒沼", at: from, turns: 99)
-            engine.appendLog("龍頭が (\(from.x),\(from.y)) に毒沼を生成")
-
-        case "official:piece:jaryuu":
-            // 邪龍: 周囲1マス以内の全敵駒を破壊
-            let targets = engine.board.pieces.filter {
-                $0.side != piece.side && isAdjacent1(piece.pos, $0.pos)
-            }.sorted(by: { sortKey($0) < sortKey($1) })
-            for t in targets {
-                _ = applyDestroyEffect(source: piece, targetUid: t.uid, suppressOnDeath: false, ignoreResistances: false, in: engine)
-            }
-
-        case "official:piece:shinryuu":
-            // 神龍: 周囲1マス以内の王城除く敵味方全てに防御無視 10 ダメージ
-            let targets = engine.board.pieces.filter {
-                $0.uid != piece.uid && !$0.definition.isKing && isAdjacent1(piece.pos, $0.pos)
-            }.sorted(by: { sortKey($0) < sortKey($1) })
-            for t in targets {
-                _ = applyDamageEffect(source: piece, targetUid: t.uid, damage: 10, ignoreDefense: true, hitsKing: false, suppressOnDeath: false, in: engine)
-            }
-
-        case "official:piece:obiko":
-            // 帯子: 周囲1マスのランダムな駒1体に防御無視 2 ダメージ
-            let targets = engine.board.pieces.filter {
-                $0.uid != piece.uid && isAdjacent1(piece.pos, $0.pos)
-            }.sorted(by: { sortKey($0) < sortKey($1) })
-            if let victim = engine.rng.pick(from: targets) {
-                _ = applyDamageEffect(source: piece, targetUid: victim.uid, damage: 2, ignoreDefense: true, hitsKing: true, suppressOnDeath: false, in: engine)
-            }
-
-        case "official:piece:tekka":
-            // 鉄華: 移動のたびに自身の HP -4
-            if let idx = engine.board.pieces.firstIndex(where: { $0.uid == piece.uid }) {
-                engine.board.pieces[idx].hp -= 4
-                if engine.board.pieces[idx].hp <= 0 {
-                    handleDestruction(deadUid: piece.uid, killer: nil, suppressOnDeath: false, in: engine)
-                }
-            }
-
-        case "official:piece:fuhai", "official:piece:kifu":
-            // 腐敗 / 貴腐: 周囲1マスのランダムな敵1体を自身と同じ駒に変化させる
-            let targets = engine.board.pieces.filter {
-                $0.side != piece.side && isAdjacent1(piece.pos, $0.pos)
-            }.sorted(by: { sortKey($0) < sortKey($1) })
-            if let victim = engine.rng.pick(from: targets) {
-                _ = applyTransformEffect(source: piece, targetUid: victim.uid, intoDefinitionId: piece.definitionId, newSide: piece.side, in: engine)
-            }
-
-        default:
-            break
-        }
+        runAbilities(
+            trigger: "onAfterMove",
+            source: piece,
+            context: AbilityContext(originPos: from),
+            in: engine
+        )
     }
 
     // MARK: - 自動移動駒の分類 & フェーズ実行（docs/11 準拠）
 
     public static func autoMoveKind(for piece: PieceInstance) -> AutoMoveKind {
+        if let ab = piece.definition.abilities.first(where: { $0.kind == "autoMove" }) {
+            let mode = ab.stringParam("mode") ?? "random"
+            let times = max(1, min(4, ab.value == 0 ? 1 : ab.value))
+            switch mode {
+            case "forwardOnly": return .forwardOnly
+            case "farthestForward": return .farthestForward(times: times)
+            case "detectEnemy": return .detectEnemy(times: times, excludesKing: ab.boolParam("excludesKing"))
+            default: return .random(times: times)
+            }
+        }
         switch piece.definitionId {
         case "official:piece:kihei", "official:piece:fuchin", "official:piece:utsusemi":
             return .detectEnemy(times: 1, excludesKing: false)
@@ -645,6 +739,21 @@ public enum AbilityEngine {
         default:
             return .none
         }
+    }
+
+    private static func autoMovePreferKeyword(for piece: PieceInstance) -> String? {
+        guard let kw = piece.definition.abilities.first(where: { $0.kind == "autoMove" })?.stringParam("preferTargetKeyword"),
+              !kw.isEmpty else {
+            return nil
+        }
+        return kw
+    }
+
+    private static func stopsOnEffectDestroy(for piece: PieceInstance) -> Bool {
+        if piece.definition.abilities.contains(where: { $0.kind == "autoMove" && $0.boolParam("stopOnEffectDestroy") }) {
+            return true
+        }
+        return piece.definitionId == "official:piece:majuu" || piece.definitionId == "official:piece:shinjuu"
     }
 
     /// 指定陣営の自動駒フェーズを実行する（固定走査順＋`autoMoveHate` 最優先＋`瀬込` 抑止）。
@@ -689,6 +798,7 @@ public enum AbilityEngine {
             case .forwardOnly: steps = 1
             case .random(let t): steps = t
             case .detectEnemy(let t, _): steps = t
+            case .farthestForward(let t): steps = t
             }
 
             for stepIndex in 0..<steps {
@@ -709,9 +819,7 @@ public enum AbilityEngine {
                         isSecondAutoMove: isSecondMove
                     )
                     engine.checkMatchEndAfterAction(lastAttackerSide: currentPiece.side, lastDefenderSide: target.side)
-                    // 魔獣・神獣は1回目の効果破壊で2回目移動をスキップ
-                    if result.destroyedByEffect
-                        && (currentPiece.definitionId == "official:piece:majuu" || currentPiece.definitionId == "official:piece:shinjuu") {
+                    if result.destroyedByEffect && stopsOnEffectDestroy(for: currentPiece) {
                         break
                     }
                 } else if let pIdx = engine.board.pieces.firstIndex(where: { $0.uid == currentPiece.uid }) {
@@ -721,8 +829,11 @@ public enum AbilityEngine {
                     engine.modRuntime.invokeMove(piece: engine.board.pieces[pIdx], from: oldPos, to: move.to)
                     if let tile = engine.board.tileStatus(at: move.to), tile.name == "毒沼" {
                         _ = applyDestroyEffect(source: nil, targetUid: currentPiece.uid, suppressOnDeath: false, ignoreResistances: false, in: engine)
-                    } else if !isSecondMove, let moved = engine.board.piece(uid: currentPiece.uid) {
-                        triggerAfterMoveEffects(piece: moved, from: oldPos, in: engine)
+                    } else {
+                        triggerOnStepOnEffects(moverUid: currentPiece.uid, at: move.to, in: engine)
+                        if !isSecondMove, let moved = engine.board.piece(uid: currentPiece.uid) {
+                            triggerAfterMoveEffects(piece: moved, from: oldPos, in: engine)
+                        }
                     }
                 }
 
@@ -730,7 +841,7 @@ public enum AbilityEngine {
                 if let pAfter = engine.board.piece(uid: currentPiece.uid) {
                     let reachedEnd = (pAfter.side == .player && pAfter.pos.y == 0)
                         || (pAfter.side == .enemy && pAfter.pos.y == engine.board.height - 1)
-                    if reachedEnd && pAfter.definition.promotesTo != nil {
+                    if reachedEnd && (pAfter.definition.promotesTo != nil || pAfter.definition.abilities.contains(where: { $0.trigger == "onPromote" })) {
                         _ = promotePiece(uid: pAfter.uid, in: engine)
                     }
                 }
@@ -747,6 +858,23 @@ public enum AbilityEngine {
             .sorted { ($0.to.y, $0.to.x) < ($1.to.y, $1.to.x) }
         guard !allMoves.isEmpty else { return nil }
 
+        // 特定キーワード優先移動（行扉 -> 金関連の駒へ優先接近/攻撃）
+        if let kw = autoMovePreferKeyword(for: piece) {
+            let preferredPieces = engine.board.pieces.filter {
+                $0.uid != piece.uid && ($0.definition.displayName.contains(kw) || $0.definition.rarity == .gold)
+            }
+            if !preferredPieces.isEmpty {
+                let adjOrHit = allMoves.filter { move in
+                    preferredPieces.contains { p in
+                        p.pos == move.to || isAdjacent1(move.to, p.pos)
+                    }
+                }
+                if !adjOrHit.isEmpty {
+                    return engine.rng.pick(from: adjOrHit)
+                }
+            }
+        }
+
         switch kind {
         case .none:
             return nil
@@ -759,6 +887,14 @@ public enum AbilityEngine {
             }
             return allMoves.first(where: { ($0.to.y - piece.pos.y) * dirY > 0 })
 
+        case .farthestForward:
+            let bestY = piece.side == .player
+                ? (allMoves.map { $0.to.y }.min() ?? piece.pos.y)
+                : (allMoves.map { $0.to.y }.max() ?? piece.pos.y)
+            let farthest = allMoves.filter { $0.to.y == bestY }
+            let attacks = farthest.filter { $0.isAttack }
+            return engine.rng.pick(from: attacks.isEmpty ? farthest : attacks)
+
         case .random:
             return engine.rng.pick(from: allMoves)
 
@@ -768,7 +904,6 @@ public enum AbilityEngine {
                 if excludesKing && target.definition.isKing { return false }
                 return true
             }
-            // 自動駒ヘイト: 王城より優先して必ずヘイト持ちのみをターゲットにする
             let hateMoves = attackMoves.filter { move in
                 guard let target = engine.board.piece(at: move.to) else { return false }
                 return target.resistances.contains(.autoMoveHate)
@@ -784,186 +919,62 @@ public enum AbilityEngine {
         }
     }
 
-    // MARK: - バトル開始時イベント（シークレット・BGM・花畑・五条開幕ビーム）
+    // MARK: - バトル開始時イベント（全駒データ駆動）
 
     public static func runBattleStartEvents(in engine: BattleEngine) {
         let snapshot = engine.board.pieces.sorted { sortKey($0) < sortKey($1) }
         for piece in snapshot {
             guard engine.phase == .battle else { return }
             guard let live = engine.board.piece(uid: piece.uid) else { continue }
-
-            switch live.definitionId {
-            case "official:piece:kisei_star":
-                // 輝星: バトル終了まで破壊後も維持される BGM 変更
-                setBGMOverride(trackId: "bgm_override_shining_star", sourcePieceId: live.definitionId, in: engine)
-
-            case "official:piece:hoshi_mario":
-                setBGMOverride(trackId: "bgm_override_hoshi_mari", sourcePieceId: live.definitionId, in: engine)
-
-            case "official:piece:sousou":
-                // 葬送: 開幕「花畑」(0/0/1) 生成
-                if let spot = firstEmptyAround(live.pos, in: engine.board) ?? firstEmptyTile(on: engine.board, preferredSide: live.side) {
-                    _ = engine.board.spawn(definitionId: "official:piece:hanabatake", side: live.side, at: spot, repository: engine.pieceRepository)
-                    engine.emitVFX("buff", at: spot, label: "花畑")
-                    engine.appendLog("葬送が花畑を咲かせた", side: live.side)
-                }
-
-            case "official:piece:gojou":
-                // 五条: 開幕前方直線の敵味方全てに破壊効果＋999ダメージ（Lv1 王城も即死可）
-                let stepY = live.side == .player ? -1 : 1
-                var cy = live.pos.y + stepY
-                while cy >= 0 && cy < engine.board.height {
-                    let pos = BoardPos(x: live.pos.x, y: cy)
-                    if let target = engine.board.piece(at: pos) {
-                        let destroyed = applyDestroyEffect(
-                            source: live,
-                            targetUid: target.uid,
-                            suppressOnDeath: true,
-                            ignoreResistances: false,
-                            in: engine
-                        )
-                        if !destroyed && engine.board.piece(uid: target.uid) != nil {
-                            _ = applyDamageEffect(
-                                source: live,
-                                targetUid: target.uid,
-                                damage: 999,
-                                ignoreDefense: true,
-                                hitsKing: true,
-                                suppressOnDeath: true,
-                                vfxProfile: "beam_cyan_white",
-                                in: engine
-                            )
-                        } else {
-                            engine.emitVFX("beam_cyan_white", at: pos, label: "999")
-                            engine.emitAudio("SE", slot: "se_beam_fire")
-                        }
-                    }
-                    cy += stepY
-                }
-                engine.checkMatchEndAfterAction(lastAttackerSide: live.side, lastDefenderSide: live.side.opposite)
-
-            case "official:piece:kyuusei":
-                if live.side == .player {
-                    engine.forceVictory(reason: "救世の力により強制勝利！")
-                } else {
-                    engine.forceDefeat(reason: "敵の救世により強制敗北…")
-                }
-
-            default:
-                break
-            }
+            runAbilities(trigger: "onBattleStart", source: live, context: AbilityContext(), in: engine)
+            engine.checkMatchEndAfterAction(lastAttackerSide: live.side, lastDefenderSide: live.side.opposite)
         }
     }
 
-    // MARK: - ターン開始時イベント（馬屋33T・乙変7T・魔王3T/10T・聖帝20T・終末2T〜20T希望覚醒）
+    // MARK: - ターン開始時イベント（1ラウンド1回・一時バフ解除・ステージ固有ギミック）
 
     public static func runTurnStartEvents(in engine: BattleEngine) {
-        guard engine.phase == .battle else { return }
+        guard engine.phase == .battle, engine.currentSide == .player else { return }
 
-        // 1. 馬屋 33ターン目「救世」強制勝敗（Lv8 等）
-        if engine.turn == 33 {
-            let umayas = engine.board.pieces.filter { $0.definitionId == "official:piece:umaya" }
-            if let enemyUmaya = umayas.first(where: { $0.side == .enemy }) {
-                if let pos = firstEmptyAround(enemyUmaya.pos, in: engine.board) ?? firstEmptyTile(on: engine.board, preferredSide: .enemy) {
-                    _ = engine.board.spawn(definitionId: "official:piece:kyuusei", side: .enemy, at: pos, repository: engine.pieceRepository)
-                }
-                engine.emitVFX("warning", at: enemyUmaya.pos, label: "救世")
-                engine.emitAudio("SE", slot: "se_warning")
-                engine.forceDefeat(reason: "33ターン目: 敵の馬屋が救世を生成！強制敗北")
-                return
+        // 前ラウンドの一時バフ（行扉の周囲防御+1 など）を解除
+        for idx in engine.board.pieces.indices {
+            if let tmpAtk = engine.board.pieces[idx].customState.removeValue(forKey: "_tmpAtk"),
+               let delta = Int(tmpAtk) {
+                engine.board.pieces[idx].atk = max(0, engine.board.pieces[idx].atk - delta)
             }
-            if let playerUmaya = umayas.first(where: { $0.side == .player }) {
-                if let pos = firstEmptyAround(playerUmaya.pos, in: engine.board) ?? firstEmptyTile(on: engine.board, preferredSide: .player) {
-                    _ = engine.board.spawn(definitionId: "official:piece:kyuusei", side: .player, at: pos, repository: engine.pieceRepository)
-                }
-                engine.forceVictory(reason: "33ターン目: 自軍の馬屋が救世を生成！強制勝利")
-                return
+            if let tmpDef = engine.board.pieces[idx].customState.removeValue(forKey: "_tmpDef"),
+               let delta = Int(tmpDef) {
+                engine.board.pieces[idx].def = max(0, engine.board.pieces[idx].def - delta)
             }
         }
 
-        // 2. 乙変 7ターン目最終兵器（Lv11 等）
-        if engine.turn == 7 {
-            let oppens = engine.board.pieces.filter { $0.definitionId == "official:piece:oppen" }.sorted { sortKey($0) < sortKey($1) }
-            for oppen in oppens {
-                engine.emitVFX("warning", at: oppen.pos, label: "最終兵器")
-                engine.emitAudio("SE", slot: "se_warning")
-                engine.appendLog("7ターン目: 乙変の最終兵器が発動！")
-                let targets = engine.board.pieces.filter { $0.side != oppen.side && !$0.definition.isKing }.sorted { sortKey($0) < sortKey($1) }
-                for t in targets {
-                    let destroyed = applyDestroyEffect(source: oppen, targetUid: t.uid, suppressOnDeath: true, ignoreResistances: false, in: engine)
-                    if !destroyed && engine.board.piece(uid: t.uid) != nil {
-                        _ = applyDamageEffect(source: oppen, targetUid: t.uid, damage: 99, ignoreDefense: true, hitsKing: false, suppressOnDeath: true, in: engine)
-                    }
-                }
+        // ステージ固有ギミック1: Lv15 聖帝 20ターン目の味方「帯子」出現
+        if engine.turn == 20 && engine.board.pieces.contains(where: { $0.side == .enemy && $0.definitionId == "official:piece:seitei" }) {
+            if let spot = firstEmptyTile(on: engine.board, preferredSide: .player) {
+                _ = engine.board.spawn(definitionId: "official:piece:obiko", side: .player, at: spot, repository: engine.pieceRepository)
+                engine.emitVFX("buff", at: spot, label: "帯子")
+                engine.appendLog("帯子が出現した！", side: .player)
             }
         }
 
-        // 3. 魔王 3ターン毎 / 10ターン目破壊イベント（Lv14 等）
-        let maous = engine.board.pieces.filter { $0.definitionId == "official:piece:maou" }.sorted { sortKey($0) < sortKey($1) }
-        for maou in maous {
-            if engine.turn == 10 {
-                engine.emitVFX("warning", at: maou.pos, label: "魔王10T")
-                engine.emitAudio("SE", slot: "se_warning")
-                engine.appendLog("10ターン目: 魔王が敵陣内の全駒を破壊！")
-                let targets = engine.board.pieces.filter { isInOpponentTerritory($0.pos, relativeTo: maou.side, height: engine.board.height) }.sorted { sortKey($0) < sortKey($1) }
-                for t in targets {
-                    _ = applyDestroyEffect(source: maou, targetUid: t.uid, suppressOnDeath: false, ignoreResistances: false, in: engine)
-                }
-            } else if engine.turn % 3 == 0 {
-                engine.emitVFX("warning", at: maou.pos, label: "魔王3T")
-                engine.emitAudio("SE", slot: "se_warning")
-                engine.appendLog("\(engine.turn)ターン目: 魔王が自陣内の敵を破壊！")
-                let targets = engine.board.pieces.filter {
-                    $0.side != maou.side && isInOwnTerritory($0.pos, relativeTo: maou.side, height: engine.board.height)
-                }.sorted { sortKey($0) < sortKey($1) }
-                for t in targets {
-                    _ = applyDestroyEffect(source: maou, targetUid: t.uid, suppressOnDeath: false, ignoreResistances: false, in: engine)
-                }
-            }
-        }
-
-        // 4. 聖帝 / 聖杯 20ターン目イベント（Lv15 等）
-        if engine.turn == 20 {
-            if engine.board.pieces.contains(where: { $0.side == .enemy && $0.definitionId == "official:piece:seitei" }) {
-                if let spot = firstEmptyTile(on: engine.board, preferredSide: .player) {
-                    _ = engine.board.spawn(definitionId: "official:piece:obiko", side: .player, at: spot, repository: engine.pieceRepository)
-                    engine.appendLog("20ターン目: 味方「帯子」が出現した！")
-                }
-            }
-            for seihai in engine.board.pieces where seihai.definitionId == "official:piece:seihai" {
-                if let kIdx = engine.board.pieces.firstIndex(where: { $0.side == seihai.side && $0.definition.isKing }) {
-                    let kingPos = engine.board.pieces[kIdx].pos
-                    engine.board.pieces[kIdx].hp += 20
-                    engine.board.pieces[kIdx].maxHP = max(engine.board.pieces[kIdx].maxHP, engine.board.pieces[kIdx].hp)
-                    engine.emitVFX("heal", at: kingPos, label: "+20")
-                    engine.appendLog("20ターン目: 聖杯が\(sideLabel(seihai.side))王城の HP を +20 回復！", side: seihai.side)
-                }
-            }
-        }
-
-        // 5. Lv17「終末」ターン別スポーン & 20ターン目「希望」覚醒
+        // ステージ固有ギミック2: Lv17「終末」ターン別スポーン（2〜15T、20Tは希望の能力側で実行）
         if engine.currentStage?.id == "official:stage:17" {
-            runShuumatsuTurnEvent(in: engine)
+            runShuumatsuStageSpawns(in: engine)
         }
 
-        // 6. 終戦 10ターン目自爆効果
-        if engine.turn == 10 {
-            for shuusen in engine.board.pieces where shuusen.definitionId == "official:piece:shuusen" {
-                if let kIdx = engine.board.pieces.firstIndex(where: { $0.side == shuusen.side && $0.definition.isKing }) {
-                    let kingUid = engine.board.pieces[kIdx].uid
-                    _ = applyDamageEffect(source: shuusen, targetUid: kingUid, damage: 1945, ignoreDefense: true, hitsKing: true, suppressOnDeath: false, in: engine)
-                }
-            }
+        // 全駒のデータ駆動 onTurnStart 能力実行
+        let snapshot = engine.board.pieces.sorted { sortKey($0) < sortKey($1) }
+        for piece in snapshot {
+            guard engine.phase == .battle else { return }
+            guard let live = engine.board.piece(uid: piece.uid) else { continue }
+            runAbilities(trigger: "onTurnStart", source: live, context: AbilityContext(), in: engine)
         }
-
-        // 7. 砲台・厩舎の定期生成
-        handleRegularSpawners(in: engine)
 
         engine.checkMatchEndAfterAction(lastAttackerSide: .player, lastDefenderSide: .enemy)
         engine.checkMatchEndAfterAction(lastAttackerSide: .enemy, lastDefenderSide: .player)
     }
 
-    private static func runShuumatsuTurnEvent(in engine: BattleEngine) {
+    private static func runShuumatsuStageSpawns(in engine: BattleEngine) {
         let board = engine.board
         switch engine.turn {
         case 2:
@@ -978,7 +989,7 @@ public enum AbilityEngine {
             for s in engine.board.pieces.filter({ $0.side == .player && $0.definitionId == "official:piece:shinpan" }) {
                 _ = applyDestroyEffect(source: nil, targetUid: s.uid, suppressOnDeath: false, ignoreResistances: true, in: engine)
             }
-            engine.appendLog("終末 2T: 強歩が出現・味方の審判が破壊された", side: .enemy)
+            engine.appendLog("強歩が出現し、味方の審判が破壊された", side: .enemy)
 
         case 3:
             for x in 0..<board.width {
@@ -1030,7 +1041,6 @@ public enum AbilityEngine {
                 "official:piece:jashin", "official:piece:seishin",
                 "official:piece:jaryuu", "official:piece:seiryuu"
             ], side: .enemy, in: engine)
-            // ランダムな2体に 99 ダメージ（非復元抽出で同一駒の重複選択を防止）
             var pool = engine.board.pieces.filter { !$0.definition.isKing }.sorted { sortKey($0) < sortKey($1) }
             for _ in 0..<2 {
                 guard !pool.isEmpty else { break }
@@ -1050,35 +1060,666 @@ public enum AbilityEngine {
         case 15:
             spawnList(["official:piece:seiryuu", "official:piece:jaryuu"], side: .enemy, in: engine)
 
-        case 20:
-            // 希望覚醒: 全味方駒破壊 → 王城HP +99回復(100) → 一撃/五条/葬送/勇次 召喚
-            guard let kibou = engine.board.pieces.first(where: { $0.side == .player && $0.definitionId == "official:piece:kibou" }) else {
+        default:
+            break
+        }
+    }
+
+    // MARK: - ターン終了時イベント（全駒データ駆動）
+
+    public static func runTurnEndEvents(in engine: BattleEngine) {
+        guard engine.phase == .battle else { return }
+        let snapshot = engine.board.pieces.sorted { sortKey($0) < sortKey($1) }
+        for piece in snapshot {
+            guard engine.phase == .battle else { return }
+            guard let live = engine.board.piece(uid: piece.uid) else { continue }
+            runAbilities(trigger: "onTurnEnd", source: live, context: AbilityContext(), in: engine)
+            engine.checkMatchEndAfterAction(lastAttackerSide: live.side, lastDefenderSide: live.side.opposite)
+        }
+    }
+
+    // MARK: - 汎用データ駆動能力ディスパッチャ
+
+    private static func runAbilities(
+        trigger: String,
+        source: PieceInstance,
+        context: AbilityContext,
+        in engine: BattleEngine
+    ) {
+        guard engine.phase == .battle else { return }
+        guard engine.abilityChainDepth < maxAbilityChainDepth else { return }
+        let matching = source.definition.abilities.filter { $0.trigger == trigger }
+        guard !matching.isEmpty else { return }
+
+        engine.abilityChainDepth += 1
+        defer { engine.abilityChainDepth -= 1 }
+
+        for ab in matching {
+            guard engine.phase == .battle else { return }
+            if trigger == "onTurnStart" || trigger == "onTurnEnd" {
+                if let tt = ab.intParam("triggerTurn"), engine.turn != tt {
+                    continue
+                }
+                if let interval = ab.intParam("intervalTurns"), interval > 0,
+                   (engine.turn < interval || engine.turn % interval != 0) {
+                    continue
+                }
+            }
+            let liveSource = engine.board.piece(uid: source.uid) ?? source
+            executeAbility(ab, source: liveSource, context: context, in: engine)
+        }
+    }
+
+    private static func executeAbility(
+        _ ab: AbilityEntryDTO,
+        source: PieceInstance,
+        context: AbilityContext,
+        in engine: BattleEngine
+    ) {
+        guard consumeAbilityStep(in: engine, context: "\(ab.trigger):\(ab.kind):\(source.definitionId)") else { return }
+
+        switch ab.kind {
+        case "noop", "autoMove", "blockAttackTarget", "loseIfOnlySurvivor", "draftGoldRateUp", "unlimitedRetry":
+            break
+
+        case "bgmOverride":
+            if let trackId = ab.stringParam("trackId"), !trackId.isEmpty {
+                setBGMOverride(trackId: trackId, sourcePieceId: source.definitionId, in: engine)
+            }
+
+        case "forceWin":
+            if source.side == .player {
+                engine.forceVictory(reason: "\(source.definition.displayName)の力により勝利！")
+            } else {
+                engine.forceDefeat(reason: "敵の\(source.definition.displayName)により敗北…")
+            }
+
+        case "forceLose":
+            if source.side == .player {
+                engine.forceDefeat(reason: "\(source.definition.displayName)の力により敗北…")
+            } else {
+                engine.forceVictory(reason: "敵の\(source.definition.displayName)により勝利！")
+            }
+
+        case "selfDestruct":
+            guard let live = engine.board.piece(uid: source.uid) else { return }
+            if ab.boolParam("registerGraveyard") {
+                engine.graveyardPieces.append(live)
+            }
+            engine.appendLog("\(live.definition.displayName)は姿を消した", side: live.side)
+            handleDestruction(deadUid: live.uid, killer: live, suppressOnDeath: false, emitDestroyVFX: true, in: engine)
+
+        case "damageEffect":
+            let targets = resolveTargets(rule: ab.targetRule, params: ab.params, source: source, context: context, in: engine)
+            let ignoreDef = ab.boolParam("ignoreDefense") || ab.stringParam("ignoreDefense") == nil
+            let hitsKing = ab.stringParam("hitsKing") != "false" && !ab.boolParam("excludeKing")
+            let alsoDestroy = ab.boolParam("alsoDestroy")
+            let suppress = ab.boolParam("suppressOnDeath")
+            let vfx = ab.stringParam("vfx")
+            let ignoreEv = ab.boolParam("ignoreEvasion")
+            let isSelfCost = ab.boolParam("isSelfCost")
+            for t in targets {
+                if alsoDestroy {
+                    let destroyed = applyDestroyEffect(source: source, targetUid: t.uid, suppressOnDeath: suppress, ignoreResistances: false, in: engine)
+                    if !destroyed && engine.board.piece(uid: t.uid) != nil {
+                        _ = applyDamageEffect(source: source, targetUid: t.uid, damage: max(1, ab.value), ignoreDefense: true, hitsKing: hitsKing, suppressOnDeath: suppress, vfxProfile: vfx, ignoreEvasionOverride: ignoreEv, in: engine)
+                    } else if let vfx {
+                        engine.emitVFX(vfx, at: t.pos, label: "\(ab.value)")
+                        if vfx.contains("beam") { engine.emitAudio("SE", slot: "se_beam_fire") }
+                    }
+                } else {
+                    _ = applyDamageEffect(
+                        source: isSelfCost ? nil : source,
+                        targetUid: t.uid,
+                        damage: max(1, ab.value),
+                        ignoreDefense: ignoreDef,
+                        hitsKing: hitsKing,
+                        suppressOnDeath: suppress,
+                        vfxProfile: vfx,
+                        ignoreEvasionOverride: ignoreEv,
+                        in: engine
+                    )
+                }
+            }
+
+        case "destroy":
+            let targets = resolveTargets(rule: ab.targetRule, params: ab.params, source: source, context: context, in: engine)
+            let suppress = ab.boolParam("suppressOnDeath")
+            let ignoreRes = ab.boolParam("ignoreResistances")
+            for t in targets {
+                if engine.board.piece(uid: t.uid) != nil {
+                    _ = applyDestroyEffect(source: source, targetUid: t.uid, suppressOnDeath: suppress, ignoreResistances: ignoreRes, in: engine)
+                }
+            }
+
+        case "heal":
+            let targets = resolveTargets(rule: ab.targetRule, params: ab.params, source: source, context: context, in: engine)
+            let overMax = ab.boolParam("overMax")
+            let capMax = ab.intParam("capMax")
+            let amount = max(1, ab.value)
+            for t in targets {
+                guard let idx = engine.board.pieces.firstIndex(where: { $0.uid == t.uid }),
+                      !engine.board.pieces[idx].hpIsInfinity else { continue }
+                let oldHP = engine.board.pieces[idx].hp
+                if overMax {
+                    engine.board.pieces[idx].hp += amount
+                    engine.board.pieces[idx].maxHP = max(engine.board.pieces[idx].maxHP, engine.board.pieces[idx].hp)
+                } else if let capMax {
+                    engine.board.pieces[idx].hp = min(max(capMax, oldHP), oldHP + amount)
+                } else {
+                    engine.board.pieces[idx].hp = min(engine.board.pieces[idx].maxHP, oldHP + amount)
+                }
+                let gained = engine.board.pieces[idx].hp - oldHP
+                if gained > 0 {
+                    engine.emitVFX("heal", at: engine.board.pieces[idx].pos, label: "+\(gained)")
+                    engine.appendLog("\(source.definition.displayName)が\(engine.board.pieces[idx].definition.displayName)を\(gained)回復", side: source.side)
+                }
+            }
+
+        case "fullHeal":
+            let targets = resolveTargets(rule: ab.targetRule, params: ab.params, source: source, context: context, in: engine)
+            for t in targets {
+                guard let idx = engine.board.pieces.firstIndex(where: { $0.uid == t.uid }),
+                      !engine.board.pieces[idx].hpIsInfinity else { continue }
+                let diff = engine.board.pieces[idx].maxHP - engine.board.pieces[idx].hp
+                if diff > 0 {
+                    engine.board.pieces[idx].hp = engine.board.pieces[idx].maxHP
+                    engine.emitVFX("heal", at: engine.board.pieces[idx].pos, label: "+\(diff)")
+                    engine.appendLog("\(engine.board.pieces[idx].definition.displayName)が全回復した", side: engine.board.pieces[idx].side)
+                }
+            }
+
+        case "modifyStats":
+            let targets = resolveTargets(rule: ab.targetRule, params: ab.params, source: source, context: context, in: engine)
+            let atkDelta = ab.intParam("atk") ?? 0
+            let defDelta = ab.intParam("def") ?? 0
+            let hpDelta = ab.intParam("hp") ?? 0
+            let maxHpDelta = ab.intParam("maxHp") ?? 0
+            let isTemp = ab.boolParam("temporary")
+            for t in targets {
+                guard let idx = engine.board.pieces.firstIndex(where: { $0.uid == t.uid }) else { continue }
+                if atkDelta != 0 && !engine.board.pieces[idx].atkIsInfinity {
+                    engine.board.pieces[idx].atk = max(0, engine.board.pieces[idx].atk + atkDelta)
+                    if isTemp {
+                        let prev = Int(engine.board.pieces[idx].customState["_tmpAtk"] ?? "0") ?? 0
+                        engine.board.pieces[idx].customState["_tmpAtk"] = String(prev + atkDelta)
+                    }
+                }
+                if defDelta != 0 && !engine.board.pieces[idx].defIsInfinity {
+                    engine.board.pieces[idx].def = max(0, engine.board.pieces[idx].def + defDelta)
+                    if isTemp {
+                        let prev = Int(engine.board.pieces[idx].customState["_tmpDef"] ?? "0") ?? 0
+                        engine.board.pieces[idx].customState["_tmpDef"] = String(prev + defDelta)
+                    }
+                }
+                if maxHpDelta != 0 && !engine.board.pieces[idx].hpIsInfinity {
+                    engine.board.pieces[idx].maxHP = max(1, engine.board.pieces[idx].maxHP + maxHpDelta)
+                }
+                if hpDelta != 0 && !engine.board.pieces[idx].hpIsInfinity {
+                    engine.board.pieces[idx].hp = max(1, engine.board.pieces[idx].hp + hpDelta)
+                }
+                let badge = defDelta > 0 ? "防+\(defDelta)" : (atkDelta > 0 ? "攻+\(atkDelta)" : (hpDelta > 0 ? "体+\(hpDelta)" : "変化"))
+                engine.emitVFX("buff", at: engine.board.pieces[idx].pos, label: badge)
+            }
+            if !targets.isEmpty {
+                engine.appendLog("\(source.definition.displayName)が周囲の能力を変化させた", side: source.side)
+            }
+
+        case "spawn":
+            executeSpawn(ab, source: source, context: context, in: engine)
+
+        case "transform":
+            if let chance = ab.intParam("chancePercent"), chance < 100 {
+                if engine.rng.nextInt(upperBound: 100) >= chance {
+                    return
+                }
+            }
+            let targets = resolveTargets(rule: ab.targetRule, params: ab.params, source: source, context: context, in: engine)
+            let rawInto = ab.stringParam("intoPieceId") ?? "official:piece:pawn"
+            let intoId = rawInto == "same" ? source.definitionId : rawInto
+            let sideParam = ab.stringParam("newSide")
+            let keepDef = ab.boolParam("keepTargetDef")
+            let always = ab.boolParam("alwaysTrigger")
+            for t in targets {
+                let targetSide: Side?
+                if ab.boolParam("keepSide") {
+                    targetSide = t.side
+                } else if sideParam == "self" {
+                    targetSide = source.side
+                } else if sideParam == "enemy" {
+                    targetSide = source.side.opposite
+                } else {
+                    targetSide = nil
+                }
+                _ = applyTransformEffect(
+                    source: source,
+                    targetUid: t.uid,
+                    intoDefinitionId: intoId,
+                    newSide: targetSide,
+                    alwaysTrigger: always,
+                    keepTargetDef: keepDef,
+                    in: engine
+                )
+            }
+
+        case "forcePromote":
+            let targets = resolveTargets(rule: ab.targetRule, params: ab.params, source: source, context: context, in: engine)
+            for t in targets {
+                _ = applyForcePromote(targetUid: t.uid, in: engine)
+            }
+
+        case "specialLogPulse":
+            if let interval = ab.intParam("intervalTurns"), interval > 0, engine.turn % interval != 0 {
                 return
             }
-            let kibouPos = kibou.pos
+            engine.emitVFX("buff", at: source.pos, label: "発動")
+            engine.appendLog("\(source.definition.displayName)の特殊能力が発動した", side: source.side)
+
+        case "customHook":
+            executeCustomHook(ab, source: source, context: context, in: engine)
+
+        default:
+            break
+        }
+    }
+
+    private static func executeSpawn(
+        _ ab: AbilityEntryDTO,
+        source: PieceInstance,
+        context: AbilityContext,
+        in engine: BattleEngine
+    ) {
+        let count = max(1, min(8, ab.value == 0 ? 1 : ab.value))
+        let sideParam = ab.stringParam("side")
+        let spawnSide: Side = (sideParam == "enemy") ? source.side.opposite : source.side
+
+        if let cost = ab.intParam("costHighestAllyHP"), cost > 0 {
+            let allies = engine.board.pieces.filter { $0.side == source.side && !$0.definition.isKing && !$0.hpIsInfinity }
+            if let idx = allies.max(by: { $0.hp < $1.hp }).flatMap({ cand in engine.board.pieces.firstIndex(where: { $0.uid == cand.uid }) }) {
+                engine.board.pieces[idx].hp = max(1, engine.board.pieces[idx].hp - cost)
+            }
+        }
+
+        let maxOnBoard = ab.intParam("maxOnBoard")
+        var spawnedCount = 0
+        for _ in 0..<count {
+            let resolvedId: String
+            if let pool = ab.stringParam("pool") {
+                if pool == "randomGold" {
+                    let golds = engine.pieceRepository.officialPieces.filter { $0.rarity == .gold && $0.acquisition == .pickable }
+                    resolvedId = engine.rng.pick(from: golds)?.id ?? "official:piece:gold"
+                } else {
+                    let pickables = engine.pieceRepository.officialPieces.filter { $0.acquisition == .pickable && !$0.isKing }
+                    resolvedId = engine.rng.pick(from: pickables)?.id ?? "official:piece:pawn"
+                }
+            } else {
+                let raw = ab.stringParam("pieceId") ?? "official:piece:pawn"
+                resolvedId = engine.pieceRepository.findDefinition(for: raw)?.id ?? "official:piece:pawn"
+            }
+
+            if let maxOnBoard {
+                let currentCount = engine.board.pieces.filter { $0.definitionId == resolvedId }.count
+                if currentCount >= maxOnBoard { break }
+            }
+
+            guard let spot = resolveSpawnPosition(rule: ab.targetRule, source: source, spawnSide: spawnSide, originPos: context.originPos, in: engine) else {
+                break
+            }
+            let spawned = engine.board.spawn(definitionId: resolvedId, side: spawnSide, at: spot, repository: engine.pieceRepository)
+            engine.emitVFX("buff", at: spot, label: spawned.definition.displayName)
+            spawnedCount += 1
+            triggerEnemyShinpanReaction(target: spawned, in: engine)
+        }
+        if spawnedCount > 0 {
+            let defName = ab.stringParam("pieceId").flatMap { engine.pieceRepository.findDefinition(for: $0)?.displayName } ?? "駒"
+            if ab.stringParam("pool") == nil {
+                engine.appendLog("\(source.definition.displayName)が\(defName)を\(spawnedCount)体生成した", side: source.side)
+            } else {
+                engine.appendLog("\(source.definition.displayName)が駒を\(spawnedCount)体召喚した", side: source.side)
+            }
+        }
+    }
+
+    private static func executeCustomHook(
+        _ ab: AbilityEntryDTO,
+        source: PieceInstance,
+        context: AbilityContext,
+        in engine: BattleEngine
+    ) {
+        let eventId = ab.stringParam("eventId") ?? ""
+        switch eventId {
+        case "umaya_kyuusei":
+            if let pos = firstEmptyAround(source.pos, in: engine.board) ?? firstEmptyTile(on: engine.board, preferredSide: source.side) {
+                _ = engine.board.spawn(definitionId: "official:piece:kyuusei", side: source.side, at: pos, repository: engine.pieceRepository)
+            }
+            engine.emitVFX("warning", at: source.pos, label: "救世")
+            engine.emitAudio("SE", slot: "se_warning")
+            if source.side == .enemy {
+                engine.forceDefeat(reason: "敵の馬屋が救世を生成！敗北…")
+            } else {
+                engine.forceVictory(reason: "自軍の馬屋が救世を生成！勝利！")
+            }
+
+        case "ippei_all_in":
+            let pct = max(1, min(99, ab.value == 0 ? 50 : ab.value))
+            if engine.rng.nextInt(upperBound: 100) < pct {
+                _ = applyTransformEffect(source: source, targetUid: source.uid, intoDefinitionId: "official:piece:naripei", newSide: source.side, alwaysTrigger: true, in: engine)
+            } else {
+                handleDestruction(deadUid: source.uid, killer: nil, suppressOnDeath: false, emitDestroyVFX: true, in: engine)
+            }
+
+        case "nabeatsu_switch":
+            let triggerNum = ab.value == 0 ? 3 : ab.value
+            let matches = (engine.turn % triggerNum == 0) || String(engine.turn).contains("3")
+            if matches, let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) {
+                let bonus = triggerNum
+                engine.board.pieces[idx].atk += bonus
+                engine.board.pieces[idx].customState["_nabeBonus"] = String(bonus)
+                engine.emitVFX("buff", at: source.pos, label: "攻+\(bonus)")
+            }
+
+        case "nabeatsu_reset":
+            if let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }),
+               let raw = engine.board.pieces[idx].customState.removeValue(forKey: "_nabeBonus"),
+               let bonus = Int(raw) {
+                engine.board.pieces[idx].atk = max(0, engine.board.pieces[idx].atk - bonus)
+            }
+
+        case "shuushiki_set_kings_1":
+            for idx in engine.board.pieces.indices where engine.board.pieces[idx].definition.isKing {
+                engine.board.pieces[idx].hp = 1
+                engine.emitVFX("warning", at: engine.board.pieces[idx].pos, label: "HP1")
+            }
+            engine.appendLog("両王城の体力が1になった", side: source.side)
+
+        case "kamikaze_70pct":
+            let pct = max(1, min(99, ab.value == 0 ? 70 : ab.value))
+            if engine.rng.nextInt(upperBound: 100) < pct,
+               let ek = engine.board.pieces.first(where: { $0.side != source.side && $0.definition.isKing }) {
+                let dmg = max(1, ek.hp - 1)
+                _ = applyDamageEffect(source: source, targetUid: ek.uid, damage: dmg, ignoreDefense: true, hitsKing: true, suppressOnDeath: false, in: engine)
+                engine.appendLog("神風が敵王城に大打撃を与えた！", side: source.side)
+            } else {
+                engine.appendLog("神風は失敗に終わった", side: source.side)
+                handleDestruction(deadUid: source.uid, killer: nil, suppressOnDeath: false, emitDestroyVFX: true, in: engine)
+            }
+
+        case "bakuma_attach_bombs":
+            for idx in engine.board.pieces.indices where engine.board.pieces[idx].side != source.side && !engine.board.pieces[idx].definition.isKing {
+                engine.board.pieces[idx].customState["_bomb"] = "1"
+                engine.emitVFX("warning", at: engine.board.pieces[idx].pos, label: "爆弾")
+            }
+
+        case "bakuma_detonate_bombs":
+            let targets = engine.board.pieces.filter { $0.side != source.side && $0.customState["_bomb"] == "1" }
+            for t in targets {
+                _ = applyDamageEffect(source: source, targetUid: t.uid, damage: 2, ignoreDefense: true, hitsKing: false, suppressOnDeath: false, in: engine)
+            }
+
+        case "bakuma_clear_bombs":
+            for idx in engine.board.pieces.indices where engine.board.pieces[idx].side != source.side {
+                engine.board.pieces[idx].customState.removeValue(forKey: "_bomb")
+            }
+
+        case "bakudan_explode":
+            let targets = engine.board.pieces.filter { $0.uid != source.uid && isAdjacent1($0.pos, source.pos) }
+            for t in targets {
+                _ = applyDamageEffect(source: source, targetUid: t.uid, damage: 3, ignoreDefense: true, hitsKing: true, suppressOnDeath: false, in: engine)
+            }
+            handleDestruction(deadUid: source.uid, killer: nil, suppressOnDeath: false, emitDestroyVFX: true, in: engine)
+
+        case "anzai_save":
+            _ = tryTriggerAnzaiSave(forKingSide: source.side, in: engine)
+
+        case "kaiji_check_promote":
+            if source.hp <= 1 || engine.turn >= 4 {
+                _ = applyForcePromote(targetUid: source.uid, in: engine)
+            }
+
+        case "tokai_zero_numadai_def":
+            for idx in engine.board.pieces.indices where engine.board.pieces[idx].side != source.side && engine.board.pieces[idx].definitionId == "official:piece:numadai" {
+                engine.board.pieces[idx].def = 0
+                engine.emitVFX("buff", at: engine.board.pieces[idx].pos, label: "防0")
+            }
+
+        case "gon_janken":
+            if engine.turn >= 5 {
+                _ = applyForcePromote(targetUid: source.uid, in: engine)
+            } else if let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) {
+                let roll = engine.rng.nextInt(upperBound: 3)
+                if roll == 0 {
+                    engine.board.pieces[idx].atk += 1
+                    engine.emitVFX("buff", at: source.pos, label: "攻+1")
+                }
+            }
+
+        case "iwami_cashout":
+            if let kIdx = engine.board.pieces.firstIndex(where: { $0.side == source.side && $0.definition.isKing }) {
+                engine.board.pieces[kIdx].hp += 3
+                engine.board.pieces[kIdx].maxHP = max(engine.board.pieces[kIdx].maxHP, engine.board.pieces[kIdx].hp)
+                engine.emitVFX("heal", at: engine.board.pieces[kIdx].pos, label: "+3")
+            }
+
+        case "tekkou_randomize":
+            if let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) {
+                engine.board.pieces[idx].atk = 1 + engine.rng.nextInt(upperBound: 5)
+                engine.board.pieces[idx].def = 1 + engine.rng.nextInt(upperBound: 5)
+                engine.emitVFX("buff", at: source.pos, label: "変動")
+            }
+
+        case "maka_buff":
+            if engine.turn % 3 == 0, let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) {
+                engine.board.pieces[idx].atk += 1
+                engine.board.pieces[idx].def += 1
+                engine.emitVFX("buff", at: source.pos, label: "+1")
+            }
+
+        case "shinpan_bribe_and_duel":
+            if let enemyJudge = engine.board.pieces.first(where: { $0.side != source.side && $0.definitionId == "official:piece:shinpan" }) {
+                engine.board.remove(uid: enemyJudge.uid)
+                engine.board.remove(uid: source.uid)
+                engine.appendLog("審判同士が対決し相打ちになった", side: source.side)
+            }
+
+        case "onin_ambush":
+            if let spot = firstEmptyTile(on: engine.board, preferredSide: source.side.opposite),
+               let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) {
+                engine.board.pieces[idx].pos = spot
+                engine.emitVFX("buff", at: spot, label: "潜伏")
+            }
+
+        case "pay_highest_ally_hp":
+            let cost = max(1, ab.value)
+            let allies = engine.board.pieces.filter { $0.side == source.side && $0.uid != source.uid && !$0.hpIsInfinity }
+            if let target = allies.filter({ !$0.definition.isKing }).max(by: { $0.hp < $1.hp }) ?? allies.max(by: { $0.hp < $1.hp }),
+               let idx = engine.board.pieces.firstIndex(where: { $0.uid == target.uid }) {
+                engine.board.pieces[idx].hp = max(1, engine.board.pieces[idx].hp - cost)
+                engine.emitVFX("attack_hit", at: engine.board.pieces[idx].pos, label: "-\(cost)")
+            }
+
+        case "univa_upkeep":
+            let usagimeCount = engine.board.pieces.filter { $0.side == source.side && $0.definitionId == "official:piece:usagime" }.count
+            let upkeep = 1 + usagimeCount
+            if let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) {
+                engine.board.pieces[idx].hp -= upkeep
+                if engine.board.pieces[idx].hp <= 0 {
+                    handleDestruction(deadUid: source.uid, killer: nil, suppressOnDeath: false, emitDestroyVFX: true, in: engine)
+                }
+            }
+
+        case "univa_collapse":
+            let shinshis = engine.board.pieces.filter { $0.side == source.side && $0.definitionId == "official:piece:shinshi" }
+            for s in shinshis {
+                _ = applyTransformEffect(source: source, targetUid: s.uid, intoDefinitionId: "official:piece:haijin", newSide: source.side.opposite, alwaysTrigger: true, in: engine)
+            }
+            let fishers = engine.board.pieces.filter { $0.side == source.side && ($0.definitionId == "official:piece:ryoushi" || $0.definitionId == "official:piece:usagime") }
+            for f in fishers {
+                _ = applyDestroyEffect(source: source, targetUid: f.uid, suppressOnDeath: false, ignoreResistances: true, in: engine)
+            }
+
+        case "shinshi_donate":
+            let cost = max(1, ab.value == 0 ? 2 : ab.value)
+            guard let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) else { return }
+            if let univaIdx = engine.board.pieces.firstIndex(where: { $0.side == source.side && $0.definitionId == "official:piece:univa" }) {
+                engine.board.pieces[univaIdx].hp += cost
+                engine.board.pieces[univaIdx].maxHP = max(engine.board.pieces[univaIdx].maxHP, engine.board.pieces[univaIdx].hp)
+                engine.emitVFX("heal", at: engine.board.pieces[univaIdx].pos, label: "+\(cost)")
+            }
+            engine.board.pieces[idx].hp -= cost
+            if engine.board.pieces[idx].hp <= 0 {
+                let deathPos = engine.board.pieces[idx].pos
+                let side = engine.board.pieces[idx].side
+                engine.board.remove(uid: source.uid)
+                // 漁師と海を生成（海が存在しない場合のみ）
+                if !engine.board.pieces.contains(where: { $0.side == side && $0.definitionId == "official:piece:umi" }),
+                   let seaSpot = firstEmptyAround(deathPos, in: engine.board) ?? firstEmptyTile(on: engine.board, preferredSide: side) {
+                    _ = engine.board.spawn(definitionId: "official:piece:umi", side: side, at: seaSpot, repository: engine.pieceRepository)
+                }
+                let fisherSpot = engine.board.piece(at: deathPos) == nil ? deathPos : (firstEmptyAround(deathPos, in: engine.board) ?? firstEmptyTile(on: engine.board, preferredSide: side))
+                if let fisherSpot {
+                    _ = engine.board.spawn(definitionId: "official:piece:ryoushi", side: side, at: fisherSpot, repository: engine.pieceRepository)
+                    engine.emitVFX("transform", at: fisherSpot, label: "漁師")
+                    engine.appendLog("紳士が漁師に転生した！", side: side)
+                }
+            }
+
+        case "ryoushi_check_sea":
+            let hasSea = engine.board.pieces.contains { $0.side == source.side && $0.definitionId == "official:piece:umi" }
+            if !hasSea {
+                handleDestruction(deadUid: source.uid, killer: nil, suppressOnDeath: false, emitDestroyVFX: true, in: engine)
+            }
+
+        case "roukyuu_flip_side":
+            if let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) {
+                engine.board.pieces[idx].side = source.side.opposite
+                engine.emitVFX("transform", at: source.pos, label: "反転")
+            }
+
+        case "curse_chain_vanish":
+            let others = engine.board.pieces.filter { $0.side == source.side && $0.definitionId == "official:piece:curse" }
+            for o in others {
+                engine.board.remove(uid: o.uid)
+            }
+
+        case "oppen_doom":
+            engine.emitVFX("warning", at: source.pos, label: "最終兵器")
+            engine.emitAudio("SE", slot: "se_warning")
+            engine.appendLog("乙変の最終兵器が発動した！", side: source.side)
+            let targets = engine.board.pieces.filter { $0.side != source.side && !$0.definition.isKing }.sorted { sortKey($0) < sortKey($1) }
+            for t in targets {
+                let destroyed = applyDestroyEffect(source: source, targetUid: t.uid, suppressOnDeath: true, ignoreResistances: false, in: engine)
+                if !destroyed && engine.board.piece(uid: t.uid) != nil {
+                    _ = applyDamageEffect(source: source, targetUid: t.uid, damage: 99, ignoreDefense: true, hitsKing: false, suppressOnDeath: true, in: engine)
+                }
+            }
+
+        case "sennou_convert":
+            guard let target = context.target,
+                  let tIdx = engine.board.pieces.firstIndex(where: { $0.uid == target.uid }),
+                  !target.definition.isKing,
+                  !target.resistances.contains(.effectImmune),
+                  !target.resistances.contains(.transformImmune) else { return }
+            if let sIdx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) {
+                engine.board.pieces[sIdx].customState["_usedOnce"] = "1"
+            }
+            engine.board.pieces[tIdx].side = source.side
+            engine.emitVFX("transform", at: target.pos, label: "洗脳")
+            engine.emitAudio("SE", slot: "se_transform")
+            engine.appendLog("\(target.definition.displayName)を味方に引き込んだ！", side: source.side)
+
+        case "fujii_awaken_honshogi":
+            let map: [String: String] = [
+                "official:piece:pawn": "official:piece:true_pawn",
+                "official:piece:lance": "official:piece:true_lance",
+                "official:piece:knight": "official:piece:true_knight",
+                "official:piece:silver": "official:piece:true_silver",
+                "official:piece:gold": "official:piece:true_gold",
+                "official:piece:bishop": "official:piece:true_bishop",
+                "official:piece:rook": "official:piece:true_rook"
+            ]
+            let candidates = engine.board.pieces.filter { $0.side == source.side && map[$0.definitionId] != nil }
+            if let pick = engine.rng.pick(from: candidates), let nextId = map[pick.definitionId] {
+                _ = applyTransformEffect(source: source, targetUid: pick.uid, intoDefinitionId: nextId, newSide: source.side, alwaysTrigger: true, in: engine)
+            }
+
+        case "genkin_pickup":
+            if let mover = context.target,
+               let mIdx = engine.board.pieces.firstIndex(where: { $0.uid == mover.uid }) {
+                engine.board.pieces[mIdx].atk += 1
+                engine.board.pieces[mIdx].hp += 2
+                engine.board.pieces[mIdx].maxHP = max(engine.board.pieces[mIdx].maxHP, engine.board.pieces[mIdx].hp)
+                engine.board.remove(uid: source.uid)
+                engine.emitVFX("heal", at: mover.pos, label: "+2")
+            }
+
+        case "cannon_charm_female":
+            if engine.rng.nextInt(upperBound: 100) < 50 {
+                let adj = engine.board.pieces.filter { $0.side != source.side && !$0.definition.isKing && isAdjacent1($0.pos, source.pos) && !$0.resistances.contains(.effectImmune) }
+                if let victim = engine.rng.pick(from: adj), let vIdx = engine.board.pieces.firstIndex(where: { $0.uid == victim.uid }) {
+                    engine.board.pieces[vIdx].side = source.side
+                    engine.emitVFX("transform", at: victim.pos, label: "魅了")
+                }
+            }
+
+        case "spawn_poison_swamp":
+            if let pos = context.originPos {
+                engine.board.setTileStatus("毒沼", at: pos, turns: 99)
+                engine.appendLog("毒沼が発生した", side: source.side)
+            }
+
+        case "mashou_charm_males":
+            if engine.rng.nextInt(upperBound: 100) < 30 {
+                let nearby = engine.board.pieces.filter {
+                    $0.side != source.side && !$0.definition.isKing && chebyshev($0.pos, source.pos) <= 3 && !$0.resistances.contains(.effectImmune)
+                }
+                if let victim = engine.rng.pick(from: nearby), let vIdx = engine.board.pieces.firstIndex(where: { $0.uid == victim.uid }) {
+                    engine.board.pieces[vIdx].side = source.side
+                    engine.emitVFX("transform", at: victim.pos, label: "魅了")
+                }
+            }
+
+        case "jashin_sacrifice":
+            let sacrifices = engine.board.pieces.filter { $0.side == source.side && $0.uid != source.uid && isAdjacent1($0.pos, source.pos) }
+            for s in sacrifices { engine.board.remove(uid: s.uid) }
+            if !sacrifices.isEmpty, let ek = engine.board.pieces.first(where: { $0.side != source.side && $0.definition.isKing }) {
+                _ = applyDamageEffect(source: source, targetUid: ek.uid, damage: 10, ignoreDefense: true, hitsKing: true, suppressOnDeath: false, in: engine)
+            }
+
+        case "seishin_sacrifice":
+            let sacrifices = engine.board.pieces.filter { $0.side == source.side && $0.uid != source.uid && isAdjacent1($0.pos, source.pos) }
+            for s in sacrifices { engine.board.remove(uid: s.uid) }
+            if !sacrifices.isEmpty, let kIdx = engine.board.pieces.firstIndex(where: { $0.side == source.side && $0.definition.isKing }) {
+                engine.board.pieces[kIdx].hp += 10
+                engine.board.pieces[kIdx].maxHP = max(engine.board.pieces[kIdx].maxHP, engine.board.pieces[kIdx].hp)
+                engine.emitVFX("heal", at: engine.board.pieces[kIdx].pos, label: "+10")
+            }
+
+        case "kibou_awaken":
+            guard source.customState["_awakened"] != "1" else { return }
+            if let kIdx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) {
+                engine.board.pieces[kIdx].customState["_awakened"] = "1"
+            }
+            let kibouPos = source.pos
             engine.emitVFX("warning", at: kibouPos, label: "希望覚醒")
             engine.emitAudio("SE", slot: "se_warning")
-            setBGMOverride(trackId: "bgm_override_hope", sourcePieceId: kibou.definitionId, in: engine)
+            setBGMOverride(trackId: "bgm_override_hope", sourcePieceId: source.definitionId, in: engine)
 
-            // 全味方駒（王城と希望自身を除く）を破壊
             let alliesToClear = engine.board.pieces.filter {
-                $0.side == .player && !$0.definition.isKing && $0.uid != kibou.uid
+                $0.side == source.side && !$0.definition.isKing && $0.uid != source.uid
             }
             for ally in alliesToClear {
                 engine.board.remove(uid: ally.uid)
             }
 
-            // 王城HPを +99 回復（初期HP 1 想定で 100 へ、それ以上ならそのまま +99）
-            if let kingIdx = engine.board.pieces.firstIndex(where: { $0.side == .player && $0.definition.isKing }) {
+            if let kingIdx = engine.board.pieces.firstIndex(where: { $0.side == source.side && $0.definition.isKing }) {
                 let kingPos = engine.board.pieces[kingIdx].pos
                 let targetHP = max(100, engine.board.pieces[kingIdx].hp + 99)
                 engine.board.pieces[kingIdx].hp = targetHP
                 engine.board.pieces[kingIdx].maxHP = max(engine.board.pieces[kingIdx].maxHP, targetHP)
                 engine.emitVFX("heal", at: kingPos, label: "+99")
-                engine.appendLog("希望が王城を99回復！（HP \(targetHP)）", side: .player)
+                engine.appendLog("希望が王城を99回復した！", side: source.side)
             }
 
-            // 希望周囲1マス優先 → 空きがなければ近接空きマス探索フォールバック
             let heroes = [
                 "official:piece:ichigeki",
                 "official:piece:gojou",
@@ -1087,112 +1728,305 @@ public enum AbilityEngine {
             ]
             for heroId in heroes {
                 if let spawnPos = firstEmptyAround(kibouPos, in: engine.board) ?? nearestEmptyTile(to: kibouPos, on: engine.board) {
-                    _ = engine.board.spawn(definitionId: heroId, side: .player, at: spawnPos, repository: engine.pieceRepository)
+                    _ = engine.board.spawn(definitionId: heroId, side: source.side, at: spawnPos, repository: engine.pieceRepository)
                     engine.emitVFX("buff", at: spawnPos, label: "降臨")
                 }
             }
-            engine.appendLog("希望に満ち溢れた！一撃・五条・葬送・勇次が降臨！", side: .player)
+            engine.appendLog("希望に満ち溢れた！四英雄が降臨した！", side: source.side)
+
+        case "kyoka_6hits_strip":
+            guard let idx = engine.board.pieces.firstIndex(where: { $0.uid == source.uid }) else { return }
+            let hits = (Int(engine.board.pieces[idx].customState["_hitsTaken"] ?? "0") ?? 0) + 1
+            engine.board.pieces[idx].customState["_hitsTaken"] = String(hits)
+            if hits >= max(1, ab.value) {
+                engine.board.pieces[idx].resistances.remove(.damageImmune)
+                engine.board.pieces[idx].resistances.remove(.effectImmune)
+                engine.emitVFX("warning", at: source.pos, label: "装甲解除")
+                engine.appendLog("\(source.definition.displayName)の耐性が解除された！", side: source.side)
+            }
 
         default:
             break
         }
     }
 
-    private static func handleRegularSpawners(in engine: BattleEngine) {
-        // 1ラウンドに1回（自手番開始時）のみ発火させるガード
-        guard engine.currentSide == .player else { return }
-        if engine.turn % 2 == 0 {
-            let stables = engine.board.pieces.filter {
-                $0.definitionId == "official:piece:stable" || $0.definitionId == "stable"
-            }.sorted { sortKey($0) < sortKey($1) }
-            for st in stables {
-                if let open = firstEmptyCardinal(st.pos, in: engine.board) {
-                    _ = engine.board.spawn(definitionId: "official:piece:wild_horse", side: st.side, at: open, repository: engine.pieceRepository)
-                    engine.appendLog("厩舎が暴馬を生成！")
-                }
-            }
+    private static func tryTriggerAnzaiSave(forKingSide side: Side, in engine: BattleEngine) -> Bool {
+        guard let anzai = engine.board.pieces.first(where: { $0.side == side && $0.definitionId == "official:piece:anzai" }) else {
+            return false
         }
-        let cannons = engine.board.pieces.filter { $0.definitionId == "official:piece:cannon_platform" }.sorted { sortKey($0) < sortKey($1) }
-        for c in cannons {
-            let dy = c.side == .player ? -1 : 1
-            let front = BoardPos(x: c.pos.x, y: c.pos.y + dy)
-            if engine.board.isInside(front) && engine.board.piece(at: front) == nil {
-                _ = engine.board.spawn(definitionId: "official:piece:lance", side: c.side, at: front, repository: engine.pieceRepository)
-            }
+        engine.board.remove(uid: anzai.uid)
+        engine.emitVFX("guts", at: anzai.pos, label: "身代わり")
+        engine.emitAudio("SE", slot: "se_guts")
+        engine.appendLog("安西が王城の身代わりとなった！", side: side)
+        return true
+    }
+
+    private static func triggerEnemyShinpanReaction(target: PieceInstance, in engine: BattleEngine) {
+        if target.definition.isKing || target.resistances.contains(.effectImmune) { return }
+        if let enemyJudge = engine.board.pieces.first(where: { $0.side != target.side && $0.definitionId == "official:piece:shinpan" }) {
+            runAbilities(trigger: "onEnemySpawnOrTransform", source: enemyJudge, context: AbilityContext(target: target), in: engine)
         }
     }
 
-    // MARK: - ターン終了時イベント（葬送ビーム・帯子・勇次・真銀・不沈）
+    // MARK: - ターゲット・配置解決
 
-    public static func runTurnEndEvents(in engine: BattleEngine) {
-        guard engine.phase == .battle else { return }
-        let snapshot = engine.board.pieces.sorted { sortKey($0) < sortKey($1) }
+    private static func resolveTargets(
+        rule: String,
+        params: [String: String]?,
+        source: PieceInstance,
+        context: AbilityContext,
+        in engine: BattleEngine
+    ) -> [PieceInstance] {
+        let sideFilter = params?["side"]
+        let onlyName = params?["onlyName"]
+        let targetName = params?["targetName"]
+        let excludeKing = params?["excludeKing"] == "true" || params?["excludeKing"] == "1"
+        let onlyKing = params?["onlyKing"] == "true" || params?["onlyKing"] == "1"
+        let excludeSelf = params?["excludeSelf"] == "true" || params?["excludeSelf"] == "1"
+        let includeSelf = params?["includeSelf"] == "true" || params?["includeSelf"] == "1"
+        let includeKing = params?["includeKing"] == "true" || params?["includeKing"] == "1"
+        let inOwnZone = params?["inOwnZone"] == "true" || params?["inOwnZone"] == "1"
+        let onlyPromotable = params?["onlyPromotable"] == "true" || params?["onlyPromotable"] == "1"
+        let blockedByAlly = params?["blockedByAlly"] == "true" || params?["blockedByAlly"] == "1"
+        let pickHighestHP = params?["pickHighestHP"] == "true" || params?["pickHighestHP"] == "1"
+        let randomCount = params?["randomCount"].flatMap { Int($0) }
 
-        for piece in snapshot {
-            guard engine.phase == .battle else { return }
-            guard let liveIdx = engine.board.pieces.firstIndex(where: { $0.uid == piece.uid }) else { continue }
-            let live = engine.board.pieces[liveIdx]
+        var list: [PieceInstance] = []
+        let forwardY = source.side == .player ? -1 : 1
 
-            switch live.definitionId {
-            case "official:piece:sousou":
-                // 葬送: ターン終了時に前方直線の敵全て（敵王城にも命中）に 99 ダメージ効果
-                let stepY = live.side == .player ? -1 : 1
-                var cy = live.pos.y + stepY
-                var hitAny = false
-                while cy >= 0 && cy < engine.board.height {
-                    let pos = BoardPos(x: live.pos.x, y: cy)
-                    if let target = engine.board.piece(at: pos), target.side != live.side {
-                        hitAny = true
-                        _ = applyDamageEffect(
-                            source: live,
-                            targetUid: target.uid,
-                            damage: 99,
-                            ignoreDefense: true,
-                            hitsKing: true,
-                            suppressOnDeath: false,
-                            vfxProfile: "beam_cyan_white",
-                            in: engine
-                        )
-                    }
-                    cy += stepY
-                }
-                if hitAny {
-                    engine.checkMatchEndAfterAction(lastAttackerSide: live.side, lastDefenderSide: live.side.opposite)
-                }
+        switch rule {
+        case "self":
+            if let live = engine.board.piece(uid: source.uid) { list = [live] }
 
-            case "official:piece:obiko":
-                // 帯子: 毎ターン終了時、敵「聖帝」へ防御無視 2 ダメージ
-                if let seitei = engine.board.pieces.first(where: { $0.side != live.side && $0.definitionId == "official:piece:seitei" }) {
-                    _ = applyDamageEffect(source: live, targetUid: seitei.uid, damage: 2, ignoreDefense: true, hitsKing: false, suppressOnDeath: false, in: engine)
-                    engine.checkMatchEndAfterAction(lastAttackerSide: live.side, lastDefenderSide: seitei.side)
-                }
+        case "target":
+            if let t = context.target, let live = engine.board.piece(uid: t.uid) { list = [live] }
 
-            case "official:piece:yuuji":
-                // 勇次: 毎ターン終了時に全ステータス +1
-                engine.board.pieces[liveIdx].atk += 1
-                engine.board.pieces[liveIdx].def += 1
-                engine.board.pieces[liveIdx].hp += 1
-                engine.board.pieces[liveIdx].maxHP += 1
-                engine.emitVFX("buff", at: live.pos, label: "+1")
+        case "killer", "attacker":
+            if let k = context.killer ?? context.target, let live = engine.board.piece(uid: k.uid) { list = [live] }
 
-            case "official:piece:shingin":
-                // 真銀: 毎ターン終了時 HP +1（maxHP 上限）
-                if live.hp < live.maxHP {
-                    engine.board.pieces[liveIdx].hp += 1
-                    engine.emitVFX("heal", at: live.pos, label: "+1")
-                }
+        case "allyKing":
+            if let k = engine.board.pieces.first(where: { $0.side == source.side && $0.definition.isKing }) { list = [k] }
 
-            case "official:piece:fuchin":
-                // 不沈: 毎ターン HP +1（上限5）、ATK +1
-                if live.hp < 5 {
-                    engine.board.pieces[liveIdx].hp += 1
-                }
-                engine.board.pieces[liveIdx].atk += 1
-                engine.emitVFX("heal", at: live.pos, label: "+1")
+        case "enemyKing":
+            if let k = engine.board.pieces.first(where: { $0.side != source.side && $0.definition.isKing }) { list = [k] }
 
-            default:
-                break
+        case "around1", "around2", "around3", "around4":
+            let r = Int(rule.suffix(1)) ?? 1
+            list = engine.board.pieces.filter { p in
+                if p.uid == source.uid && !includeSelf { return false }
+                return chebyshev(p.pos, source.pos) <= r
             }
+
+        case "cardinal1":
+            list = engine.board.pieces.filter { p in
+                let d = abs(p.pos.x - source.pos.x) + abs(p.pos.y - source.pos.y)
+                return d == 1
+            }
+
+        case "front1":
+            let pos = BoardPos(x: source.pos.x, y: source.pos.y + forwardY)
+            if let p = engine.board.piece(at: pos) { list = [p] }
+
+        case "leftRight1":
+            for dx in [-1, 1] {
+                if let p = engine.board.piece(at: BoardPos(x: source.pos.x + dx, y: source.pos.y)) { list.append(p) }
+            }
+
+        case "forward2":
+            for k in 1...2 {
+                if let p = engine.board.piece(at: BoardPos(x: source.pos.x, y: source.pos.y + forwardY * k)) { list.append(p) }
+            }
+
+        case "forwardRow3":
+            for dx in -1...1 {
+                if let p = engine.board.piece(at: BoardPos(x: source.pos.x + dx, y: source.pos.y + forwardY)) { list.append(p) }
+            }
+
+        case "forwardFirstEnemy":
+            var cy = source.pos.y + forwardY
+            while cy >= 0 && cy < engine.board.height {
+                if let p = engine.board.piece(at: BoardPos(x: source.pos.x, y: cy)) {
+                    if p.side == source.side && blockedByAlly { break }
+                    if p.side != source.side { list = [p]; break }
+                }
+                cy += forwardY
+            }
+
+        case "forwardLine":
+            var cy = source.pos.y + forwardY
+            while cy >= 0 && cy < engine.board.height {
+                if let p = engine.board.piece(at: BoardPos(x: source.pos.x, y: cy)) {
+                    if params?["hitsAllies"] == "true" || sideFilter == "all" || p.side != source.side {
+                        list.append(p)
+                    }
+                }
+                cy += forwardY
+            }
+
+        case "orthogonal":
+            let dirs = [(0, -1), (0, 1), (-1, 0), (1, 0)]
+            for (dx, dy) in dirs {
+                var cx = source.pos.x + dx
+                var cy = source.pos.y + dy
+                while engine.board.isInside(BoardPos(x: cx, y: cy)) {
+                    if let p = engine.board.piece(at: BoardPos(x: cx, y: cy)) { list.append(p) }
+                    cx += dx; cy += dy
+                }
+            }
+
+        case "diagonal":
+            let dirs = [(-1, -1), (1, -1), (-1, 1), (1, 1)]
+            for (dx, dy) in dirs {
+                var cx = source.pos.x + dx
+                var cy = source.pos.y + dy
+                while engine.board.isInside(BoardPos(x: cx, y: cy)) {
+                    if let p = engine.board.piece(at: BoardPos(x: cx, y: cy)) { list.append(p) }
+                    cx += dx; cy += dy
+                }
+            }
+
+        case "effectRange":
+            for off in source.definition.effectRange {
+                let dx = source.side == .enemy ? -off.dx : off.dx
+                let dy = source.side == .enemy ? -off.dy : off.dy
+                if let p = engine.board.piece(at: BoardPos(x: source.pos.x + dx, y: source.pos.y + dy)) { list.append(p) }
+            }
+
+        case "allAllies":
+            list = engine.board.pieces.filter { $0.side == source.side && (includeKing || !$0.definition.isKing) }
+
+        case "allEnemies":
+            list = engine.board.pieces.filter { $0.side != source.side }
+
+        case "allNonKings":
+            list = engine.board.pieces.filter { !$0.definition.isKing }
+
+        case "randomAlly":
+            list = engine.board.pieces.filter { $0.side == source.side && $0.uid != source.uid }
+
+        case "randomEnemy":
+            list = engine.board.pieces.filter { $0.side != source.side }
+
+        case "namedEnemy":
+            if let name = targetName {
+                list = engine.board.pieces.filter { $0.side != source.side && $0.definition.displayName == name }
+            }
+
+        case "ownZoneEnemies":
+            list = engine.board.pieces.filter { $0.side != source.side && isInOwnTerritory($0.pos, relativeTo: source.side, height: engine.board.height) }
+
+        case "enemyZoneAll":
+            list = engine.board.pieces.filter { isInOpponentTerritory($0.pos, relativeTo: source.side, height: engine.board.height) }
+
+        case "allyZone":
+            list = engine.board.pieces.filter { isInOwnTerritory($0.pos, relativeTo: source.side, height: engine.board.height) }
+
+        case "enemyZone":
+            list = engine.board.pieces.filter { isInOpponentTerritory($0.pos, relativeTo: source.side, height: engine.board.height) }
+
+        case "frontLine":
+            let lineY = source.side == .player ? max(0, source.pos.y - 2) : min(engine.board.height - 1, source.pos.y + 2)
+            list = engine.board.pieces.filter { abs($0.pos.y - lineY) <= 1 }
+
+        default:
+            break
+        }
+
+        // 共通フィルタ適用
+        if let sideFilter {
+            if sideFilter == "enemy" {
+                list = list.filter { $0.side != source.side }
+            } else if sideFilter == "ally" {
+                list = list.filter { $0.side == source.side }
+            }
+        }
+        if let onlyName {
+            list = list.filter { $0.definition.displayName == onlyName }
+        }
+        if excludeKing {
+            list = list.filter { !$0.definition.isKing }
+        }
+        if onlyKing {
+            list = list.filter { $0.definition.isKing }
+        }
+        if excludeSelf {
+            list = list.filter { $0.uid != source.uid }
+        }
+        if inOwnZone {
+            list = list.filter { isInOwnTerritory($0.pos, relativeTo: source.side, height: engine.board.height) }
+        }
+        if onlyPromotable {
+            list = list.filter { $0.definition.promotesTo != nil && !$0.resistances.contains(.promoteImmune) }
+        }
+
+        list.sort { sortKey($0) < sortKey($1) }
+
+        if pickHighestHP, let maxHP = list.max(by: { $0.hp < $1.hp }) {
+            return [maxHP]
+        }
+        if let randomCount, randomCount > 0 {
+            var pool = list
+            var picked: [PieceInstance] = []
+            for _ in 0..<min(randomCount, pool.count) {
+                let idx = engine.rng.nextInt(upperBound: pool.count)
+                picked.append(pool.remove(at: idx))
+            }
+            return picked
+        }
+        if (rule == "randomAlly" || rule == "randomEnemy") && !list.isEmpty {
+            return engine.rng.pick(from: list).map { [$0] } ?? []
+        }
+        return list
+    }
+
+    private static func resolveSpawnPosition(
+        rule: String,
+        source: PieceInstance,
+        spawnSide: Side,
+        originPos: BoardPos?,
+        in engine: BattleEngine
+    ) -> BoardPos? {
+        let board = engine.board
+        switch rule {
+        case "originPos":
+            if let originPos, board.isInside(originPos), board.piece(at: originPos) == nil { return originPos }
+            return firstEmptyAround(source.pos, in: board)
+        case "front1":
+            let dy = source.side == .player ? -1 : 1
+            let p = BoardPos(x: source.pos.x, y: source.pos.y + dy)
+            return (board.isInside(p) && board.piece(at: p) == nil) ? p : nil
+        case "leftRight1":
+            for dx in [-1, 1] {
+                let p = BoardPos(x: source.pos.x + dx, y: source.pos.y)
+                if board.isInside(p) && board.piece(at: p) == nil { return p }
+            }
+            return nil
+        case "cardinal1":
+            return firstEmptyCardinal(source.pos, in: board)
+        case "around1":
+            return firstEmptyAround(source.pos, in: board)
+        case "around2":
+            return firstEmptyRadius(source.pos, radius: 2, in: board)
+        case "allyKingAround":
+            if let king = board.pieces.first(where: { $0.side == spawnSide && $0.definition.isKing }) {
+                return firstEmptyAround(king.pos, in: board) ?? firstEmptyTile(on: board, preferredSide: spawnSide)
+            }
+            return firstEmptyTile(on: board, preferredSide: spawnSide)
+        case "allyZone":
+            return firstEmptyTile(on: board, preferredSide: source.side)
+        case "enemyZone":
+            return firstEmptyTile(on: board, preferredSide: source.side.opposite)
+        case "randomEmpty":
+            var empties: [BoardPos] = []
+            for y in 0..<board.height {
+                for x in 0..<board.width {
+                    let p = BoardPos(x: x, y: y)
+                    if board.piece(at: p) == nil { empties.append(p) }
+                }
+            }
+            return engine.rng.pick(from: empties)
+        default:
+            return firstEmptyAround(source.pos, in: board) ?? firstEmptyTile(on: board, preferredSide: spawnSide)
         }
     }
 
@@ -1201,13 +2035,16 @@ public enum AbilityEngine {
     public static func setBGMOverride(trackId: String, sourcePieceId: String, in engine: BattleEngine) {
         engine.activeBGMOverride = BGMOverride(trackId: trackId, sourcePieceId: sourcePieceId, appliedAtTurn: engine.turn)
         engine.emitAudio("BGM", slot: trackId)
-        engine.appendLog("BGM 変更: \(trackId)")
     }
 
     // MARK: - 座標ヘルパー
 
+    private static func chebyshev(_ a: BoardPos, _ b: BoardPos) -> Int {
+        max(abs(a.x - b.x), abs(a.y - b.y))
+    }
+
     private static func isAdjacent1(_ a: BoardPos, _ b: BoardPos) -> Bool {
-        abs(a.x - b.x) <= 1 && abs(a.y - b.y) <= 1 && a != b
+        chebyshev(a, b) == 1
     }
 
     private static func emptyAround(_ center: BoardPos, in board: BoardState) -> [BoardPos] {
@@ -1220,6 +2057,17 @@ public enum AbilityEngine {
 
     private static func firstEmptyAround(_ center: BoardPos, in board: BoardState) -> BoardPos? {
         emptyAround(center, in: board).first
+    }
+
+    private static func firstEmptyRadius(_ center: BoardPos, radius: Int, in board: BoardState) -> BoardPos? {
+        for dy in -radius...radius {
+            for dx in -radius...radius {
+                if dx == 0 && dy == 0 { continue }
+                let p = BoardPos(x: center.x + dx, y: center.y + dy)
+                if board.isInside(p) && board.piece(at: p) == nil { return p }
+            }
+        }
+        return nil
     }
 
     private static func firstEmptyCardinal(_ center: BoardPos, in board: BoardState) -> BoardPos? {

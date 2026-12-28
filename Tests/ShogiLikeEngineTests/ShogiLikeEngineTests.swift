@@ -492,4 +492,232 @@ final class ShogiLikeEngineTests: XCTestCase {
         XCTAssertEqual(AnimationSpeed.normal.autoMoveDelay, 0.25, accuracy: 0.001)
         XCTAssertEqual(AnimationSpeed.fast.autoMoveDelay, 0.08, accuracy: 0.001)
     }
+
+    // MARK: - 公式205駒 移動＆能力検証 / 妄想コンパイラ検証 / BGM & ログ検証
+
+    func testOfficial205MovementAndCompiledAbilities() {
+        let repo = PieceRepository.shared
+        let formerlyBrokenIds = [
+            "official:piece:kyoufu", "official:piece:kurofu", "official:piece:shirofu",
+            "official:piece:onifu", "official:piece:majuu", "official:piece:tekka",
+            "official:piece:wanashi", "official:piece:kotori", "official:piece:kinsen",
+            "official:piece:fuchin", "official:piece:kaiji", "official:piece:azarashi",
+            "official:piece:zoushoku", "official:piece:fuhai", "official:piece:kifu"
+        ]
+        for id in formerlyBrokenIds {
+            let def = repo.definition(for: id)
+            XCTAssertFalse(def.isStatic, "\(id) must not be static")
+            XCTAssertTrue(!def.moves.isEmpty || !def.slideDirections.isEmpty, "\(id) must have move offsets")
+        }
+
+        // 教師: 3ターン目に自陣の成り可能味方（歩兵）を成らせる
+        let eTeacher = BattleEngine(seed: 1)
+        eTeacher.board = BoardState(width: 5, height: 5)
+        eTeacher.phase = .battle
+        eTeacher.currentSide = .player
+        _ = eTeacher.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eTeacher.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = eTeacher.board.spawn(definitionId: "official:piece:kyoushi", side: .player, at: BoardPos(x: 0, y: 4))
+        let student = eTeacher.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 1, y: 4))
+        eTeacher.advanceToTurnForTesting(3)
+        XCTAssertTrue(eTeacher.board.piece(uid: student.uid)?.isPromotedRedText == true)
+
+        // 紳士: 毎ターンHP2消費で4ターン後に海＋漁師へ転生
+        let eShinshi = BattleEngine(seed: 2)
+        eShinshi.board = BoardState(width: 5, height: 5)
+        eShinshi.phase = .battle
+        eShinshi.currentSide = .player
+        _ = eShinshi.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eShinshi.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = eShinshi.board.spawn(definitionId: "official:piece:shinshi", side: .player, at: BoardPos(x: 0, y: 4))
+        for t in 1...4 {
+            eShinshi.advanceToTurnForTesting(t)
+        }
+        XCTAssertTrue(eShinshi.board.pieces.contains { $0.definitionId == "official:piece:ryoushi" && $0.side == .player })
+        XCTAssertTrue(eShinshi.board.pieces.contains { $0.definitionId == "official:piece:umi" && $0.side == .player })
+
+        // 火鞠: 移動後に周囲2マス敵へ1ダメージ & 被弾生存で超鞠に変化
+        let eMario = BattleEngine(seed: 3)
+        eMario.board = BoardState(width: 5, height: 5)
+        eMario.phase = .battle
+        eMario.currentSide = .player
+        _ = eMario.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eMario.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        let hiMario = eMario.board.spawn(definitionId: "official:piece:hi_mario", side: .player, at: BoardPos(x: 0, y: 3))
+        let dummy = eMario.board.spawn(definitionId: "official:piece:tekka", side: .enemy, at: BoardPos(x: 0, y: 1))
+        let dummyHPBefore = dummy.hp
+        AbilityEngine.triggerAfterMoveEffects(piece: hiMario, from: BoardPos(x: 0, y: 4), in: eMario)
+        XCTAssertEqual(eMario.board.piece(uid: dummy.uid)?.hp, dummyHPBefore - 1)
+        let ePawn = eMario.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 0, y: 2))
+        _ = AbilityEngine.resolveDirectAttack(attackerUid: ePawn.uid, targetUid: hiMario.uid, to: hiMario.pos, in: eMario, isManualPlayer: false)
+        XCTAssertEqual(eMario.board.piece(uid: hiMario.uid)?.definitionId, "official:piece:chou_mario")
+
+        // 博之 -> 3ターン目に論破へ成り、敵非王駒を廃人へ変化させる
+        let eHiroyuki = BattleEngine(seed: 4)
+        eHiroyuki.board = BoardState(width: 5, height: 5)
+        eHiroyuki.phase = .battle
+        eHiroyuki.currentSide = .player
+        _ = eHiroyuki.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eHiroyuki.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        let hiro = eHiroyuki.board.spawn(definitionId: "official:piece:hiroyuki", side: .player, at: BoardPos(x: 0, y: 4))
+        let targetEnemy = eHiroyuki.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        eHiroyuki.advanceToTurnForTesting(3)
+        XCTAssertEqual(eHiroyuki.board.piece(uid: hiro.uid)?.definitionId, "official:piece:ronpa")
+        XCTAssertEqual(eHiroyuki.board.piece(uid: targetEnemy.uid)?.definitionId, "official:piece:haijin")
+
+        // 十三: 能動ターゲット能力で王城HP1消費し敵非王駒へ99ダメージ
+        let e13 = BattleEngine(seed: 5)
+        e13.board = BoardState(width: 5, height: 5)
+        e13.phase = .battle
+        e13.currentSide = .player
+        let pKing13 = e13.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = e13.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        let juusan = e13.board.spawn(definitionId: "official:piece:juusan", side: .player, at: BoardPos(x: 0, y: 4))
+        let enemyTarget = e13.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        XCTAssertTrue(e13.legalMoves(for: juusan, isManualPlayerAction: true).contains { $0.to == enemyTarget.pos })
+        XCTAssertTrue(e13.executeMove(from: juusan.pos, to: enemyTarget.pos))
+        XCTAssertNil(e13.board.piece(uid: enemyTarget.uid))
+        XCTAssertEqual(e13.board.piece(uid: pKing13.uid)?.hp, pKing13.hp - 1)
+
+        // 洗脳: 1バトル1回、王城HP1消費で敵非王駒を味方に寝返らせる
+        let eBrain = BattleEngine(seed: 6)
+        eBrain.board = BoardState(width: 5, height: 5)
+        eBrain.phase = .battle
+        eBrain.currentSide = .player
+        _ = eBrain.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eBrain.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        let sennou = eBrain.board.spawn(definitionId: "official:piece:sennou", side: .player, at: BoardPos(x: 0, y: 4))
+        let brainTarget = eBrain.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        XCTAssertTrue(eBrain.executeMove(from: sennou.pos, to: brainTarget.pos))
+        XCTAssertEqual(eBrain.board.piece(uid: brainTarget.uid)?.side, .player)
+        if let updatedSennou = eBrain.board.piece(uid: sennou.uid) {
+            XCTAssertTrue(eBrain.legalMoves(for: updatedSennou, isManualPlayerAction: true).isEmpty)
+        }
+
+        // 神風: バトル開始時、成功（敵王城HP1）または失敗（自壊）のいずれかを発動
+        let eKami = BattleEngine(seed: 7)
+        eKami.board = BoardState(width: 5, height: 5)
+        eKami.phase = .battle
+        _ = eKami.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        let eKamiKing = eKami.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        let kami = eKami.board.spawn(definitionId: "official:piece:kamikaze", side: .player, at: BoardPos(x: 0, y: 4))
+        AbilityEngine.runBattleStartEvents(in: eKami)
+        let kamiTriggered = (eKami.board.piece(uid: eKamiKing.uid)?.hp == 1) || (eKami.board.piece(uid: kami.uid) == nil)
+        XCTAssertTrue(kamiTriggered)
+    }
+
+    func testFanmadeCompilerSlideAndAbilities() throws {
+        let repo = PieceRepository.shared
+        repo.ensureFanmadeLoaded()
+
+        let sliders = repo.fanmadePieces.filter { !$0.slideDirections.isEmpty && $0.supportTier != .tierC && !$0.isManualMoveDisabled }
+        XCTAssertGreaterThanOrEqual(sliders.count, 100)
+
+        // スライド持ち妄想駒の複数マス移動を確認
+        let sliderDef = try XCTUnwrap(sliders.first)
+        let eSlide = BattleEngine(seed: 10)
+        eSlide.board = BoardState(width: 5, height: 5)
+        eSlide.phase = .battle
+        eSlide.currentSide = .player
+        _ = eSlide.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 0, y: 4))
+        _ = eSlide.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 4, y: 0))
+        let sliderInst = eSlide.board.spawn(definitionId: sliderDef.id, side: .player, at: BoardPos(x: 2, y: 4), repository: repo)
+        let slideMoves = eSlide.legalMoves(for: sliderInst, isManualPlayerAction: true)
+        XCTAssertGreaterThanOrEqual(slideMoves.count, 2)
+
+        // 偽死: 開幕自死して墓地へ -> 味方死亡時に加害者を破壊して復活
+        let gishiDef = try XCTUnwrap(repo.findDefinitionByName("偽死"))
+        let eGishi = BattleEngine(seed: 11)
+        eGishi.board = BoardState(width: 5, height: 5)
+        eGishi.phase = .battle
+        eGishi.currentSide = .player
+        _ = eGishi.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eGishi.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        let gishi = eGishi.board.spawn(definitionId: gishiDef.id, side: .player, at: BoardPos(x: 0, y: 4), repository: repo)
+        let allyPawn = eGishi.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 1, y: 3))
+        let enemyRook = eGishi.board.spawn(definitionId: "official:piece:rook", side: .enemy, at: BoardPos(x: 1, y: 2))
+        AbilityEngine.runBattleStartEvents(in: eGishi)
+        XCTAssertNil(eGishi.board.piece(uid: gishi.uid))
+        XCTAssertTrue(eGishi.graveyardPieces.contains { $0.definitionId == gishiDef.id })
+        _ = AbilityEngine.resolveDirectAttack(attackerUid: enemyRook.uid, targetUid: allyPawn.uid, to: allyPawn.pos, in: eGishi, isManualPlayer: false)
+        XCTAssertNil(eGishi.board.piece(uid: enemyRook.uid))
+        XCTAssertTrue(eGishi.board.pieces.contains { $0.definitionId == gishiDef.id && $0.side == .player })
+
+        // 行扉: 自動移動 + 周囲への一時防御+1バフ + 次ラウンドで解除
+        let gyobiDef = try XCTUnwrap(repo.findDefinitionByName("行扉"))
+        let eGyobi = BattleEngine(seed: 12)
+        eGyobi.board = BoardState(width: 5, height: 5)
+        eGyobi.phase = .battle
+        eGyobi.currentSide = .player
+        _ = eGyobi.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eGyobi.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        let gyobi = eGyobi.board.spawn(definitionId: gyobiDef.id, side: .player, at: BoardPos(x: 2, y: 2), repository: repo)
+        XCTAssertNotEqual(AbilityEngine.autoMoveKind(for: gyobi), .none)
+        let neighbor = eGyobi.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 1, y: 2))
+        AbilityEngine.triggerAfterMoveEffects(piece: gyobi, from: BoardPos(x: 2, y: 3), in: eGyobi)
+        XCTAssertEqual(eGyobi.board.piece(uid: neighbor.uid)?.def, 1)
+        eGyobi.advanceToTurnForTesting(2)
+        XCTAssertEqual(eGyobi.board.piece(uid: neighbor.uid)?.def, 0)
+
+        // 1+1: 成り変化（2 または 田）
+        let onePlusOneDef = try XCTUnwrap(repo.findDefinitionByName("1+1"))
+        let eCalc = BattleEngine(seed: 13)
+        eCalc.board = BoardState(width: 5, height: 5)
+        eCalc.phase = .battle
+        _ = eCalc.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eCalc.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        let calc = eCalc.board.spawn(definitionId: onePlusOneDef.id, side: .player, at: BoardPos(x: 0, y: 1), repository: repo)
+        XCTAssertTrue(AbilityEngine.promotePiece(uid: calc.uid, in: eCalc))
+        let promotedCalc = try XCTUnwrap(eCalc.board.piece(uid: calc.uid))
+        XCTAssertTrue(promotedCalc.definitionId == "fanmade:piece:answer_2" || promotedCalc.definition.displayName == "田")
+        XCTAssertGreaterThan(promotedCalc.hp, 0)
+
+        // 50体の妄想駒ストレステスト（無限ループ・クラッシュなし）
+        let sampleFan = Array(repo.fanmadePieces.filter { $0.supportTier != .tierC }.prefix(50))
+        for (i, fp) in sampleFan.enumerated() {
+            let eStress = BattleEngine(seed: UInt64(100 + i))
+            eStress.board = BoardState(width: 5, height: 5)
+            eStress.phase = .battle
+            eStress.currentSide = .player
+            _ = eStress.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+            _ = eStress.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+            _ = eStress.board.spawn(definitionId: fp.id, side: .player, at: BoardPos(x: 1, y: 3), repository: repo)
+            _ = eStress.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 1, y: 2))
+            AbilityEngine.runBattleStartEvents(in: eStress)
+            for t in 1...3 {
+                if eStress.phase != .battle { break }
+                eStress.currentSide = .player
+                eStress.advanceToTurnForTesting(t)
+                XCTAssertLessThanOrEqual(eStress.abilityStepsThisTurn, AbilityEngine.maxAbilityStepsPerTurn)
+                AbilityEngine.runAutoMovePhase(for: .player, in: eStress)
+                AbilityEngine.runTurnEndEvents(in: eStress)
+            }
+        }
+    }
+
+    func testBGMSlotsCleanLogsAndDefaultOfficialMode() {
+        // 初回起動デフォルトは本家公式モード
+        XCTAssertFalse(AppSettings().enableFanmadePieces)
+
+        // 全公式・妄想ステージの BGM スロットが実在 11 BGM に含まれること
+        for stage in StageRepository.shared.officialStages {
+            XCTAssertTrue(PieceDefinition.validBGMSlots.contains(stage.bgmTrackId), "Invalid official BGM: \(stage.bgmTrackId)")
+        }
+        for stage in StageRepository.shared.fanmadeStages {
+            XCTAssertTrue(PieceDefinition.validBGMSlots.contains(stage.bgmTrackId), "Invalid fanmade BGM: \(stage.bgmTrackId)")
+        }
+
+        // バトルログに (x,y) 座標や "BGM 変更:" が混入しないこと
+        let engine = BattleEngine(seed: 555)
+        engine.setupStage(level: 1)
+        AbilityEngine.setBGMOverride(trackId: "bgm_override_shining_star", sourcePieceId: "official:piece:kisei_star", in: engine)
+        engine.passTurn()
+        engine.passTurn()
+        let coordPattern = try? NSRegularExpression(pattern: #"\(\d+,\d+\)"#)
+        for entry in engine.battleLogEntries {
+            XCTAssertFalse(entry.text.contains("BGM 変更:"), "Unexpected debug BGM log: \(entry.text)")
+            let range = NSRange(entry.text.startIndex..<entry.text.endIndex, in: entry.text)
+            XCTAssertNil(coordPattern?.firstMatch(in: entry.text, range: range), "Unexpected coord log: \(entry.text)")
+        }
+    }
 }

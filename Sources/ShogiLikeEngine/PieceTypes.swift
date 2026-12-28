@@ -229,6 +229,20 @@ public struct AbilityEntryDTO: Codable, Equatable, Sendable {
             self.params = nil
         }
     }
+
+    public func stringParam(_ key: String) -> String? {
+        params?[key]
+    }
+
+    public func intParam(_ key: String) -> Int? {
+        guard let raw = params?[key] else { return nil }
+        return Int(raw)
+    }
+
+    public func boolParam(_ key: String) -> Bool {
+        guard let raw = params?[key]?.lowercased() else { return false }
+        return raw == "true" || raw == "1" || raw == "yes"
+    }
 }
 
 public enum JSONScalar: Codable, Equatable, Sendable {
@@ -399,10 +413,35 @@ public struct PieceDefinition: Identifiable, Codable, Equatable, Sendable {
         return hpIsInfinity ? "∞" : "\(hp)"
     }
 
+    public static let validBGMSlots: Set<String> = [
+        "bgm_title",
+        "bgm_battle_early",
+        "bgm_battle_mid",
+        "bgm_battle_boss",
+        "bgm_battle_endgame",
+        "bgm_override_shining_star",
+        "bgm_override_hoshi_mari",
+        "bgm_override_hope",
+        "bgm_victory",
+        "bgm_defeat",
+        "bgm_credits"
+    ]
+
+    public var hasActiveTargetAbility: Bool {
+        abilities.contains { $0.trigger == "onActiveTarget" }
+    }
+
+    public var loseIfOnlySurvivor: Bool {
+        abilities.contains { $0.trigger == "passive" && $0.kind == "loseIfOnlySurvivor" }
+    }
+
     /// 手動移動・操作が禁止されている駒かどうか（自動駒は自動フェーズでは `moves`/`slideDirections` で移動する）。
     public var isManualMoveDisabled: Bool {
-        if abilityText.contains("手動移動不可") || abilityText.contains("手動操作不可") {
+        if abilities.contains(where: { $0.kind == "autoMove" && $0.boolParam("manualDisabled") }) {
             return true
+        }
+        if hasActiveTargetAbility {
+            return false
         }
         return isStatic && moves.isEmpty && slideDirections.isEmpty && !canMoveAnywhere
     }

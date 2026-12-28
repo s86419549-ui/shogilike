@@ -78,5 +78,6 @@ struct ModManagerView: View {
                 }
             }
         }
+        .tint(Color(red: 0.78, green: 0.16, blue: 0.16))
     }
 }

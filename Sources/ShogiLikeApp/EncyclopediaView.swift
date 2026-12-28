@@ -82,6 +82,7 @@ struct EncyclopediaView: View {
                             },
                             panelHeight: 122
                         )
+                        .id(shown.id)
                         if piece.supportTier == .tierC {
                             HStack(spacing: 6) {
                                 Text("閲覧専用 (Tier C)")
@@ -164,6 +165,7 @@ struct EncyclopediaView: View {
                 }
             }
         }
+        .tint(Color(red: 0.78, green: 0.16, blue: 0.16))
     }
 
     private var filteredPieces: [PieceDefinition] {

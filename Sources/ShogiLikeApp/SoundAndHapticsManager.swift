@@ -7,26 +7,37 @@ import UIKit
 /// MIDI → SoundFont → MP3 フラットバンドル音源とハプティクスを一元管理するマネージャー。
 /// - `AVAudioSession.Category.ambient` でサイレントスイッチを尊重
 /// - 二次音量カーブ (`gain = slider^2`, `0.0` でミュート)
+/// - レガシー BGM 名の自動エイリアス解決
+/// - ジングル切替時のバトル BGM フェードアウト & 割り込み・フォアグラウンド復帰自動再開
 /// - 未配置スロットはサイレントで無視しクラッシュさせない
-/// - `振動 [有り/無し]` と完全連動した UIKit ハプティクス
 @MainActor
 final class SoundAndHapticsManager {
     static let shared = SoundAndHapticsManager()
 
     private var bgmPlayer: AVAudioPlayer?
+    private var fadingOutPlayer: AVAudioPlayer?
     private var currentBGMTrackID: String?
     private var sePlayers: [AVAudioPlayer] = []
     private var bgmSlider: Double = 0.7
     private var seSlider: Double = 0.8
     private var hapticsEnabled: Bool = true
+    private var notificationObservers: [NSObjectProtocol] = []
 
     private let nonLoopingBGMTracks: Set<String> = [
         "bgm_victory",
         "bgm_defeat"
     ]
 
+    private let legacyBGMAliases: [String: String] = [
+        "bgm_battle_normal": "bgm_battle_early",
+        "bgm_shining_star": "bgm_override_shining_star",
+        "bgm_star_mario": "bgm_override_hoshi_mari",
+        "bgm_hero": "bgm_override_hope"
+    ]
+
     private init() {
         configureAudioSession()
+        registerLifecycleObservers()
     }
 
     private func configureAudioSession() {
@@ -39,6 +50,71 @@ final class SoundAndHapticsManager {
             // オーディオセッション初期化に失敗してもアプリ本体をクラッシュさせない
         }
         #endif
+    }
+
+    private func activateAudioSession() {
+        #if os(iOS)
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            // サイレントフォールバック
+        }
+        #endif
+    }
+
+    private func registerLifecycleObservers() {
+        #if os(iOS)
+        let center = NotificationCenter.default
+        let interruptObs = center.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            let typeRaw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            Task { @MainActor [weak self] in
+                guard let self,
+                      let raw = typeRaw,
+                      let type = AVAudioSession.InterruptionType(rawValue: raw),
+                      type == .ended else {
+                    return
+                }
+                self.resumeLoopingBGMIfNeeded()
+            }
+        }
+        let fgObs = center.addObserver(
+            forName: UIApplication.willEnterForegroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.resumeLoopingBGMIfNeeded()
+            }
+        }
+        notificationObservers.append(interruptObs)
+        notificationObservers.append(fgObs)
+        #endif
+    }
+
+    private func resumeLoopingBGMIfNeeded() {
+        activateAudioSession()
+        let gain = quadraticGain(for: bgmSlider)
+        guard gain > 0.0,
+              let track = currentBGMTrackID,
+              !nonLoopingBGMTracks.contains(track) else {
+            return
+        }
+        if let player = bgmPlayer {
+            player.volume = gain
+            if !player.isPlaying {
+                player.play()
+            }
+        } else {
+            playBGM(track, forceRestart: false)
+        }
+    }
+
+    private func normalizedTrackID(_ raw: String) -> String {
+        legacyBGMAliases[raw] ?? raw
     }
 
     private func quadraticGain(for slider: Double) -> Float {
@@ -70,6 +146,7 @@ final class SoundAndHapticsManager {
             }
         } else if let player = bgmPlayer, !player.isPlaying, currentBGMTrackID != nil {
             if player.numberOfLoops == -1 {
+                activateAudioSession()
                 player.play()
             }
         }
@@ -89,7 +166,8 @@ final class SoundAndHapticsManager {
 
     // MARK: - BGM 再生
 
-    func playBGM(_ trackID: String, forceRestart: Bool = false) {
+    func playBGM(_ rawTrackID: String, forceRestart: Bool = false) {
+        let trackID = normalizedTrackID(rawTrackID)
         guard !trackID.isEmpty else { return }
         let shouldLoop = !nonLoopingBGMTracks.contains(trackID)
 
@@ -97,18 +175,36 @@ final class SoundAndHapticsManager {
             let gain = quadraticGain(for: bgmSlider)
             existing.volume = gain
             if gain > 0.0 && !existing.isPlaying {
+                activateAudioSession()
                 existing.play()
             }
             return
         }
 
-        currentBGMTrackID = trackID
-        bgmPlayer?.stop()
+        let previous = bgmPlayer
         bgmPlayer = nil
+        currentBGMTrackID = trackID
+
+        if !shouldLoop, let old = previous, old.isPlaying {
+            fadingOutPlayer?.stop()
+            fadingOutPlayer = old
+            old.setVolume(0.0, fadeDuration: 0.18)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.20) { [weak self] in
+                if self?.fadingOutPlayer === old {
+                    old.stop()
+                    self?.fadingOutPlayer = nil
+                }
+            }
+        } else {
+            fadingOutPlayer?.stop()
+            fadingOutPlayer = nil
+            previous?.stop()
+        }
 
         guard let url = resolveAudioURL(slot: trackID) else {
             return
         }
+        activateAudioSession()
         do {
             let player = try AVAudioPlayer(contentsOf: url)
             player.numberOfLoops = shouldLoop ? -1 : 0
@@ -124,6 +220,8 @@ final class SoundAndHapticsManager {
     }
 
     func stopBGM() {
+        fadingOutPlayer?.stop()
+        fadingOutPlayer = nil
         bgmPlayer?.stop()
         bgmPlayer = nil
         currentBGMTrackID = nil
@@ -137,6 +235,8 @@ final class SoundAndHapticsManager {
         let gain = quadraticGain(for: seSlider)
         guard gain > 0.0 else { return }
         guard let url = resolveAudioURL(slot: slot) else { return }
+
+        activateAudioSession()
 
         // 再生終了済みを整理し、同時再生数を最大8に制限
         sePlayers.removeAll { !$0.isPlaying }

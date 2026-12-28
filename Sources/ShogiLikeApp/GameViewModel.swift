@@ -43,9 +43,14 @@ final class GameViewModel: ObservableObject {
     @Published var modLogs: [String] = []
     @Published var registeredModeIds: [String] = []
 
-    // VFX・バナー・音響
+    // VFX・バナー・音響・画面遷移
     @Published var activeVFXEffects: [ActiveBoardVFX] = []
+    @Published var lungeOffsets: [Int: CGSize] = [:]
     @Published var activeBanner: BattleBannerKind?
+    @Published var activeBannerToken: UUID = UUID()
+    @Published var draftOverlayOpacity: Double = 1.0
+    @Published var isFusumaOverlayVisible: Bool = false
+    @Published var fusumaOffsetRatio: CGFloat = 0.0
     @Published var activeBGMTrackID: String = "bgm_title"
     @Published var bgmVolume: Double = 0.7
     @Published var seVolume: Double = 0.8
@@ -73,11 +78,20 @@ final class GameViewModel: ObservableObject {
     let engine: BattleEngine
 
     private var lastClearedFromBattleLevel: Int = 0
+    private var draftRevealToken: UUID = UUID()
 
     /// Mod パックの配置ルート（`Documents/Mods/` 統一）。
     var modsRootURL: URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
         return docs.appendingPathComponent("Mods", isDirectory: true)
+    }
+
+    private nonisolated func runOnMain(_ work: @escaping @MainActor () -> Void) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { work() }
+        } else {
+            Task { @MainActor in work() }
+        }
     }
 
     init() {
@@ -102,12 +116,12 @@ final class GameViewModel: ObservableObject {
         soundManager.updateHapticsEnabled(isHapticEnabled)
 
         modRuntime.onVisualEffect = { [weak self] kind, name in
-            Task { @MainActor in
+            self?.runOnMain { [weak self] in
                 self?.enqueueVFX(kind: kind, pos: nil, label: name)
             }
         }
         modRuntime.onAudioEvent = { [weak self] kind, slot in
-            Task { @MainActor in
+            self?.runOnMain { [weak self] in
                 guard let self else { return }
                 if kind == "BGM" {
                     self.activeBGMTrackID = slot
@@ -118,7 +132,7 @@ final class GameViewModel: ObservableObject {
             }
         }
         engine.onVFXEvent = { [weak self] kind, pos, label in
-            Task { @MainActor in
+            self?.runOnMain { [weak self] in
                 if kind == "blocked" {
                     self?.showToast(label)
                 } else {
@@ -126,8 +140,13 @@ final class GameViewModel: ObservableObject {
                 }
             }
         }
+        engine.onAttackLunge = { [weak self] attackerUid, from, to in
+            self?.runOnMain { [weak self] in
+                self?.triggerAttackLunge(attackerUid: attackerUid, from: from, to: to)
+            }
+        }
         engine.onAudioSlot = { [weak self] kind, slot in
-            Task { @MainActor in
+            self?.runOnMain { [weak self] in
                 guard let self else { return }
                 if kind == "BGM" {
                     self.activeBGMTrackID = slot
@@ -138,27 +157,43 @@ final class GameViewModel: ObservableObject {
             }
         }
         engine.onDefeatCleanup = { [weak self] in
-            Task { @MainActor in
-                self?.saveManager.deleteMidRunSave()
-                self?.hasMidRunSave = false
-                self?.activeBanner = .defeat
-                self?.soundManager.playBGM("bgm_defeat", forceRestart: true)
+            self?.runOnMain { [weak self] in
+                guard let self else { return }
+                self.saveManager.deleteMidRunSave()
+                self.hasMidRunSave = false
+                self.activeBanner = .defeat
+                self.activeBannerToken = UUID()
+                self.soundManager.playBGM("bgm_defeat", forceRestart: true)
             }
         }
         engine.onDraftTransition = { [weak self] in
-            Task { @MainActor in
+            self?.runOnMain { [weak self] in
                 guard let self else { return }
                 self.persistMidRunSave()
+                let token = UUID()
+                self.draftRevealToken = token
                 if self.engine.pendingPickIndex > 0 {
-                    // 勝利バナーはドラフト暗転背後にそのまま残留させる（決定ボタンまで保持）
+                    // 勝利シャインスイープ (1.10s / 高速 0.45s) を妨げずに見せてからドラフトを重ねる
                     self.lastClearedFromBattleLevel = self.engine.level
                     self.showDraftVictoryBanner = true
+                    self.draftOverlayOpacity = 0.0
                     self.activeBanner = nil
+                    let waitDur = self.isFastMode ? 0.45 : 1.10
+                    let fadeDur = self.isFastMode ? 0.14 : 0.25
+                    DispatchQueue.main.asyncAfter(deadline: .now() + waitDur) { [weak self] in
+                        guard let self, self.draftRevealToken == token, self.phase == .draft else { return }
+                        withAnimation(.easeOut(duration: fadeDur)) {
+                            self.draftOverlayOpacity = 1.0
+                        }
+                    }
+                } else {
+                    self.showDraftVictoryBanner = false
+                    self.draftOverlayOpacity = 1.0
                 }
             }
         }
         engine.onCompleteVictory = { [weak self] in
-            Task { @MainActor in
+            self?.runOnMain { [weak self] in
                 self?.handleCompleteVictory()
             }
         }
@@ -364,10 +399,29 @@ final class GameViewModel: ObservableObject {
         }
     }
 
+    private func triggerAttackLunge(attackerUid: Int, from: BoardPos, to: BoardPos) {
+        let dx = CGFloat(to.x - from.x)
+        let dy = CGFloat(to.y - from.y)
+        let len = max(1.0, hypot(dx, dy))
+        let unit = CGSize(width: dx / len, height: dy / len)
+        let dur = isFastMode ? 0.045 : 0.09
+        withAnimation(.easeOut(duration: dur)) {
+            lungeOffsets[attackerUid] = unit
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + dur) { [weak self] in
+            guard let self else { return }
+            withAnimation(.easeInOut(duration: dur)) {
+                self.lungeOffsets.removeValue(forKey: attackerUid)
+            }
+        }
+    }
+
     private func showBanner(_ kind: BattleBannerKind, duration: Double) {
+        let token = UUID()
+        activeBannerToken = token
         activeBanner = kind
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
-            if self?.activeBanner == kind {
+            if self?.activeBanner == kind && self?.activeBannerToken == token {
                 self?.activeBanner = nil
             }
         }
@@ -402,11 +456,18 @@ final class GameViewModel: ObservableObject {
         activeBGMTrackID = engine.currentBGMTrackID
         activeBanner = nil
         showDraftVictoryBanner = false
+        draftOverlayOpacity = 1.0
+        lungeOffsets = [:]
+        draftRevealToken = UUID()
         clearMoveSelection()
         clearInspection()
         syncFromEngine()
         syncModDiagnostics()
-        soundManager.playBGM(activeBGMTrackID)
+        if phase == .battle {
+            ensureBattleBGMPlaying()
+        } else {
+            soundManager.playBGM(activeBGMTrackID)
+        }
     }
 
     private func persistMidRunSave() {
@@ -466,12 +527,44 @@ final class GameViewModel: ObservableObject {
 
     // MARK: - ゲーム開始・操作
 
+    func beginFusumaTransitionToDraft() {
+        guard !isFusumaOverlayVisible else { return }
+        isFusumaOverlayVisible = true
+        fusumaOffsetRatio = 0.0
+        draftOverlayOpacity = 1.0
+        startOfficialGame()
+
+        let pauseDur: Double = isFastMode ? 0.10 : 0.30
+        let slideDur: Double = isFastMode ? 0.25 : 0.65
+        DispatchQueue.main.asyncAfter(deadline: .now() + pauseDur) { [weak self] in
+            guard let self else { return }
+            self.soundManager.playSE("se_fusuma_open")
+            withAnimation(.easeInOut(duration: slideDur)) {
+                self.fusumaOffsetRatio = 1.06
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + slideDur) { [weak self] in
+                guard let self else { return }
+                self.isFusumaOverlayVisible = false
+                self.fusumaOffsetRatio = 0.0
+            }
+        }
+    }
+
+    func ensureBattleBGMPlaying() {
+        let track = engine.currentBGMTrackID
+        activeBGMTrackID = track
+        soundManager.playBGM(track)
+    }
+
     func startOfficialGame() {
         previewStepByChoiceId.removeAll()
         lastClearedFromBattleLevel = 0
         showDraftVictoryBanner = false
+        draftOverlayOpacity = 1.0
+        lungeOffsets = [:]
         newlyUnlockedMessages = []
         activeBanner = nil
+        draftRevealToken = UUID()
         engine.startOfficialRun(
             config: modeConfig,
             seed: UInt64(Date().timeIntervalSince1970 * 1000)
@@ -493,11 +586,14 @@ final class GameViewModel: ObservableObject {
             w = size.width
             h = size.height
         }
+        lungeOffsets = [:]
+        draftOverlayOpacity = 1.0
         engine.startNewRun(boardWidth: w, boardHeight: h)
         clearMoveSelection()
         clearInspection()
         syncFromEngine()
         syncModDiagnostics()
+        ensureBattleBGMPlaying()
         showBanner(.start, duration: isFastMode ? 0.42 : 0.90)
     }
 
@@ -506,6 +602,11 @@ final class GameViewModel: ObservableObject {
         activeBGMTrackID = "bgm_title"
         activeBanner = nil
         showDraftVictoryBanner = false
+        draftOverlayOpacity = 1.0
+        lungeOffsets = [:]
+        isFusumaOverlayVisible = false
+        fusumaOffsetRatio = 0.0
+        draftRevealToken = UUID()
         previewStepByChoiceId.removeAll()
         clearMoveSelection()
         clearInspection()
@@ -590,12 +691,16 @@ final class GameViewModel: ObservableObject {
         guard let choice = selectedDraftChoice else { return }
         previewStepByChoiceId.removeAll()
         showDraftVictoryBanner = false
+        draftOverlayOpacity = 1.0
+        lungeOffsets = [:]
+        draftRevealToken = UUID()
         clearInspection()
         clearMoveSelection()
         engine.confirmAutoDraftChoice(choice)
         syncFromEngine()
         syncModDiagnostics()
         if phase == .battle {
+            ensureBattleBGMPlaying()
             showBanner(.start, duration: isFastMode ? 0.42 : 0.90)
         }
     }
@@ -623,12 +728,16 @@ final class GameViewModel: ObservableObject {
 
     func placeDraftPiece(at pos: BoardPos) {
         showDraftVictoryBanner = false
+        draftOverlayOpacity = 1.0
+        lungeOffsets = [:]
+        draftRevealToken = UUID()
         clearInspection()
         clearMoveSelection()
         engine.placeDraftPiece(at: pos)
         syncFromEngine()
         syncModDiagnostics()
         if phase == .battle {
+            ensureBattleBGMPlaying()
             showBanner(.start, duration: isFastMode ? 0.42 : 0.90)
         }
     }
@@ -661,7 +770,14 @@ final class GameViewModel: ObservableObject {
     }
 
     private func syncFromEngine() {
-        board = engine.board
+        let canSlide = (phase == .battle && engine.phase == .battle && board.width == engine.board.width && board.height == engine.board.height)
+        if canSlide {
+            withAnimation(.easeOut(duration: isFastMode ? 0.06 : 0.12)) {
+                board = engine.board
+            }
+        } else {
+            board = engine.board
+        }
         phase = engine.phase
         level = engine.level
         turn = engine.turn

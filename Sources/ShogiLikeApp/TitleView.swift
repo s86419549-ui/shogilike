@@ -3,9 +3,179 @@ import SwiftUI
 import ShogiLikeEngine
 #endif
 
+/// 再利用可能な和風金市松・すやり霞襖パネル（TitleView 背景・RootView 遷移共用）。
+struct FusumaDoorsOverlay: View {
+    let offsetRatio: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            let halfW = geo.size.width * 0.5
+            HStack(spacing: 0) {
+                fusumaPanel(side: .leading, width: halfW, height: geo.size.height)
+                    .offset(x: -halfW * offsetRatio)
+                fusumaPanel(side: .trailing, width: halfW, height: geo.size.height)
+                    .offset(x: halfW * offsetRatio)
+            }
+        }
+        .ignoresSafeArea()
+    }
+
+    private enum FusumaSide {
+        case leading, trailing
+    }
+
+    private func fusumaPanel(side: FusumaSide, width: CGFloat, height: CGFloat) -> some View {
+        ZStack {
+            // 細かい上品な黄金市松模様＋曲線で繋がる本格和風すやり霞
+            Canvas { context, size in
+                let tile: CGFloat = 14
+                let cols = Int(ceil(size.width / tile))
+                let rows = Int(ceil(size.height / tile))
+                let goldLight = Color(red: 0xFB / 255.0, green: 0xE3 / 255.0, blue: 0x70 / 255.0)
+                let goldDark = Color(red: 0xDF / 255.0, green: 0xB6 / 255.0, blue: 0x38 / 255.0)
+                for r in 0..<rows {
+                    for c in 0..<cols {
+                        let color = (r + c) % 2 == 0 ? goldLight : goldDark
+                        let rect = CGRect(x: CGFloat(c) * tile, y: CGFloat(r) * tile, width: tile, height: tile)
+                        context.fill(Path(rect), with: .color(color))
+                    }
+                }
+
+                // 曲線で繋がったすやり霞（白雲・縁の淡金影付き）
+                let mistPath = buildSuyariGasumi(side: side, size: size)
+                context.fill(mistPath, with: .color(Color.white.opacity(0.88)))
+                context.stroke(mistPath, with: .color(Color(red: 0.90, green: 0.78, blue: 0.42).opacity(0.55)), lineWidth: 1.0)
+            }
+
+            // 中央の細身黒合わせ縁（各襖 5.5pt）
+            HStack(spacing: 0) {
+                if side == .leading {
+                    Spacer()
+                    Rectangle()
+                        .fill(Color(red: 0.11, green: 0.09, blue: 0.08))
+                        .frame(width: 5.5)
+                } else {
+                    Rectangle()
+                        .fill(Color(red: 0.11, green: 0.09, blue: 0.08))
+                        .frame(width: 5.5)
+                    Spacer()
+                }
+            }
+
+            // 左右の丸い引き手（ロゴとチェックボックスの間の空き帯 y=0.44h に配置）
+            VStack(spacing: 0) {
+                Spacer().frame(height: height * 0.44)
+                HStack {
+                    if side == .leading {
+                        Spacer()
+                        hikiteHandle.padding(.trailing, 22)
+                    } else {
+                        hikiteHandle.padding(.leading, 22)
+                        Spacer()
+                    }
+                }
+                Spacer()
+            }
+        }
+        .frame(width: width, height: height)
+    }
+
+    private func buildSuyariGasumi(side: FusumaSide, size: CGSize) -> Path {
+        let w = size.width
+        let h = size.height
+        let yTop = h * 0.48
+        var p = Path()
+
+        if side == .leading {
+            // 上帯 -> くびれ -> 下帯が一筆で滑らかに連なるすやり霞
+            p.move(to: CGPoint(x: -4, y: yTop))
+            p.addLine(to: CGPoint(x: w * 0.62, y: yTop))
+            p.addCurve(
+                to: CGPoint(x: w * 0.62, y: yTop + 18),
+                control1: CGPoint(x: w * 0.76, y: yTop),
+                control2: CGPoint(x: w * 0.76, y: yTop + 18)
+            )
+            p.addLine(to: CGPoint(x: w * 0.28, y: yTop + 18))
+            p.addCurve(
+                to: CGPoint(x: w * 0.28, y: yTop + 34),
+                control1: CGPoint(x: w * 0.16, y: yTop + 18),
+                control2: CGPoint(x: w * 0.16, y: yTop + 34)
+            )
+            p.addLine(to: CGPoint(x: w * 0.78, y: yTop + 34))
+            p.addCurve(
+                to: CGPoint(x: w * 0.78, y: yTop + 52),
+                control1: CGPoint(x: w * 0.90, y: yTop + 34),
+                control2: CGPoint(x: w * 0.90, y: yTop + 52)
+            )
+            p.addLine(to: CGPoint(x: w * 0.36, y: yTop + 52))
+            p.addCurve(
+                to: CGPoint(x: w * 0.36, y: yTop + 68),
+                control1: CGPoint(x: w * 0.24, y: yTop + 52),
+                control2: CGPoint(x: w * 0.24, y: yTop + 68)
+            )
+            p.addLine(to: CGPoint(x: w * 0.54, y: yTop + 68))
+            p.addCurve(
+                to: CGPoint(x: w * 0.54, y: yTop + 82),
+                control1: CGPoint(x: w * 0.65, y: yTop + 68),
+                control2: CGPoint(x: w * 0.65, y: yTop + 82)
+            )
+            p.addLine(to: CGPoint(x: -4, y: yTop + 82))
+            p.closeSubpath()
+        } else {
+            p.move(to: CGPoint(x: w + 4, y: yTop + 6))
+            p.addLine(to: CGPoint(x: w * 0.36, y: yTop + 6))
+            p.addCurve(
+                to: CGPoint(x: w * 0.36, y: yTop + 24),
+                control1: CGPoint(x: w * 0.22, y: yTop + 6),
+                control2: CGPoint(x: w * 0.22, y: yTop + 24)
+            )
+            p.addLine(to: CGPoint(x: w * 0.72, y: yTop + 24))
+            p.addCurve(
+                to: CGPoint(x: w * 0.72, y: yTop + 40),
+                control1: CGPoint(x: w * 0.84, y: yTop + 24),
+                control2: CGPoint(x: w * 0.84, y: yTop + 40)
+            )
+            p.addLine(to: CGPoint(x: w * 0.22, y: yTop + 40))
+            p.addCurve(
+                to: CGPoint(x: w * 0.22, y: yTop + 58),
+                control1: CGPoint(x: w * 0.10, y: yTop + 40),
+                control2: CGPoint(x: w * 0.10, y: yTop + 58)
+            )
+            p.addLine(to: CGPoint(x: w * 0.64, y: yTop + 58))
+            p.addCurve(
+                to: CGPoint(x: w * 0.64, y: yTop + 74),
+                control1: CGPoint(x: w * 0.76, y: yTop + 58),
+                control2: CGPoint(x: w * 0.76, y: yTop + 74)
+            )
+            p.addLine(to: CGPoint(x: w * 0.44, y: yTop + 74))
+            p.addCurve(
+                to: CGPoint(x: w * 0.44, y: yTop + 88),
+                control1: CGPoint(x: w * 0.33, y: yTop + 74),
+                control2: CGPoint(x: w * 0.33, y: yTop + 88)
+            )
+            p.addLine(to: CGPoint(x: w + 4, y: yTop + 88))
+            p.closeSubpath()
+        }
+        return p
+    }
+
+    private var hikiteHandle: some View {
+        ZStack {
+            Circle()
+                .fill(Color(red: 0.20, green: 0.16, blue: 0.13))
+                .frame(width: 38, height: 38)
+            Circle()
+                .stroke(Color.black, lineWidth: 2.2)
+                .frame(width: 38, height: 38)
+            Circle()
+                .stroke(Color(red: 0.85, green: 0.72, blue: 0.38).opacity(0.45), lineWidth: 1.0)
+                .frame(width: 28, height: 28)
+        }
+    }
+}
+
 struct TitleView: View {
     @ObservedObject var viewModel: GameViewModel
-    @State private var fusumaOffsetRatio: CGFloat = 0.0
     @State private var isOpeningFusuma = false
     @State private var uiHidden = false
 
@@ -17,186 +187,181 @@ struct TitleView: View {
     @State private var editedPlayerName: String = ""
 
     var body: some View {
-        GeometryReader { geo in
-            let halfW = geo.size.width * 0.5
-            ZStack {
-                // 襖の奥（開始時に露出）
-                JapaneseFloralBackgroundView(theme: .pinkMagenta)
+        ZStack {
+            // 閉じた金市松・すやり霞襖
+            FusumaDoorsOverlay(offsetRatio: 0.0)
 
-                // 左右の金市松模様の襖パネル（中央黒縁を保持したまま開く）
-                HStack(spacing: 0) {
-                    fusumaPanel(side: .leading, width: halfW, height: geo.size.height)
-                        .offset(x: -halfW * fusumaOffsetRatio)
-                    fusumaPanel(side: .trailing, width: halfW, height: geo.size.height)
-                        .offset(x: halfW * fusumaOffsetRatio)
-                }
-                .ignoresSafeArea()
+            // タイトルUI（ロゴ・はじめるを上部、引き手を中央の空き帯、チェック群を下部へ分離）
+            VStack(spacing: 0) {
+                Spacer()
+                    .frame(minHeight: 42, maxHeight: 110)
 
-                // タイトルUI
-                VStack(spacing: 0) {
-                    Spacer()
+                VStack(spacing: 18) {
+                    OutlinedText(
+                        text: "将棋ライク",
+                        font: .system(size: 56, weight: .black, design: .serif),
+                        textColor: .white,
+                        strokeColor: .black,
+                        lineWidth: 4.2
+                    )
 
-                    VStack(spacing: 22) {
-                        OutlinedText(
-                            text: "将棋ライク",
-                            font: .system(size: 56, weight: .black, design: .serif),
-                            textColor: .white,
-                            strokeColor: .black,
-                            lineWidth: 3.8
-                        )
+                    VStack(spacing: 8) {
+                        Button {
+                            onStartTapped()
+                        } label: {
+                            OutlinedText(
+                                text: "はじめる",
+                                font: .system(size: 32, weight: .black, design: .serif),
+                                textColor: .white,
+                                strokeColor: .black,
+                                lineWidth: 3.0
+                            )
+                            .padding(.horizontal, 28)
+                            .padding(.vertical, 6)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isOpeningFusuma || showClearPrompt)
 
-                        VStack(spacing: 10) {
+                        if viewModel.hasMidRunSave {
                             Button {
-                                onStartTapped()
+                                viewModel.resumeMidRun()
                             } label: {
                                 OutlinedText(
-                                    text: "はじめる",
-                                    font: .system(size: 32, weight: .black, design: .serif),
-                                    textColor: .white,
+                                    text: "途中から再開",
+                                    font: .system(size: 16, weight: .bold),
+                                    textColor: Color(red: 1.0, green: 0.94, blue: 0.65),
                                     strokeColor: .black,
-                                    lineWidth: 2.8
+                                    lineWidth: 1.8
                                 )
-                                .padding(.horizontal, 28)
-                                .padding(.vertical, 8)
                             }
                             .buttonStyle(.plain)
                             .disabled(isOpeningFusuma || showClearPrompt)
-
-                            if viewModel.hasMidRunSave {
-                                Button {
-                                    viewModel.resumeMidRun()
-                                } label: {
-                                    OutlinedText(
-                                        text: "途中から再開",
-                                        font: .system(size: 16, weight: .bold),
-                                        textColor: Color(red: 1.0, green: 0.94, blue: 0.65),
-                                        strokeColor: .black,
-                                        lineWidth: 1.8
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(isOpeningFusuma || showClearPrompt)
-                            }
                         }
+                    }
+                }
+
+                Spacer(minLength: 96)
+
+                // チェックボックス群（橙駒＋ON時赤チェック、妄想切替を公式と分離配置）
+                VStack(alignment: .leading, spacing: 5.5) {
+                    fusumaCheckbox(
+                        label: "敵専用駒を出す",
+                        isOn: Binding(
+                            get: { viewModel.modeConfig.enableEnemyOnlyPool },
+                            set: { viewModel.updateEnemyOnlyPool($0) }
+                        )
+                    )
+                    fusumaCheckbox(
+                        label: "シークレット（ノーマル限定。コンティニュー出来ない）",
+                        isOn: Binding(
+                            get: { viewModel.modeConfig.enableSecretDraft },
+                            set: { viewModel.updateSecretDraft($0) }
+                        )
+                    )
+                    .opacity((viewModel.modeConfig.difficulty == .hard || viewModel.modeConfig.hasAnyBackFlag) && !viewModel.modeConfig.enableSecretDraft ? 0.62 : 1.0)
+                    fusumaCheckbox(
+                        label: "敵王城の体力がレベルに応じて増加",
+                        isOn: Binding(
+                            get: { viewModel.modeConfig.backFlagEnemyCastleHP },
+                            set: { viewModel.updateBackFlagEnemyCastleHP($0) }
+                        )
+                    )
+                    fusumaCheckbox(
+                        label: "自軍王城の体力持ち越し（初期HP10）",
+                        isOn: Binding(
+                            get: { viewModel.modeConfig.backFlagPlayerCastleCarryOver },
+                            set: { viewModel.updateBackFlagPlayerCastleCarryOver($0) }
+                        )
+                    )
+                    fusumaCheckbox(
+                        label: "ハードモード（ゴールドレアが出現しない）",
+                        isOn: Binding(
+                            get: { viewModel.modeConfig.difficulty == .hard },
+                            set: { viewModel.updateDifficulty($0 ? .hard : .normal) }
+                        )
+                    )
+                    fusumaCheckbox(
+                        label: "妄想駒を出す（公式と分離）",
+                        isOn: Binding(
+                            get: { viewModel.modeConfig.includeFanmadePieces },
+                            set: { viewModel.updateIncludeFanmadePieces($0) }
+                        )
+                    )
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 14)
+
+                // 下部: 左に BGM/SE スライダー、右にサブメニュー（図鑑・Mod管理・名前変更・ライセンス）
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        OrangeShogiSlider(
+                            label: "BGM",
+                            value: Binding(
+                                get: { viewModel.bgmVolume },
+                                set: { viewModel.updateBGMVolume($0) }
+                            ),
+                            trackWidth: 88
+                        )
+                        OrangeShogiSlider(
+                            label: "SE",
+                            value: Binding(
+                                get: { viewModel.seVolume },
+                                set: { viewModel.updateSEVolume($0) }
+                            ),
+                            trackWidth: 88
+                        )
                     }
 
                     Spacer()
 
-                    // チェックボックス群（橙駒＋ON時赤チェック）
-                    VStack(alignment: .leading, spacing: 8) {
-                        fusumaCheckbox(
-                            label: "敵専用駒を出す",
-                            isOn: Binding(
-                                get: { viewModel.modeConfig.enableEnemyOnlyPool },
-                                set: { viewModel.updateEnemyOnlyPool($0) }
-                            )
-                        )
-                        fusumaCheckbox(
-                            label: "シークレット（ノーマル限定。コンティニュー出来ない）",
-                            isOn: Binding(
-                                get: { viewModel.modeConfig.enableSecretDraft },
-                                set: { viewModel.updateSecretDraft($0) }
-                            )
-                        )
-                        .opacity((viewModel.modeConfig.difficulty == .hard || viewModel.modeConfig.hasAnyBackFlag) && !viewModel.modeConfig.enableSecretDraft ? 0.62 : 1.0)
-                        fusumaCheckbox(
-                            label: "敵王城の体力がレベルに応じて増加",
-                            isOn: Binding(
-                                get: { viewModel.modeConfig.backFlagEnemyCastleHP },
-                                set: { viewModel.updateBackFlagEnemyCastleHP($0) }
-                            )
-                        )
-                        fusumaCheckbox(
-                            label: "自軍王城の体力持ち越し（初期HP10）",
-                            isOn: Binding(
-                                get: { viewModel.modeConfig.backFlagPlayerCastleCarryOver },
-                                set: { viewModel.updateBackFlagPlayerCastleCarryOver($0) }
-                            )
-                        )
-                        fusumaCheckbox(
-                            label: "ハードモード（ゴールドレアが出現しない）",
-                            isOn: Binding(
-                                get: { viewModel.modeConfig.difficulty == .hard },
-                                set: { viewModel.updateDifficulty($0 ? .hard : .normal) }
-                            )
-                        )
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 16)
-
-                    // 下部: 左に BGM/SE スライダー、右にサブメニュー（図鑑・Mod管理・名前変更・ライセンス）
-                    HStack(alignment: .bottom) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            OrangeShogiSlider(
-                                label: "BGM",
-                                value: Binding(
-                                    get: { viewModel.bgmVolume },
-                                    set: { viewModel.updateBGMVolume($0) }
-                                ),
-                                trackWidth: 88
-                            )
-                            OrangeShogiSlider(
-                                label: "SE",
-                                value: Binding(
-                                    get: { viewModel.seVolume },
-                                    set: { viewModel.updateSEVolume($0) }
-                                ),
-                                trackWidth: 88
-                            )
+                    VStack(alignment: .trailing, spacing: 5) {
+                        if viewModel.isFanmadeActive {
+                            Text("妄想モードON")
+                                .font(.system(size: 10, weight: .bold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.purple.opacity(0.80), in: Capsule())
+                                .foregroundColor(.white)
                         }
-
-                        Spacer()
-
-                        VStack(alignment: .trailing, spacing: 5) {
-                            if viewModel.isFanmadeActive {
-                                Text("妄想モードON")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(Color.purple.opacity(0.80), in: Capsule())
-                                    .foregroundColor(.white)
+                        HStack(spacing: 12) {
+                            subMenuButton("図鑑") {
+                                viewModel.showEncyclopedia = true
                             }
-                            HStack(spacing: 12) {
-                                subMenuButton("図鑑") {
-                                    viewModel.showEncyclopedia = true
-                                }
-                                subMenuButton("Mod管理") {
-                                    viewModel.showModManager = true
-                                }
+                            subMenuButton("Mod管理") {
+                                viewModel.showModManager = true
                             }
-                            HStack(spacing: 12) {
-                                subMenuButton("名前変更") {
-                                    editedPlayerName = viewModel.settings.playerName
-                                    viewModel.showPlayerNameAlert = true
-                                }
-                                subMenuButton("ライセンス") {
-                                    viewModel.showLicenseMenu = true
-                                }
+                        }
+                        HStack(spacing: 12) {
+                            subMenuButton("名前変更") {
+                                editedPlayerName = viewModel.settings.playerName
+                                viewModel.showPlayerNameAlert = true
+                            }
+                            subMenuButton("ライセンス") {
+                                viewModel.showLicenseMenu = true
                             }
                         }
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 18)
                 }
-                .opacity(uiHidden ? 0.0 : 1.0)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 18)
+            }
+            .opacity(uiHidden ? 0.0 : 1.0)
 
-                // クリアデータ検知モーダル
-                if showClearPrompt {
-                    Color.black.opacity(0.35)
-                        .ignoresSafeArea()
-                    clearDataModal
-                        .scaleEffect(clearPromptScale)
-                        .opacity(clearPromptOpacity)
-                }
+            // クリアデータ検知モーダル
+            if showClearPrompt {
+                Color.black.opacity(0.35)
+                    .ignoresSafeArea()
+                clearDataModal
+                    .scaleEffect(clearPromptScale)
+                    .opacity(clearPromptOpacity)
             }
-            .onAppear {
-                fusumaOffsetRatio = 0.0
-                isOpeningFusuma = false
-                uiHidden = false
-                showClearPrompt = false
-                viewModel.soundManager.playBGM("bgm_title")
-            }
+        }
+        .onAppear {
+            isOpeningFusuma = false
+            uiHidden = false
+            showClearPrompt = false
+            viewModel.soundManager.playBGM("bgm_title")
         }
         .sheet(isPresented: $viewModel.showLicenseMenu) {
             LicenseAndSubmenuSheet(viewModel: viewModel)
@@ -297,28 +462,16 @@ struct TitleView: View {
         }
     }
 
-    /// 20fps実測タイムライン: UIフェードアウト → 0.30sのタメ → easeInOut 0.65s 襖オープン
+    /// UIフェードアウト直後に RootView 側の襖オーバーレイへ引き渡し、背後に DraftView を描画したまま開く
     private func openFusumaAndStart() {
         guard !isOpeningFusuma else { return }
         isOpeningFusuma = true
-        let pauseDur: Double = viewModel.isFastMode ? 0.10 : 0.30
-        let slideDur: Double = viewModel.isFastMode ? 0.25 : 0.65
-
-        withAnimation(.easeOut(duration: viewModel.isFastMode ? 0.08 : 0.18)) {
+        let fadeDur = viewModel.isFastMode ? 0.06 : 0.12
+        withAnimation(.easeOut(duration: fadeDur)) {
             uiHidden = true
         }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + pauseDur) {
-            viewModel.soundManager.playSE("se_fusuma_open")
-            withAnimation(.easeInOut(duration: slideDur)) {
-                fusumaOffsetRatio = 1.06
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + slideDur) {
-                viewModel.startOfficialGame()
-                fusumaOffsetRatio = 0.0
-                uiHidden = false
-                isOpeningFusuma = false
-            }
+        DispatchQueue.main.asyncAfter(deadline: .now() + fadeDur) {
+            viewModel.beginFusumaTransitionToDraft()
         }
     }
 
@@ -365,7 +518,7 @@ struct TitleView: View {
 
                 OutlinedText(
                     text: label,
-                    font: .system(size: 12.5, weight: .bold),
+                    font: .system(size: 12.2, weight: .bold),
                     textColor: .white,
                     strokeColor: .black,
                     lineWidth: 1.3
@@ -375,101 +528,5 @@ struct TitleView: View {
             }
         }
         .buttonStyle(.plain)
-    }
-
-    private enum FusumaSide {
-        case leading, trailing
-    }
-
-    private func fusumaPanel(side: FusumaSide, width: CGFloat, height: CGFloat) -> some View {
-        ZStack {
-            // 金市松模様
-            Canvas { context, size in
-                let tile: CGFloat = 18
-                let cols = Int(ceil(size.width / tile))
-                let rows = Int(ceil(size.height / tile))
-                let goldLight = Color(red: 0.98, green: 0.88, blue: 0.38)
-                let goldDark = Color(red: 0.86, green: 0.71, blue: 0.20)
-                for r in 0..<rows {
-                    for c in 0..<cols {
-                        let color = (r + c) % 2 == 0 ? goldLight : goldDark
-                        let rect = CGRect(x: CGFloat(c) * tile, y: CGFloat(r) * tile, width: tile, height: tile)
-                        context.fill(Path(rect), with: .color(color))
-                    }
-                }
-
-                // 白い和雲装飾
-                let cloudColor = Color.white.opacity(0.86)
-                let baseY = size.height * 0.52
-                if side == .leading {
-                    let bars: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-                        (0.00, 0.00, 0.68, 15),
-                        (0.06, 0.032, 0.48, 13),
-                        (0.00, 0.068, 0.76, 16),
-                        (0.12, 0.104, 0.44, 13)
-                    ]
-                    for (rx, dy, rw, h) in bars {
-                        let rect = CGRect(x: size.width * rx, y: baseY + size.height * dy, width: size.width * rw, height: h)
-                        context.fill(Path(roundedRect: rect, cornerRadius: h * 0.5), with: .color(cloudColor))
-                    }
-                } else {
-                    let bars: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-                        (0.32, 0.01, 0.68, 16),
-                        (0.46, 0.045, 0.54, 13),
-                        (0.22, 0.082, 0.78, 16),
-                        (0.38, 0.118, 0.62, 13)
-                    ]
-                    for (rx, dy, rw, h) in bars {
-                        let rect = CGRect(x: size.width * rx, y: baseY + size.height * dy, width: size.width * rw, height: h)
-                        context.fill(Path(roundedRect: rect, cornerRadius: h * 0.5), with: .color(cloudColor))
-                    }
-                }
-            }
-
-            // 中央の黒い合わせ縁（スライド時もそれぞれの端に保持）
-            HStack(spacing: 0) {
-                if side == .leading {
-                    Spacer()
-                    Rectangle()
-                        .fill(Color(red: 0.10, green: 0.09, blue: 0.08))
-                        .frame(width: 9)
-                } else {
-                    Rectangle()
-                        .fill(Color(red: 0.10, green: 0.09, blue: 0.08))
-                        .frame(width: 9)
-                    Spacer()
-                }
-            }
-
-            // 左右の丸い引き手
-            VStack {
-                Spacer()
-                HStack {
-                    if side == .leading {
-                        Spacer()
-                        hikiteHandle.padding(.trailing, 32)
-                    } else {
-                        hikiteHandle.padding(.leading, 32)
-                        Spacer()
-                    }
-                }
-                .padding(.bottom, height * 0.23)
-            }
-        }
-        .frame(width: width, height: height)
-    }
-
-    private var hikiteHandle: some View {
-        ZStack {
-            Circle()
-                .fill(Color(red: 0.22, green: 0.18, blue: 0.15))
-                .frame(width: 44, height: 44)
-            Circle()
-                .stroke(Color.black, lineWidth: 2.5)
-                .frame(width: 44, height: 44)
-            Circle()
-                .stroke(Color.white.opacity(0.22), lineWidth: 1)
-                .frame(width: 34, height: 34)
-        }
     }
 }

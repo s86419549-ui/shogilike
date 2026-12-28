@@ -157,3 +157,9 @@
 - 妄想ID: `fanmade:piece:<ascii_snake_case>` / `fanmade:stage:<series>:<slug>`
 - 外部Mod ID: `mod:<packId>:piece:<slug>` / `mod:<packId>:mode:<slug>`
 - 同名漢字が存在しても ID は絶対に重複させない（重複時はビルドエラー）。
+
+## 6. 拡張フィールド同期（Swift `AbilityEntryDTO` & `compilerStats`）
+- `AbilityEntryDTO`（`Sources/ShogiLikeEngine/PieceTypes.swift`）は JSON `params` 内の文字列・整数・真偽値スカラーを `JSONScalar` でデコードし、`stringParam(_:)` / `intParam(_:)` / `boolParam(_:)` で型安全に取得する。
+- `PieceDefinition.validBGMSlots` はバンドル同梱の 11 BGM スロット（`bgm_title`, `bgm_battle_early/mid/boss/endgame`, `bgm_override_shining_star/hoshi_mari/hope`, `bgm_victory`, `bgm_defeat`, `bgm_credits`）を厳密に定義し、全ステージの `bgmTrackId` はこの集合に属する必要がある。
+- `data_import_report.json` には公式／妄想の移動解析・能力コンパイル・`isStatic`・スライド数を記録する `compilerStats` を含める。
+

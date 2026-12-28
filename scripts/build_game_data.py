@@ -30,6 +30,21 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from game_data_compiler import (
+    LEGACY_BGM_MAP,
+    OFFICIAL_ABILITIES_MAP,
+    OFFICIAL_DESCRIPTIONS_BACKFILL,
+    OFFICIAL_EFFECT_RANGES,
+    OFFICIAL_RESISTANCE_ADDITIONS,
+    VALID_BGM_SLOTS,
+    compile_fanmade_abilities,
+    compile_fanmade_movement,
+    stage_bgm_for_level,
+)
+
 HTML_DIR = ROOT / "shogihtml"
 FANMADE_MD_PATH = ROOT / "docs" / "wiki" / "extracted" / "fanmade" / "fan_pieces_encyclopedia.md"
 OUT_DIR = ROOT / "Sources" / "ShogiLikeEngine" / "Resources"
@@ -431,162 +446,23 @@ def extract_resistances(res_raw: str, header_stats: str = "", description: str =
     return flags
 
 
-def extract_abilities(name: str, description: str, res_raw: str) -> list[dict[str, Any]]:
+def extract_abilities(name: str, description: str, res_raw: str, piece_id: str | None = None) -> list[dict[str, Any]]:
+    slug = piece_id.split(":")[-1] if piece_id else OFFICIAL_SLUGS.get(name, "")
+    if slug in OFFICIAL_ABILITIES_MAP:
+        return json.loads(json.dumps(OFFICIAL_ABILITIES_MAP[slug]))
     abilities: list[dict[str, Any]] = []
     if "BGM変更" in res_raw or "ＢＧＭ変更" in res_raw or "曲変更" in res_raw:
-        track = "bgm_shining_star"
+        track = "bgm_override_shining_star"
         if name == "星鞠":
-            track = "bgm_star_mario"
+            track = "bgm_override_hoshi_mari"
         elif name == "希望":
-            track = "bgm_hero"
+            track = "bgm_override_hope"
         abilities.append({
             "trigger": "onBattleStart",
             "kind": "bgmOverride",
-            "targetRule": "global",
+            "targetRule": "self",
             "value": 0,
             "params": {"trackId": track},
-        })
-
-    if name == "一撃":
-        abilities.append({
-            "trigger": "onAttack",
-            "kind": "destroy",
-            "targetRule": "target",
-            "value": 2147483647,
-            "params": {"ignoreDefAndRes": True, "vfx": "beam_cyan_white"},
-        })
-    elif name == "五条":
-        abilities.append({
-            "trigger": "onBattleStart",
-            "kind": "damageEffect",
-            "targetRule": "forwardLine",
-            "value": 999,
-            "params": {"alsoDestroy": True, "hitsAllies": True, "vfx": "purple_beam"},
-        })
-        abilities.append({
-            "trigger": "onAfterMove",
-            "kind": "damageEffect",
-            "targetRule": "around1",
-            "value": 99,
-            "params": {"alsoDestroy": True, "suppressOnDeath": True},
-        })
-    elif name == "葬送":
-        abilities.append({
-            "trigger": "onBattleStart",
-            "kind": "spawn",
-            "targetRule": "randomEmpty",
-            "value": 1,
-            "params": {"pieceId": "official:piece:hanabatake"},
-        })
-        abilities.append({
-            "trigger": "onTurnEnd",
-            "kind": "damageEffect",
-            "targetRule": "forwardLine",
-            "value": 99,
-            "params": {"hitsKing": True, "vfx": "beam_cyan_white"},
-        })
-    elif name == "希望":
-        abilities.append({
-            "trigger": "onTurnStart",
-            "kind": "customHook",
-            "targetRule": "global",
-            "value": 20,
-            "params": {"eventId": "kibou_awaken"},
-        })
-    elif name == "救世":
-        abilities.append({
-            "trigger": "onBattleStart",
-            "kind": "forceWin",
-            "targetRule": "owner",
-            "value": 1,
-            "params": {},
-        })
-    elif name == "勇次":
-        abilities.append({
-            "trigger": "onTurnStart",
-            "kind": "autoMove",
-            "targetRule": "detectEnemy",
-            "value": 2,
-            "params": {"manualDisabled": True},
-        })
-        abilities.append({
-            "trigger": "onTurnEnd",
-            "kind": "buff",
-            "targetRule": "self",
-            "value": 1,
-            "params": {"atk": 1, "def": 1, "hp": 1},
-        })
-    elif name == "神獣":
-        abilities.append({
-            "trigger": "onTurnStart",
-            "kind": "autoMove",
-            "targetRule": "detectEnemy",
-            "value": 2,
-            "params": {"destroysOnAttack": True},
-        })
-    elif name == "神龍":
-        abilities.append({
-            "trigger": "onTurnStart",
-            "kind": "autoMove",
-            "targetRule": "detectEnemy",
-            "value": 2,
-            "params": {"manualDisabled": True, "afterMoveAoEDamage": 10},
-        })
-    elif name == "真銀":
-        abilities.append({
-            "trigger": "onTurnEnd",
-            "kind": "heal",
-            "targetRule": "self",
-            "value": 1,
-            "params": {},
-        })
-    elif name == "砲台":
-        abilities.append({
-            "trigger": "onTurnStart",
-            "kind": "spawn",
-            "targetRule": "front1",
-            "value": 1,
-            "params": {"pieceId": "official:piece:lance"},
-        })
-    elif name == "厩舎":
-        abilities.append({
-            "trigger": "onTurnStart",
-            "kind": "spawn",
-            "targetRule": "around1",
-            "value": 1,
-            "params": {"pieceId": "official:piece:wild_horse", "intervalTurns": 2},
-        })
-    elif name == "馬屋":
-        abilities.append({
-            "trigger": "onTurnStart",
-            "kind": "spawn",
-            "targetRule": "around1",
-            "value": 1,
-            "params": {"pieceId": "official:piece:kyuusei", "triggerTurn": 33},
-        })
-    elif name == "呪怨":
-        abilities.append({
-            "trigger": "onDeath",
-            "kind": "spawn",
-            "targetRule": "around1",
-            "value": 1,
-            "params": {"pieceId": "official:piece:onryou"},
-        })
-    elif name == "強歩":
-        abilities.append({
-            "trigger": "onTurnStart",
-            "kind": "autoMove",
-            "targetRule": "forward1",
-            "value": 1,
-            "params": {},
-        })
-    elif name == "鉄華":
-        abilities.append({
-            "trigger": "onTurnStart",
-            "kind": "autoMove",
-            "targetRule": "forward1",
-            "value": 1,
-            "params": {"manualDisabled": True, "selfDamage": 4},
         })
     return abilities
 
@@ -779,9 +655,70 @@ def extract_detail_cards(html_path: Path) -> dict[str, dict[str, Any]]:
     return {k: v[1] for k, v in best.items()}
 
 
+def _enrich_official_piece(entry: dict[str, Any]) -> None:
+    pid = entry["id"]
+    name = entry["name"]
+    if (not entry.get("description") or not entry["description"].strip()) and pid in OFFICIAL_DESCRIPTIONS_BACKFILL:
+        entry["description"] = OFFICIAL_DESCRIPTIONS_BACKFILL[pid]
+    description = entry.get("description", "")
+
+    step_moves = entry.get("stepMoves") or []
+    slide_dirs = entry.get("slideDirections") or []
+    can_move_anywhere = (
+        bool(entry.get("canMoveAnywhere"))
+        or ("どこにでも移動できる" in description)
+        or ("どこでも移動" in description)
+    )
+    if name == "王城":
+        step_moves = []
+        slide_dirs = []
+        can_move_anywhere = False
+        is_static = True
+    else:
+        is_static = not step_moves and not slide_dirs and not can_move_anywhere
+
+    entry["stepMoves"] = step_moves
+    entry["slideDirections"] = slide_dirs
+    entry["canMoveAnywhere"] = can_move_anywhere
+    entry["isStatic"] = is_static
+
+    if not entry.get("effectRange") and pid in OFFICIAL_EFFECT_RANGES:
+        entry["effectRange"] = json.loads(json.dumps(OFFICIAL_EFFECT_RANGES[pid]))
+
+    resistances = list(entry.get("resistances") or [])
+    for tag in OFFICIAL_RESISTANCE_ADDITIONS.get(pid, []):
+        if tag not in resistances:
+            resistances.append(tag)
+    entry["resistances"] = resistances
+
+    abilities = extract_abilities(name, description, " ".join(resistances), piece_id=pid)
+    entry["abilities"] = abilities
+    bgm_override = next((a["params"].get("trackId") for a in abilities if a["kind"] == "bgmOverride"), None)
+    if bgm_override in LEGACY_BGM_MAP:
+        bgm_override = LEGACY_BGM_MAP[bgm_override]
+    entry["bgmOverride"] = bgm_override
+    if name in ("一撃", "葬送", "五条"):
+        entry["vfxProfile"] = "beam_cyan_white"
+
+
 def build_official_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[dict[str, Any]]]:
-    all_pieces_html = next(HTML_DIR.glob("全駒データ*.html"))
-    secret_html = next(HTML_DIR.glob("シークレットレア*.html"))
+    html_matches = list(HTML_DIR.glob("全駒データ*.html")) if HTML_DIR.exists() else []
+    secret_matches = list(HTML_DIR.glob("シークレットレア*.html")) if HTML_DIR.exists() else []
+
+    if not html_matches or not secret_matches:
+        baseline_path = OUT_DIR / "official_pieces.json"
+        if not baseline_path.exists():
+            return [], {}, [{"source": "official_pieces", "name": "", "reason": "missing_html_and_baseline"}]
+        raw_entries = json.loads(baseline_path.read_text(encoding="utf-8"))["pieces"]
+        name_to_id = {}
+        for e in raw_entries:
+            if e["name"] not in name_to_id:
+                name_to_id[e["name"]] = e["id"]
+            _enrich_official_piece(e)
+        return raw_entries, name_to_id, []
+
+    all_pieces_html = html_matches[0]
+    secret_html = secret_matches[0]
 
     # 詳細カード統合（シークレット専用HTMLも反映、アプリ版最優先）
     detail_cards = extract_detail_cards(all_pieces_html)
@@ -817,8 +754,6 @@ def build_official_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[
             notes = row[8].strip() if len(row) > 8 else ""
             origin = row[9].strip() if len(row) > 9 else ""
 
-            # サマリー表で列が詰まって耐性が成り列に入るケースを保護
-            # （HTMLパーサーは空tdも保持しているため基本ずれないが、空セル削除済みの可能性があるため補正）
             if len(row) <= 8 and promo_raw in ("効果無効", "完全無敵", "食いしばり", "ダメージ無効", "破壊無効", "変化無効"):
                 res_raw = promo_raw
                 promo_raw = ""
@@ -852,26 +787,8 @@ def build_official_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[
                 slide_dirs = card["slideDirections"]
                 effect_range = card["effectRange"]
 
-            can_move_anywhere = "どこにでも移動できる" in description or "どこでも移動" in description
-            is_static = (
-                ("移動不可" in description)
-                or (not step_moves and not slide_dirs and not can_move_anywhere)
-            )
-            # ただし「王城」「歩兵」以外の明示的特殊移動を保護
-            if name == "王城":
-                is_static = True
-                step_moves = []
-                slide_dirs = []
-
             resistances = extract_resistances(res_raw, header_stats, description)
-            if name == "王城" and "effectImmune" not in resistances:
-                resistances.append("effectImmune")
-            if name == "主盾" and "ignoreDefenseImmune" not in resistances:
-                resistances.append("ignoreDefenseImmune")
-
-            abilities = extract_abilities(name, description, res_raw)
-
-            raw_entries.append({
+            entry: dict[str, Any] = {
                 "id": piece_id,
                 "modPieceId": MOD_STANDARD_PIECE_IDS.get(name, slug),
                 "name": name,
@@ -891,22 +808,24 @@ def build_official_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[
                     "hpIsInfinity": hp_inf,
                 },
                 "isKing": name == "王城",
-                "isStatic": is_static,
-                "canMoveAnywhere": can_move_anywhere,
+                "isStatic": False,
+                "canMoveAnywhere": False,
                 "stepMoves": step_moves,
                 "slideDirections": slide_dirs,
                 "effectRange": effect_range,
                 "promotesToRaw": promo_raw,
                 "promoteCausesDeath": promo_raw == "(死亡)",
                 "resistances": resistances,
-                "abilities": abilities,
+                "abilities": [],
                 "movementPattern": f"{slug}_custom",
-                "vfxProfile": "beam_cyan_white" if name in ("一撃", "葬送") else ("purple_beam" if name == "五条" else None),
-                "bgmOverride": next((a["params"]["trackId"] for a in abilities if a["kind"] == "bgmOverride"), None),
+                "vfxProfile": None,
+                "bgmOverride": None,
                 "description": description,
                 "notes": notes if notes else None,
                 "origin": origin if origin else None,
-            })
+            }
+            _enrich_official_piece(entry)
+            raw_entries.append(entry)
 
     # 成り参照 & 多段成りチェーン構築
     by_id: dict[str, dict[str, Any]] = {e["id"]: e for e in raw_entries}
@@ -951,17 +870,18 @@ def parse_pick_index(label: str) -> str | None:
 
 
 def stage_theme_and_bgm(level: int) -> tuple[str, str]:
+    bgm = stage_bgm_for_level(level)
     if level <= 3:
-        return "pink_magenta", "bgm_battle_normal"
+        return "pink_magenta", bgm
     if level <= 5:
-        return "purple_lavender", "bgm_battle_normal"
+        return "purple_lavender", bgm
     if level <= 10:
-        return "blue_violet", "bgm_battle_normal"
+        return "blue_violet", bgm
     if level <= 13:
-        return "deep_indigo", "bgm_battle_normal"
+        return "deep_indigo", bgm
     if level <= 16:
-        return "crimson_sakura", "bgm_battle_boss"
-    return "endgame_white_sakura", "bgm_battle_endgame"
+        return "crimson_sakura", bgm
+    return "endgame_white_sakura", bgm
 
 
 def unityroom_level_for(app_level: int) -> int | None:
@@ -1020,8 +940,21 @@ STAGE_HIDDEN_RULES: dict[int, list[str]] = {
 
 
 def build_official_stages(name_to_id: dict[str, str]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    stage_html = next(HTML_DIR.glob("ステージ攻略*.html"))
-    hidden_html = next(HTML_DIR.glob("裏ボス攻略*.html"))
+    stage_matches = list(HTML_DIR.glob("ステージ攻略*.html")) if HTML_DIR.exists() else []
+    hidden_matches = list(HTML_DIR.glob("裏ボス攻略*.html")) if HTML_DIR.exists() else []
+    if not stage_matches or not hidden_matches:
+        baseline_path = OUT_DIR / "official_stages.json"
+        if not baseline_path.exists():
+            return [], [{"source": "official_stages", "name": "", "reason": "missing_html_and_baseline"}]
+        stages = json.loads(baseline_path.read_text(encoding="utf-8"))["stages"]
+        for st in stages:
+            bg_theme, bgm_id = stage_theme_and_bgm(int(st["level"]))
+            st["backgroundTheme"] = bg_theme
+            st["bgmTrackId"] = bgm_id
+        return stages, []
+
+    stage_html = stage_matches[0]
+    hidden_html = hidden_matches[0]
 
     p = WikiTableParser()
     p.feed(stage_html.read_text(encoding="utf-8", errors="replace"))
@@ -1175,13 +1108,15 @@ def parse_fanmade_stat_tuple(line: str) -> tuple[tuple[int, bool], tuple[int, bo
     return vals[0], vals[1], vals[2]
 
 
-def build_fanmade_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[dict[str, Any]]]:
-    """妄想駒大全から Tier A/B を安全に構造化し、未確定・不完全は skipped へ記録する."""
+def build_fanmade_pieces(
+    official_name_to_id: dict[str, str],
+) -> tuple[list[dict[str, Any]], dict[str, str], list[dict[str, Any]], dict[str, Any]]:
+    """妄想駒大全から全3,162体以上を二段パスで移動・能力コンパイルし、Tier C は skipped へ記録する."""
     if not FANMADE_MD_PATH.exists():
-        return [], {}, [{"source": "fanmade_pieces", "name": "", "reason": "source_missing", "line": 0}]
+        return [], {}, [{"source": "fanmade_pieces", "name": "", "reason": "source_missing", "line": 0}], {}
 
     lines = FANMADE_MD_PATH.read_text(encoding="utf-8", errors="replace").splitlines()
-    pieces: list[dict[str, Any]] = []
+    raw_items: list[dict[str, Any]] = []
     name_to_id: dict[str, str] = {}
     skipped: list[dict[str, Any]] = []
     used_slugs: set[str] = set()
@@ -1195,7 +1130,6 @@ def build_fanmade_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[d
             continue
         name = m_name.group(1).strip()
         line_no = i + 1
-        # 次の2行を確認
         stat_line = lines[i + 1].strip() if i + 1 < len(lines) else ""
         desc_line = lines[i + 2].strip() if i + 2 < len(lines) else ""
         if not ("レアリティ" in stat_line or "レアリティー" in stat_line):
@@ -1218,7 +1152,6 @@ def build_fanmade_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[d
         rarity = map_rarity(rar_raw)
 
         (atk, atk_inf), (dfn, def_inf), (hp, hp_inf) = parsed_stats
-        # 盤面外移動や外部参照等の特殊ギミックは Tier B/C 判定
         if any(kw in desc_line for kw in ("盤面外", "外部参照", "アプリを落とす", "他のプレイヤー")):
             skipped.append({
                 "source": "fanmade_pieces",
@@ -1230,7 +1163,6 @@ def build_fanmade_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[d
             continue
 
         resistances = extract_resistances(stat_line, "", desc_line)
-        # シンプルキーワードで表現可能か判定
         is_tier_a = len(desc_line) <= 120 and not any(kw in desc_line for kw in ("合体", "合成", "時間停止", "リセット", "セーブ"))
         support_tier = "A" if is_tier_a else "B"
 
@@ -1239,24 +1171,13 @@ def build_fanmade_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[d
         if name not in name_to_id:
             name_to_id[name] = piece_id
 
-        # 妄想駒は詳細グリッドがないため、既定は前方3方向＋左右後1マス（または移動不可明記時static）
-        is_static = "移動不可" in desc_line or "動けない" in desc_line
-        step_moves = [] if is_static else [
-            {"dx": -1, "dy": -1}, {"dx": 0, "dy": -1}, {"dx": 1, "dy": -1},
-            {"dx": -1, "dy": 0}, {"dx": 1, "dy": 0}, {"dx": 0, "dy": 1},
-        ]
-
-        pieces.append({
+        raw_items.append({
             "id": piece_id,
-            "modPieceId": f"fanmade_{slug}",
+            "slug": slug,
             "name": name,
-            "source": "fanmade",
+            "line_no": line_no,
             "rarity": rarity,
-            "specialColor": None,
-            "tier": "normal",
-            "acquisition": "pickable",
             "supportTier": support_tier,
-            "appExclusive": False,
             "stats": {
                 "atk": atk,
                 "def": dfn,
@@ -1265,42 +1186,164 @@ def build_fanmade_pieces() -> tuple[list[dict[str, Any]], dict[str, str], list[d
                 "defIsInfinity": def_inf,
                 "hpIsInfinity": hp_inf,
             },
-            "isKing": False,
-            "isStatic": is_static,
-            "canMoveAnywhere": "どこにでも移動" in desc_line,
-            "stepMoves": step_moves,
-            "slideDirections": [],
-            "effectRange": [],
-            "promotesTo": None,
-            "promotionChain": [],
-            "promoteCausesDeath": False,
             "resistances": resistances,
-            "abilities": [],
-            "movementPattern": "fanmade_default_gold" if not is_static else "static",
-            "vfxProfile": None,
-            "bgmOverride": None,
-            "description": desc_line,
-            "notes": f"妄想駒大全 L{line_no}",
-            "origin": None,
+            "desc": desc_line,
         })
         i += 3
 
-    return pieces, name_to_id, skipped
+    # 1+1 成り先の派生駒「2」（妄想駒大全 L4573 根拠: 2。ステータスや移動範囲も2に因んでいる。）
+    answer_2_id = "fanmade:piece:answer_2"
+    name_to_id["2"] = answer_2_id
+    answer_2_piece: dict[str, Any] = {
+        "id": answer_2_id,
+        "modPieceId": "fanmade_answer_2",
+        "name": "2",
+        "source": "fanmade",
+        "rarity": "common",
+        "specialColor": None,
+        "tier": "derived",
+        "acquisition": "promoted",
+        "supportTier": "A",
+        "appExclusive": False,
+        "stats": {
+            "atk": 2,
+            "def": 2,
+            "hp": 2,
+            "atkIsInfinity": False,
+            "defIsInfinity": False,
+            "hpIsInfinity": False,
+        },
+        "isKing": False,
+        "isStatic": False,
+        "canMoveAnywhere": False,
+        "stepMoves": [
+            {"dx": -2, "dy": -2}, {"dx": 0, "dy": -2}, {"dx": 2, "dy": -2},
+            {"dx": -2, "dy": 0}, {"dx": 2, "dy": 0},
+            {"dx": -2, "dy": 2}, {"dx": 0, "dy": 2}, {"dx": 2, "dy": 2},
+        ],
+        "slideDirections": [],
+        "effectRange": [],
+        "promotesTo": None,
+        "promotionChain": [],
+        "promoteCausesDeath": False,
+        "resistances": [],
+        "abilities": [
+            {"trigger": "onPromote", "kind": "specialLogPulse", "targetRule": "self", "value": 2, "params": {}}
+        ],
+        "movementPattern": "fanmade_step",
+        "vfxProfile": None,
+        "bgmOverride": None,
+        "description": "1+1の答え。2。ステータスや移動範囲も2に因んでいる。",
+        "notes": "妄想駒大全 L4573 派生",
+        "origin": None,
+    }
+
+    pieces: list[dict[str, Any]] = []
+    fallback_count = 0
+    for item in raw_items:
+        mv = compile_fanmade_movement(item["name"], item["desc"])
+        abilities, promotes_to, used_fallback = compile_fanmade_abilities(
+            piece_id=item["id"],
+            name=item["name"],
+            desc=item["desc"],
+            stats=item["stats"],
+            is_static=mv["isStatic"],
+            off_name_to_id=official_name_to_id,
+            fan_name_to_id=name_to_id,
+            resistances=item["resistances"],
+        )
+        if used_fallback:
+            fallback_count += 1
+        bgm_override = next((a["params"].get("trackId") for a in abilities if a["kind"] == "bgmOverride"), None)
+        if bgm_override in LEGACY_BGM_MAP:
+            bgm_override = LEGACY_BGM_MAP[bgm_override]
+
+        # 妄想駒で「移動不能+自動移動」の場合は isStatic=False 保証
+        if mv["isStatic"] and (mv["stepMoves"] or mv["slideDirections"] or mv["canMoveAnywhere"]):
+            mv["isStatic"] = False
+
+        pieces.append({
+            "id": item["id"],
+            "modPieceId": f"fanmade_{item['slug']}",
+            "name": item["name"],
+            "source": "fanmade",
+            "rarity": item["rarity"],
+            "specialColor": None,
+            "tier": "normal",
+            "acquisition": "pickable",
+            "supportTier": item["supportTier"],
+            "appExclusive": False,
+            "stats": item["stats"],
+            "isKing": False,
+            "isStatic": mv["isStatic"],
+            "canMoveAnywhere": mv["canMoveAnywhere"],
+            "stepMoves": mv["stepMoves"],
+            "slideDirections": mv["slideDirections"],
+            "effectRange": mv["effectRange"],
+            "promotesTo": promotes_to,
+            "promotionChain": [promotes_to] if promotes_to else [],
+            "promoteCausesDeath": False,
+            "resistances": item["resistances"],
+            "abilities": abilities,
+            "movementPattern": mv["movementPattern"],
+            "vfxProfile": None,
+            "bgmOverride": bgm_override,
+            "description": item["desc"],
+            "notes": f"妄想駒大全 L{item['line_no']}",
+            "origin": None,
+        })
+
+    pieces.append(answer_2_piece)
+
+    # 多段成りチェーン確定
+    by_id = {p["id"]: p for p in pieces}
+    for p in pieces:
+        chain: list[str] = []
+        visited = {p["id"]}
+        cur = p.get("promotesTo")
+        while cur and cur not in visited and cur in by_id:
+            chain.append(cur)
+            visited.add(cur)
+            cur = by_id[cur].get("promotesTo")
+        p["promotionChain"] = chain
+
+    fan_stats = {
+        "totalCompiled": len(pieces),
+        "withAbilities": sum(1 for p in pieces if p["abilities"]),
+        "withStructuredNonFallback": sum(1 for p in pieces if any(a["kind"] != "specialLogPulse" for a in p["abilities"])),
+        "withFallbackPulse": fallback_count,
+        "withSlideDirections": sum(1 for p in pieces if p["slideDirections"]),
+        "withCanMoveAnywhere": sum(1 for p in pieces if p["canMoveAnywhere"]),
+        "withAutoMove": sum(1 for p in pieces if any(a["kind"] == "autoMove" for a in p["abilities"])),
+        "staticCount": sum(1 for p in pieces if p["isStatic"]),
+    }
+    return pieces, name_to_id, skipped, fan_stats
 
 
 def build_fanmade_stages(
     official_name_to_id: dict[str, str],
     fanmade_name_to_id: dict[str, str],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """妄想ステージHTML2本から盤面テーブルを抽出し、全駒解決可能なステージを出力する."""
-    stages: list[dict[str, Any]] = []
-    skipped: list[dict[str, Any]] = []
-    used_ids: set[str] = set()
-
+    """妄想ステージHTML2本から盤面テーブルを抽出し、HTML非存在時は既存JSONのBGMを正規化する."""
     sources = [
         ("妄想ステージチャット2*.html", "fanmade_official_only"),
         ("妄想ステージ一覧（シリーズ）*.html", "fanmade_high_diff"),
     ]
+    any_html = HTML_DIR.exists() and any(list(HTML_DIR.glob(pat)) for pat, _ in sources)
+    if not any_html:
+        baseline_path = OUT_DIR / "fanmade_stages.json"
+        if not baseline_path.exists():
+            return [], []
+        stages = json.loads(baseline_path.read_text(encoding="utf-8"))["stages"]
+        for st in stages:
+            lvl = int(st.get("level", 1))
+            if st.get("bgmTrackId") not in VALID_BGM_SLOTS:
+                st["bgmTrackId"] = stage_bgm_for_level(min(max(1, lvl), 16))
+        return stages, []
+
+    stages: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
+    used_ids: set[str] = set()
 
     for pattern, default_pack in sources:
         matches = list(HTML_DIR.glob(pattern))
@@ -1316,7 +1359,6 @@ def build_fanmade_stages(
             if size < 5 or size > 19 or not table[0] or len(table[0]) != size:
                 continue
             idx += 1
-            # テキストを整形
             enemy_placements: list[dict[str, Any]] = []
             player_slots: list[dict[str, Any]] = []
             pawn_row_y = size - 2 if size <= 7 else size - 3
@@ -1345,7 +1387,6 @@ def build_fanmade_stages(
                                 "row": "back" if y == size - 1 else "front",
                             })
                         continue
-                    # 敵駒（＼／ 付き、または上半分にある非空セル）
                     is_enemy_cell = "＼／" in cell or (y < size - 3)
                     if not is_enemy_cell:
                         slot_key = parse_pick_index(cell)
@@ -1382,7 +1423,6 @@ def build_fanmade_stages(
             if not enemy_placements:
                 continue
 
-            # パック分類
             section_text = f"{h2} {h3}"
             pack = default_pack
             if size >= 19 or "確定負け" in section_text:
@@ -1458,7 +1498,7 @@ def validate_all(
             errors.append({"code": "duplicate_stage_id", "message": f"Duplicate stage id: {sid}"})
         all_stage_ids.add(sid)
 
-    # 3. 駒参照整合性（成り先・チェーン）
+    # 3. 駒参照整合性・誤 isStatic ゼロ・BGM スロット検証
     for p in official_pieces + fanmade_pieces:
         promo = p.get("promotesTo")
         if promo is not None and promo not in all_piece_ids:
@@ -1466,10 +1506,31 @@ def validate_all(
         for cid in p.get("promotionChain", []):
             if cid not in all_piece_ids:
                 errors.append({"code": "invalid_chain_ref", "message": f"{p['id']} chain -> {cid}"})
+        if p.get("isStatic") and (p.get("stepMoves") or p.get("slideDirections") or p.get("canMoveAnywhere")):
+            errors.append({"code": "bogus_is_static", "message": f"{p['id']} ({p['name']}) isStatic=True despite having moves"})
+        bgm_ov = p.get("bgmOverride")
+        if bgm_ov is not None and bgm_ov not in VALID_BGM_SLOTS:
+            errors.append({"code": "invalid_bgm_override", "message": f"{p['id']} -> {bgm_ov}"})
+        for ab_entry in p.get("abilities", []):
+            if ab_entry.get("kind") == "bgmOverride":
+                tr = (ab_entry.get("params") or {}).get("trackId")
+                if tr not in VALID_BGM_SLOTS:
+                    errors.append({"code": "invalid_ability_bgm", "message": f"{p['id']} ability -> {tr}"})
 
-    # 4. ステージ参照整合性・盤面境界・敵王城存在チェック
+    # 3b. 妄想駒の走り移動・能力コンパイル最低保証
+    fan_slide = sum(1 for p in fanmade_pieces if p.get("slideDirections"))
+    fan_ab = sum(1 for p in fanmade_pieces if p.get("abilities"))
+    if fan_slide == 0:
+        errors.append({"code": "fanmade_no_slides", "message": "Expected >0 fanmade pieces with slideDirections"})
+    if fan_ab == 0:
+        errors.append({"code": "fanmade_no_abilities", "message": "Expected >0 fanmade pieces with compiled abilities"})
+
+    # 4. ステージ参照整合性・盤面境界・敵王城・BGM 検証
     for st in official_stages + fanmade_stages:
         w, h = st["boardWidth"], st["boardHeight"]
+        bgm = st.get("bgmTrackId")
+        if bgm not in VALID_BGM_SLOTS:
+            errors.append({"code": "invalid_stage_bgm", "message": f"{st['id']} -> {bgm}"})
         forced = st.get("preStageForcedDraft")
         if forced and forced not in all_piece_ids:
             errors.append({"code": "invalid_forced_draft", "message": f"{st['id']} -> {forced}"})
@@ -1523,9 +1584,12 @@ def run_check_only() -> int:
             print(" ", e)
         return 1
 
+    off_ab = sum(1 for p in off_p if p.get("abilities"))
+    fan_ab = sum(1 for p in fan_p if p.get("abilities"))
+    fan_sl = sum(1 for p in fan_p if p.get("slideDirections"))
     print(
-        f"[OK] Verified resources: officialPieces={len(off_p)}, officialStages={len(off_s)}, "
-        f"fanmadePieces={len(fan_p)}, fanmadeStages={len(fan_s)}, errors=0"
+        f"[OK] Verified resources: officialPieces={len(off_p)} (abilities={off_ab}), officialStages={len(off_s)}, "
+        f"fanmadePieces={len(fan_p)} (abilities={fan_ab}, slides={fan_sl}), fanmadeStages={len(fan_s)}, errors=0"
     )
     return 0
 
@@ -1543,7 +1607,7 @@ def main() -> int:
 
     official_pieces, off_name_to_id, off_p_warn = build_official_pieces()
     official_stages, off_s_warn = build_official_stages(off_name_to_id)
-    fanmade_pieces, fan_name_to_id, fan_p_skip = build_fanmade_pieces()
+    fanmade_pieces, fan_name_to_id, fan_p_skip, fan_stats = build_fanmade_pieces(off_name_to_id)
     fanmade_stages, fan_s_skip = build_fanmade_stages(off_name_to_id, fan_name_to_id)
 
     errors = validate_all(official_pieces, official_stages, fanmade_pieces, fanmade_stages)
@@ -1579,6 +1643,19 @@ def main() -> int:
     tier_b = sum(1 for p in fanmade_pieces if p["supportTier"] == "B")
     tier_c = sum(1 for s in fan_p_skip if s["source"] == "fanmade_pieces")
 
+    off_stats = {
+        "total": len(official_pieces),
+        "withAbilities": sum(1 for p in official_pieces if p["abilities"]),
+        "withResistances": sum(1 for p in official_pieces if p["resistances"]),
+        "withSlideDirections": sum(1 for p in official_pieces if p["slideDirections"]),
+        "withEffectRange": sum(1 for p in official_pieces if p["effectRange"]),
+        "staticCount": sum(1 for p in official_pieces if p["isStatic"]),
+        "bogusStaticCount": sum(
+            1 for p in official_pieces
+            if p["isStatic"] and (p["stepMoves"] or p["slideDirections"] or p["canMoveAnywhere"])
+        ),
+    }
+
     report = {
         "schemaVersion": SCHEMA_VERSION,
         "generatedAtISO8601": generated_at,
@@ -1590,6 +1667,10 @@ def main() -> int:
             "fanmadePiecesTierC": tier_c,
             "fanmadeStages": len(fanmade_stages),
         },
+        "compilerStats": {
+            "official": off_stats,
+            "fanmade": fan_stats,
+        },
         "errors": errors,
         "warnings": warnings,
         "skipped": skipped,
@@ -1597,8 +1678,11 @@ def main() -> int:
     write_json(OUT_DIR / "data_import_report.json", report)
 
     print(
-        f"[BUILD] officialPieces={len(official_pieces)}, officialStages={len(official_stages)}, "
-        f"fanmadePieces={len(fanmade_pieces)} (A={tier_a}, B={tier_b}, C_skipped={tier_c}), "
+        f"[BUILD] officialPieces={len(official_pieces)} (abilities={off_stats['withAbilities']}, static={off_stats['staticCount']}), "
+        f"officialStages={len(official_stages)}, "
+        f"fanmadePieces={len(fanmade_pieces)} (A={tier_a}, B={tier_b}, C_skipped={tier_c}, "
+        f"abilities={fan_stats['withAbilities']}, structured={fan_stats['withStructuredNonFallback']}, "
+        f"slides={fan_stats['withSlideDirections']}, auto={fan_stats['withAutoMove']}), "
         f"fanmadeStages={len(fanmade_stages)}, warnings={len(warnings)}, errors={len(errors)}"
     )
     if errors:

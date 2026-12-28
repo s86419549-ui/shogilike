@@ -88,6 +88,7 @@ struct BattleView: View {
             // 開始!! 4段階演出 / 勝利シャインスイープ
             if let banner = viewModel.activeBanner, viewModel.phase == .battle {
                 BattleBannerOverlay(kind: banner, isFastMode: viewModel.isFastMode)
+                    .id(viewModel.activeBannerToken)
             }
 
             // 軽量トースト（手動攻撃不可・途中保存など）
@@ -116,6 +117,11 @@ struct BattleView: View {
         } message: {
             Text("このステージを投了してタイトルに戻ります。")
         }
+        .onAppear {
+            if viewModel.phase == .battle {
+                viewModel.ensureBattleBGMPlaying()
+            }
+        }
         .onChange(of: viewModel.board.width) { _ in
             boardZoom = 1.0
             boardPan = .zero
@@ -133,7 +139,7 @@ struct BattleView: View {
                         font: .system(size: 16, weight: .black),
                         textColor: .white,
                         strokeColor: .black,
-                        lineWidth: 2.0
+                        lineWidth: 2.4
                     )
                     if viewModel.isFanmadeActive {
                         Text("妄想")
@@ -160,7 +166,7 @@ struct BattleView: View {
                     font: .system(size: 16, weight: .black),
                     textColor: .white,
                     strokeColor: .black,
-                    lineWidth: 2.0
+                    lineWidth: 2.4
                 )
 
                 Spacer()
@@ -170,7 +176,7 @@ struct BattleView: View {
                     font: .system(size: 15, weight: .black),
                     textColor: .white,
                     strokeColor: .black,
-                    lineWidth: 2.0
+                    lineWidth: 2.4
                 )
             }
 
@@ -268,18 +274,11 @@ struct BattleView: View {
                                             Rectangle()
                                                 .fill(tileColor(y: y, totalH: h, isSelected: isSelected, isMove: isMove, isAttack: isAttack, hasStatus: tileStatus != nil))
 
-                                            // 用途B: 地雷・毒沼等の常時警告三角 ⚠️
-                                            if isWarningTile {
+                                            // 用途A・B 統合表示（重複描画を防止）
+                                            if isEnemyThreat || isWarningTile {
                                                 Text("⚠️")
-                                                    .font(.system(size: max(8, cell * 0.34)))
-                                                    .opacity(0.85)
-                                            }
-
-                                            // 用途A: 自駒選択時の黄色移動可能マスのうち敵攻撃圏内マスへ半透明 ⚠️
-                                            if isEnemyThreat {
-                                                Text("⚠️")
-                                                    .font(.system(size: max(9, cell * 0.40)))
-                                                    .opacity(0.72)
+                                                    .font(.system(size: max(9, cell * (isEnemyThreat ? 0.40 : 0.34))))
+                                                    .opacity(isEnemyThreat ? 0.78 : 0.86)
                                             }
 
                                             if tileStatus?.name == "毒沼" {
@@ -299,8 +298,10 @@ struct BattleView: View {
                                         .overlay(
                                             Rectangle()
                                                 .stroke(
-                                                    isSelected ? Color.yellow : Color.white.opacity(0.85),
-                                                    lineWidth: isSelected ? 2.2 : 0.8
+                                                    isAttack
+                                                        ? Color(red: 1.0, green: 0.22, blue: 0.28)
+                                                        : (isSelected ? Color.yellow : Color.white.opacity(0.85)),
+                                                    lineWidth: isAttack ? 2.5 : (isSelected ? 2.4 : 0.8)
                                                 )
                                         )
                                     }
@@ -310,30 +311,36 @@ struct BattleView: View {
                         }
                     }
 
-                    // 上層: 駒レイヤー（0.12s / 高速0.06s 超キビキビ直線スライド、タップ透過）
+                    // 中層: 駒レイヤー（easeOut 0.12s / 高速0.06s スライド + 攻撃ランジ踏み込み、タップ透過）
                     ZStack {
                         ForEach(viewModel.board.pieces) { piece in
                             let isSelected = (viewModel.selectedPos == piece.pos)
+                            let lunge = viewModel.lungeOffsets[piece.uid] ?? .zero
                             ShogiPieceView.from(
                                 instance: piece,
                                 notation: viewModel.settings.infinityNotation,
                                 isSelected: isSelected
                             )
                             .frame(width: cell, height: cell)
+                            .offset(x: lunge.width * cell * 0.34, y: lunge.height * cell * 0.34)
                             .position(
                                 x: (CGFloat(piece.pos.x) + 0.5) * cell,
                                 y: (CGFloat(piece.pos.y) + 0.5) * cell
                             )
                             .animation(
-                                .linear(duration: viewModel.isFastMode ? 0.06 : 0.12),
+                                .easeOut(duration: viewModel.isFastMode ? 0.06 : 0.12),
                                 value: piece.pos
+                            )
+                            .animation(
+                                .easeOut(duration: viewModel.isFastMode ? 0.05 : 0.10),
+                                value: lunge
                             )
                         }
                     }
                     .frame(width: boardW, height: boardH)
                     .allowsHitTesting(false)
 
-                    // VFX レイヤー（斬撃・グロー球・爆発・ビーム・数値ポップアップ）
+                    // 上層: VFX レイヤー（斬撃・グロー球・爆発・ビーム・数値ポップアップ）
                     BoardVFXOverlay(
                         effects: viewModel.activeVFXEffects,
                         boardWidth: w,
@@ -342,6 +349,7 @@ struct BattleView: View {
                         isFastMode: viewModel.isFastMode
                     )
                     .frame(width: boardW, height: boardH)
+                    .zIndex(10)
                 }
                 .frame(width: boardW, height: boardH)
                 .overlay(Rectangle().stroke(Color.white, lineWidth: 1.0))
@@ -418,9 +426,9 @@ struct BattleView: View {
     }
 
     private func tileColor(y: Int, totalH: Int, isSelected: Bool, isMove: Bool, isAttack: Bool, hasStatus: Bool) -> Color {
-        if isSelected { return Color.yellow.opacity(0.68) }
-        if isAttack { return Color(red: 1.0, green: 0.30, blue: 0.38).opacity(0.72) }
-        if isMove { return Color.yellow.opacity(0.55) }
+        if isSelected { return Color.yellow.opacity(0.70) }
+        if isAttack { return Color(red: 0.96, green: 0.14, blue: 0.24).opacity(0.84) }
+        if isMove { return Color.yellow.opacity(0.56) }
         if hasStatus { return Color.purple.opacity(0.45) }
 
         if y < 2 {
@@ -453,7 +461,7 @@ struct BattleView: View {
                     viewModel.updateHapticsEnabled(!viewModel.settings.hapticsEnabled)
                 } label: {
                     OutlinedText(
-                        text: viewModel.settings.hapticsEnabled ? "振動 有り" : "振動 無し",
+                        text: viewModel.settings.hapticsEnabled ? "振動 [有り]" : "振動 [無し]",
                         font: .system(size: 11.5, weight: .black),
                         textColor: .white,
                         strokeColor: .black,
@@ -479,7 +487,7 @@ struct BattleView: View {
                     viewModel.updateAnimationSpeed(viewModel.settings.animationSpeed == .fast ? .normal : .fast)
                 } label: {
                     OutlinedText(
-                        text: viewModel.settings.animationSpeed == .fast ? "速度 高速" : "速度 普通",
+                        text: viewModel.settings.animationSpeed == .fast ? "速度 [高速]" : "速度 [普通]",
                         font: .system(size: 11.5, weight: .black),
                         textColor: .white,
                         strokeColor: .black,

@@ -37,6 +37,10 @@ MIDI_DIR = REPO_ROOT / "assets_src" / "midi"
 OUT_DIR = REPO_ROOT / "Sources" / "ShogiLikeApp" / "Audio"
 
 DEFAULT_SOUNDFONTS = [
+    Path("/usr/share/sounds/sf2/FluidR3_GM.sf2"),
+    Path("/usr/share/sounds/sf2/GeneralUser_GS.sf2"),
+    Path("/usr/share/sounds/sf2/default-GM.sf2"),
+    Path("/usr/share/sounds/sf2/TimGM6mb.sf2"),
     Path(r"C:\Users\shoma\midiGood\assets\soundfonts\GeneralUser_GS.sf2"),
     Path(r"C:\Users\shoma\Downloads\_Sorted\Media_3D\MuseScore_General.sf2"),
 ]
@@ -630,6 +634,7 @@ def compose_bgm_defeat() -> MidiFile:
     cello = TrackBuilder("Cello", 1, GM_CELLO, volume=98, pan=52, reverb=78)
     shaku = TrackBuilder("Shakuhachi", 2, GM_SHAKUHACHI, volume=92, pan=74, reverb=86)
     taiko = TrackBuilder("Taiko", 3, GM_TAIKO, volume=102, pan=64, reverb=72)
+    timp = TrackBuilder("Timpani", 4, GM_TIMPANI, volume=104, pan=56, reverb=70)
 
     strings.chord(0.0, 1.8, [50, 53, 57], vel=86)
     strings.chord(1.85, 1.8, [46, 50, 53], vel=80)
@@ -647,7 +652,11 @@ def compose_bgm_defeat() -> MidiFile:
     taiko.note(0.0, 1.0, 41, 102)
     taiko.note(3.7, 1.8, 38, 96)
 
-    return make_midi(bpm, [strings, cello, shaku, taiko], end_beat=6.2)
+    timp.note(0.0, 0.85, 38, 104)
+    timp.note(1.85, 0.75, 34, 96)
+    timp.note(3.7, 1.6, 33, 106)
+
+    return make_midi(bpm, [strings, cello, shaku, taiko, timp], end_beat=6.2)
 
 
 def compose_bgm_credits() -> MidiFile:
@@ -702,47 +711,57 @@ def compose_bgm_credits() -> MidiFile:
 def compose_se_fusuma_open() -> MidiFile:
     wood = TrackBuilder("Wood", 0, GM_WOODBLOCK, volume=110, reverb=32)
     taiko = TrackBuilder("Taiko", 1, GM_TAIKO, volume=106, reverb=45)
-    shaku = TrackBuilder("Breath", 2, GM_SHAKUHACHI, volume=86, reverb=62)
+    shaku = TrackBuilder("Breath", 2, GM_SHAKUHACHI, volume=92, reverb=62)
     wood.note(0.0, 0.08, 74, 112)
     for i in range(10):
         wood.note(0.08 + i * 0.09, 0.06, 52 + i, 58 + i * 4)
     taiko.note(0.0, 0.35, 48, 96)
     taiko.note(0.65, 0.5, 43, 108)
-    shaku.note(0.05, 0.9, 62, 76)
+    shaku.pitch_bend(0.0, -2400)
+    shaku.note(0.05, 0.9, 62, 82)
+    for step in range(1, 10):
+        shaku.pitch_bend(0.05 + step * 0.08, -2400 + step * 320)
+    shaku.pitch_bend(0.95, 0)
     return make_midi(120, [wood, taiko, shaku], end_beat=2.0)
 
 
 def compose_se_select() -> MidiFile:
     koto = TrackBuilder("Koto", 0, GM_KOTO, volume=112, reverb=28)
-    wood = TrackBuilder("Wood", 1, GM_WOODBLOCK, volume=96, reverb=20)
+    glock = TrackBuilder("Glockenspiel", 1, GM_GLOCK, volume=96, reverb=36)
+    wood = TrackBuilder("Wood", 2, GM_WOODBLOCK, volume=92, reverb=20)
     koto.note(0.0, 0.22, 81, 108)
     koto.note(0.04, 0.18, 86, 86)
-    wood.note(0.0, 0.07, 84, 92)
-    return make_midi(120, [koto, wood], end_beat=0.6)
+    glock.note(0.0, 0.24, 93, 94)
+    wood.note(0.0, 0.06, 84, 88)
+    return make_midi(120, [koto, glock, wood], end_beat=0.6)
 
 
 def compose_se_move() -> MidiFile:
-    """将棋駒のパチッとした打音 (Woodblock + Rim/Claves)."""
+    """将棋駒のパチッとした打音 (Woodblock + Rimshot + Taiko)."""
     wood = TrackBuilder("Wood", 0, GM_WOODBLOCK, volume=120, reverb=16)
+    taiko = TrackBuilder("Taiko", 1, GM_TAIKO, volume=110, reverb=12)
     drums = TrackBuilder("Clack", 9, volume=118, reverb=14)
     wood.note(0.0, 0.06, 78, 126)
     wood.note(0.015, 0.07, 66, 112)
+    taiko.note(0.0, 0.08, 60, 114)
     drums.note(0.0, 0.06, DR_HI_WOOD, 124)
     drums.note(0.008, 0.06, DR_CLAVES, 116)
-    drums.note(0.012, 0.06, DR_RIM, 112)
-    return make_midi(120, [wood, drums], end_beat=0.5)
+    drums.note(0.012, 0.06, DR_RIM, 118)
+    return make_midi(120, [wood, taiko, drums], end_beat=0.5)
 
 
 def compose_se_attack_hit() -> MidiFile:
     hit = TrackBuilder("OrchHit", 0, GM_ORCH_HIT, volume=118, reverb=32)
-    koto = TrackBuilder("Koto", 1, GM_KOTO, volume=106, reverb=26)
+    taiko = TrackBuilder("Taiko", 1, GM_TAIKO, volume=116, reverb=30)
+    koto = TrackBuilder("Koto", 2, GM_KOTO, volume=102, reverb=26)
     drums = TrackBuilder("Drums", 9, volume=114, reverb=28)
     hit.note(0.0, 0.28, 55, 118)
-    koto.chord(0.0, 0.18, [74, 81, 86], vel=108, strum=0.015)
-    drums.note(0.0, 0.12, DR_SNARE, 122)
+    taiko.note(0.0, 0.22, 43, 120)
+    koto.chord(0.0, 0.18, [74, 81, 86], vel=106, strum=0.015)
+    drums.note(0.0, 0.14, DR_SNARE, 124)
     drums.note(0.0, 0.16, DR_KICK, 116)
     drums.note(0.0, 0.28, DR_CRASH, 86)
-    return make_midi(120, [hit, koto, drums], end_beat=0.8)
+    return make_midi(120, [hit, taiko, koto, drums], end_beat=0.8)
 
 
 def compose_se_destroy() -> MidiFile:
@@ -763,13 +782,16 @@ def compose_se_beam_fire() -> MidiFile:
     sbrass = TrackBuilder("SynthBrass", 0, GM_SYNTH_BRASS, volume=120, reverb=58)
     atm = TrackBuilder("Atmos", 1, GM_ATMOSPHERE, volume=106, reverb=78)
     hit = TrackBuilder("OrchHit", 2, GM_ORCH_HIT, volume=116, reverb=42)
-    timp = TrackBuilder("Timpani", 3, GM_TIMPANI, volume=114, reverb=55)
+    timp = TrackBuilder("Timpani", 3, GM_TIMPANI, volume=116, reverb=55)
+    drums = TrackBuilder("Cymbal", 9, volume=110, reverb=48)
     hit.note(0.0, 0.45, 50, 122)
     sbrass.chord(0.0, 1.05, [50, 57, 62, 69, 74], vel=118)
     atm.chord(0.0, 1.15, [62, 69, 74, 81], vel=106)
     timp.note(0.0, 0.65, 38, 122)
     timp.note(0.25, 0.55, 38, 102)
-    return make_midi(120, [sbrass, atm, hit, timp], end_beat=2.0)
+    drums.note(0.0, 0.9, DR_CRASH, 116)
+    drums.note(0.0, 0.25, DR_KICK, 120)
+    return make_midi(120, [sbrass, atm, hit, timp, drums], end_beat=2.0)
 
 
 def compose_se_promote() -> MidiFile:
@@ -802,31 +824,36 @@ def compose_se_guts() -> MidiFile:
 
 def compose_se_evade() -> MidiFile:
     flute = TrackBuilder("Flute", 0, GM_FLUTE, volume=106, reverb=44)
-    shaku = TrackBuilder("Shaku", 1, GM_SHAKUHACHI, volume=96, reverb=48)
+    harp = TrackBuilder("Harp", 1, GM_HARP, volume=104, reverb=48)
+    shaku = TrackBuilder("Shaku", 2, GM_SHAKUHACHI, volume=90, reverb=48)
     for i, p in enumerate([72, 76, 79, 84, 88]):
         flute.note(i * 0.05, 0.08, p, 92 + i * 5)
-    shaku.note(0.0, 0.28, 79, 90)
-    return make_midi(120, [flute, shaku], end_beat=0.8)
+    harp.arp(0.0, 0.04, [67, 72, 76, 79, 84, 88, 91], vel=100, dur_ratio=0.95)
+    shaku.note(0.0, 0.28, 79, 88)
+    return make_midi(120, [flute, harp, shaku], end_beat=0.8)
 
 
 def compose_se_warning() -> MidiFile:
     bells = TrackBuilder("Bells", 0, GM_TUBULAR_BELLS, volume=112, reverb=62)
-    drums = TrackBuilder("Agogo", 9, volume=108, reverb=40)
+    timp = TrackBuilder("Timpani", 1, GM_TIMPANI, volume=112, reverb=52)
+    drums = TrackBuilder("Agogo", 9, volume=106, reverb=40)
     bells.note(0.0, 0.35, 73, 110)
     bells.note(0.32, 0.48, 70, 114)
+    timp.note(0.0, 0.35, 45, 110)
+    timp.note(0.32, 0.45, 42, 116)
     drums.note(0.0, 0.14, DR_AGOGO_HI, 108)
     drums.note(0.32, 0.16, DR_AGOGO_LO, 112)
-    return make_midi(120, [bells, drums], end_beat=1.2)
+    return make_midi(120, [bells, timp, drums], end_beat=1.2)
 
 
 def compose_se_blocked() -> MidiFile:
-    mar = TrackBuilder("Marimba", 0, GM_MARIMBA, volume=114, reverb=22)
-    drums = TrackBuilder("LowWood", 9, volume=112, reverb=18)
-    mar.note(0.0, 0.14, 52, 110)
-    mar.note(0.18, 0.18, 46, 114)
-    drums.note(0.0, 0.08, DR_LO_WOOD, 108)
-    drums.note(0.18, 0.08, DR_LO_WOOD, 112)
-    return make_midi(120, [mar, drums], end_beat=0.7)
+    wood = TrackBuilder("Wood", 0, GM_WOODBLOCK, volume=118, reverb=18)
+    drums = TrackBuilder("LowWood", 9, volume=118, reverb=18)
+    wood.note(0.0, 0.11, 52, 118)
+    wood.note(0.16, 0.14, 48, 122)
+    drums.note(0.0, 0.08, DR_LO_WOOD, 118)
+    drums.note(0.16, 0.09, DR_LO_WOOD, 122)
+    return make_midi(120, [wood, drums], end_beat=0.7)
 
 
 # Slot registry: (slot_id, is_bgm, composer_fn)

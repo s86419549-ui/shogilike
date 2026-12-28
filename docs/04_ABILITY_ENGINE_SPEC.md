@@ -108,3 +108,12 @@ public struct ResistanceFlags: OptionSet, Codable, Sendable {
 }
 ```
 - `isTrulyInvincible` は `(resistances.contains(.damageImmune) || hp == .infinity) && resistances.contains(.effectImmune)` の計算プロパティとして定義する。
+
+## 5. 汎用データ駆動能力ディスパッチャ（`AbilityEngine` 実装済み）
+
+- 公式 205 駒（非バニラ 148 駒定義済み）および妄想 3,163 駒（構造化／フォールバック計 3,058 駒）の `abilities: [AbilityEntryDTO]` を、`AbilityEngine.runAbilities(trigger:source:context:in:)` で統一解決する。
+- 対応トリガー: `onBattleStart`, `onTurnStart`（`triggerTurn` / `intervalTurns` 対応・1ラウンド1回）, `onTurnEnd`, `onAfterMove`, `onAttack`, `onDamaged`, `onKill`, `onDeath`, `onAllyDeath`（墓地登録済み `fromGraveyard` / `consumeGraveyard` 対応：`偽死` 等）, `onPromote`, `onEnemySpawnOrTransform`, `onKingLethal`, `onStepOn`, `onActiveTarget`（`十三`・`洗脳`）, `passive`。
+- 一時バフ（`temporary: true`）は `customState["_tmpAtk"]` / `["_tmpDef"]` で追跡し、次ラウンド開始時に自動解除する（`行扉` の周囲防御+1 等）。
+- 無限ループ・暴走ガード: `maxAbilityStepsPerTurn = 512` に加えて `maxAbilityChainDepth = 16` を強制し、未知の生成駒 ID は `official:piece:pawn` へ安全フォールバックする。
+- `loseIfOnlySurvivor`（`五条`・`論破`・`全能`・`増殖`・`隠者`・`藤井`）は `BattleEngine.isDefeated(side:)` の生存非王城カウントから除外する。
+

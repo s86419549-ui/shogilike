@@ -98,3 +98,12 @@ shogihtml/*.html
 - `Package.swift` の `resources: [.process("Resources")]` または XcodeGen のバンドル設定で JSON を同梱する。
 - 初回起動時にデコード結果をメモリキャッシュし、`official` と `fanmade` を辞書分離して O(1) 参照する。
 - 未知の能力タグを含むデータはクラッシュさせず、警告ログを出して該当タグのみ無効化して読み込む。
+
+## 7. 宣言的公式マップ＆妄想コンパイラ（`scripts/game_data_compiler.py`）
+
+- `scripts/build_game_data.py` は `scripts/game_data_compiler.py` を読み込み、以下を自動生成・検証する:
+  - **デュアルソース基準読込**: gitignore 対象の `shogihtml/` が不在の CI / Linux 環境では、コミット済み JSON の移動グリッド・ステージ初期配置を基準に再コンパイルを実行する。
+  - **`isStatic` 誤判定の根絶**: 説明文中の「手動移動不可」やサブ駒解説の「移動不可」ではなく、`stepMoves` / `slideDirections` / `canMoveAnywhere` がすべて空のときのみ `isStatic: true` とする（`強歩`・`黒歩`・`白歩`・`鬼歩`・`魔獣`・`鉄華`・`罠師`・`小鳥`・`金船`・`不沈`・`開司`・`海豹`・`増殖`・`腐敗`・`貴腐`・`行扉` の誤不動を解消）。
+  - **BGM スロット正規化**: `bgm_battle_normal` を廃止し Lv1–5=`bgm_battle_early` / Lv6–13=`bgm_battle_mid` / Lv14–16=`bgm_battle_boss` / Lv17=`bgm_battle_endgame` へ正規化。`bgm_override_*` も統一。
+  - **妄想駒自動コンパイル**: `slideDirections`（179体）・自動移動（315体）・構造化能力（1,734体）および安全フォールバック（`specialLogPulse`）により 3,163体（派生 `2` 含む）中 3,058体が実動し、統計を `data_import_report.json` の `compilerStats` へ出力する。
+
