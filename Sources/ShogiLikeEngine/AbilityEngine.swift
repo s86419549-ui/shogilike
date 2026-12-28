@@ -159,8 +159,9 @@ public enum AbilityEngine {
             return 0
         }
 
-        // 防御無視
-        if ignoreDefenseOverride || attacker.resistances.contains(.ignoreDefense) {
+        // 防御無視（主盾などの ignoreDefenseImmune は通常防御を適用）
+        let wantsIgnoreDefense = ignoreDefenseOverride || attacker.resistances.contains(.ignoreDefense)
+        if wantsIgnoreDefense && !target.resistances.contains(.ignoreDefenseImmune) {
             return attacker.atkIsInfinity ? ichigekiDamageValue : max(0, attacker.atk)
         }
 
@@ -395,16 +396,20 @@ public enum AbilityEngine {
 
     public static func triggerOnStepOnEffects(moverUid: Int, at pos: BoardPos, in engine: BattleEngine) {
         let traps = engine.board.pieces.filter {
-            $0.uid != moverUid && $0.pos == pos
+            $0.uid != moverUid && $0.pos == pos && $0.definition.isStepOnTrap
         }
         for trap in traps {
-            guard let mover = engine.board.piece(uid: moverUid) else { break }
-            runAbilities(
-                trigger: "onStepOn",
-                source: trap,
-                context: AbilityContext(target: mover, killer: mover),
-                in: engine
-            )
+            if let mover = engine.board.piece(uid: moverUid) {
+                runAbilities(
+                    trigger: "onStepOn",
+                    source: trap,
+                    context: AbilityContext(target: mover, killer: mover),
+                    in: engine
+                )
+            }
+            if engine.board.piece(uid: trap.uid) != nil {
+                engine.board.remove(uid: trap.uid)
+            }
         }
     }
 
@@ -446,10 +451,12 @@ public enum AbilityEngine {
             return false
         }
 
+        let ignoresAll = source?.resistances.contains(.ignoreDefAndRes) == true
+        let effectiveIgnoreDefense = ignoreDefense && (ignoresAll || !target.resistances.contains(.ignoreDefenseImmune))
         let finalDamage: Int
-        if target.resistances.contains(.damageImmune) {
+        if !ignoresAll && target.resistances.contains(.damageImmune) {
             finalDamage = 0
-        } else if ignoreDefense {
+        } else if effectiveIgnoreDefense {
             finalDamage = max(0, damage)
         } else if target.defIsInfinity {
             finalDamage = 0
@@ -530,11 +537,12 @@ public enum AbilityEngine {
     }
 
     /// 変化効果（`transformImmune` / `effectImmune` で無効、旧ステータスは引き継がない）。
+    /// `intoDefinitionId` が `nil` / 空かつ `newSide` 指定時は陣営のみ切り替える寝返り処理を行う（歩兵化しない）。
     @discardableResult
     public static func applyTransformEffect(
         source: PieceInstance?,
         targetUid: Int,
-        intoDefinitionId: String,
+        intoDefinitionId: String?,
         newSide: Side? = nil,
         alwaysTrigger: Bool = false,
         keepTargetDef: Bool = false,
@@ -549,10 +557,44 @@ public enum AbilityEngine {
         }
 
         let oldName = target.definition.displayName
+
+        // intoPieceId 未指定の場合: 寝返り（陣営のみ切替）または元駒復元。歩兵には絶対にフォールバックしない。
+        guard let intoId = intoDefinitionId, !intoId.isEmpty else {
+            if let newSide {
+                engine.board.pieces[idx].side = newSide
+                engine.emitVFX("transform", at: target.pos, label: "寝返り")
+                engine.emitAudio("SE", slot: "se_transform")
+                engine.appendLog("\(oldName)が寝返った！", side: source?.side ?? newSide)
+                if let flipped = engine.board.piece(uid: targetUid) {
+                    triggerEnemyShinpanReaction(target: flipped, in: engine)
+                }
+                return true
+            }
+            if let origId = target.customState["_origDefId"],
+               let origDef = engine.pieceRepository.findDefinition(for: origId) {
+                engine.board.pieces[idx].replaceDefinition(origDef, markPromoted: false)
+                engine.board.pieces[idx].customState.removeValue(forKey: "_origDefId")
+                engine.board.pieces[idx].customState["_bornTurn"] = String(engine.turn)
+                engine.emitVFX("transform", at: target.pos, label: origDef.displayName)
+                engine.emitAudio("SE", slot: "se_transform")
+                engine.appendLog("\(oldName)が\(origDef.displayName)に戻った", side: source?.side ?? target.side)
+                if let restored = engine.board.piece(uid: targetUid) {
+                    triggerEnemyShinpanReaction(target: restored, in: engine)
+                }
+                return true
+            }
+            return false
+        }
+
+        guard let newDef = engine.pieceRepository.findDefinition(for: intoId) else {
+            return false
+        }
         let oldDefStat = target.def
-        let newDef = engine.pieceRepository.findDefinition(for: intoDefinitionId)
-            ?? engine.pieceRepository.definition(for: "official:piece:pawn")
+        if engine.board.pieces[idx].customState["_origDefId"] == nil {
+            engine.board.pieces[idx].customState["_origDefId"] = target.definitionId
+        }
         engine.board.pieces[idx].replaceDefinition(newDef, markPromoted: false)
+        engine.board.pieces[idx].customState["_bornTurn"] = String(engine.turn)
         if keepTargetDef {
             engine.board.pieces[idx].def = oldDefStat
         }
@@ -603,6 +645,7 @@ public enum AbilityEngine {
         }
 
         engine.board.pieces[idx].replaceDefinition(nextDef, markPromoted: true)
+        engine.board.pieces[idx].customState["_bornTurn"] = String(engine.turn)
         engine.emitVFX("promote", at: piece.pos, label: nextDef.displayName)
         engine.emitAudio("SE", slot: "se_promote")
         engine.appendLog("\(curDef.displayName)が\(nextDef.displayName)に成った！", side: piece.side)
@@ -809,7 +852,7 @@ public enum AbilityEngine {
                 let chosenMove = chooseAutoMove(for: currentPiece, kind: kind, in: engine)
                 guard let move = chosenMove else { break }
 
-                if let target = engine.board.piece(at: move.to), target.side != currentPiece.side {
+                if let target = engine.board.piece(at: move.to), target.side != currentPiece.side, !target.definition.isStepOnTrap {
                     let result = resolveDirectAttack(
                         attackerUid: currentPiece.uid,
                         targetUid: target.uid,
@@ -835,6 +878,7 @@ public enum AbilityEngine {
                             triggerAfterMoveEffects(piece: moved, from: oldPos, in: engine)
                         }
                     }
+                    engine.checkMatchEndAfterAction(lastAttackerSide: currentPiece.side, lastDefenderSide: currentPiece.side.opposite)
                 }
 
                 // 自動移動後の通常成り（最奥到達）
@@ -1106,16 +1150,24 @@ public enum AbilityEngine {
 
         for ab in matching {
             guard engine.phase == .battle else { return }
+            let liveSource = engine.board.piece(uid: source.uid) ?? source
             if trigger == "onTurnStart" || trigger == "onTurnEnd" {
-                if let tt = ab.intParam("triggerTurn"), engine.turn != tt {
+                let forceSameTurn = ab.boolParam("forceEvenIfSameTurn")
+                if !forceSameTurn, liveSource.customState["_bornTurn"] == String(engine.turn) {
                     continue
+                }
+                if let tt = ab.intParam("triggerTurn") {
+                    if forceSameTurn {
+                        if engine.turn < tt { continue }
+                    } else if engine.turn != tt {
+                        continue
+                    }
                 }
                 if let interval = ab.intParam("intervalTurns"), interval > 0,
                    (engine.turn < interval || engine.turn % interval != 0) {
                     continue
                 }
             }
-            let liveSource = engine.board.piece(uid: source.uid) ?? source
             executeAbility(ab, source: liveSource, context: context, in: engine)
         }
     }
@@ -1138,6 +1190,23 @@ public enum AbilityEngine {
             }
 
         case "forceWin":
+            if let denom = ab.intParam("chanceDenominator"), denom > 1 {
+                let num = max(1, ab.intParam("chanceNumerator") ?? 1)
+                if engine.rng.nextInt(upperBound: denom) >= num {
+                    return
+                }
+            }
+            if let pct = ab.intParam("chancePercent"), pct < 100 {
+                if engine.rng.nextInt(upperBound: 100) >= pct {
+                    return
+                }
+            }
+            if ab.boolParam("oncePerRun") {
+                if engine.usedOncePerRunPieceIds.contains(source.definitionId) {
+                    return
+                }
+                engine.usedOncePerRunPieceIds.insert(source.definitionId)
+            }
             if source.side == .player {
                 engine.forceVictory(reason: "\(source.definition.displayName)の力により勝利！")
             } else {
@@ -1145,6 +1214,23 @@ public enum AbilityEngine {
             }
 
         case "forceLose":
+            if let denom = ab.intParam("chanceDenominator"), denom > 1 {
+                let num = max(1, ab.intParam("chanceNumerator") ?? 1)
+                if engine.rng.nextInt(upperBound: denom) >= num {
+                    return
+                }
+            }
+            if let pct = ab.intParam("chancePercent"), pct < 100 {
+                if engine.rng.nextInt(upperBound: 100) >= pct {
+                    return
+                }
+            }
+            if ab.boolParam("oncePerRun") {
+                if engine.usedOncePerRunPieceIds.contains(source.definitionId) {
+                    return
+                }
+                engine.usedOncePerRunPieceIds.insert(source.definitionId)
+            }
             if source.side == .player {
                 engine.forceDefeat(reason: "\(source.definition.displayName)の力により敗北…")
             } else {
@@ -1285,11 +1371,13 @@ public enum AbilityEngine {
                 }
             }
             let targets = resolveTargets(rule: ab.targetRule, params: ab.params, source: source, context: context, in: engine)
-            let rawInto = ab.stringParam("intoPieceId") ?? "official:piece:pawn"
-            let intoId = rawInto == "same" ? source.definitionId : rawInto
+            let rawInto = ab.stringParam("intoPieceId")
+            let intoId: String? = (rawInto?.isEmpty == false)
+                ? (rawInto == "same" ? source.definitionId : rawInto)
+                : nil
             let sideParam = ab.stringParam("newSide")
             let keepDef = ab.boolParam("keepTargetDef")
-            let always = ab.boolParam("alwaysTrigger")
+            let always = ab.boolParam("alwaysTrigger") || ab.boolParam("forceEvenIfSameTurn")
             for t in targets {
                 let targetSide: Side?
                 if ab.boolParam("keepSide") {
@@ -1364,7 +1452,8 @@ public enum AbilityEngine {
                 }
             } else {
                 let raw = ab.stringParam("pieceId") ?? "official:piece:pawn"
-                resolvedId = engine.pieceRepository.findDefinition(for: raw)?.id ?? "official:piece:pawn"
+                let targetRaw = (raw == "same") ? source.definitionId : raw
+                resolvedId = engine.pieceRepository.findDefinition(for: targetRaw)?.id ?? "official:piece:pawn"
             }
 
             if let maxOnBoard {

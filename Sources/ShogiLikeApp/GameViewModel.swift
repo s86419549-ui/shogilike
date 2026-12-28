@@ -66,6 +66,7 @@ final class GameViewModel: ObservableObject {
     @Published var settings: AppSettings = AppSettings()
     @Published var progression: ProgressionData = ProgressionData()
     @Published var hasMidRunSave: Bool = false
+    @Published var hasUnlimitedRetry: Bool = false
     @Published var currentStageName: String = "楽々"
     @Published var backgroundTheme: BackgroundTheme = .pinkMagenta
     @Published var isUsingAutoDraftSlots: Bool = true
@@ -159,8 +160,11 @@ final class GameViewModel: ObservableObject {
         engine.onDefeatCleanup = { [weak self] in
             self?.runOnMain { [weak self] in
                 guard let self else { return }
-                self.saveManager.deleteMidRunSave()
-                self.hasMidRunSave = false
+                self.hasUnlimitedRetry = self.engine.hasUnlimitedRetry
+                if !self.hasUnlimitedRetry {
+                    self.saveManager.deleteMidRunSave()
+                    self.hasMidRunSave = false
+                }
                 self.activeBanner = .defeat
                 self.activeBannerToken = UUID()
                 self.soundManager.playBGM("bgm_defeat", forceRestart: true)
@@ -598,6 +602,10 @@ final class GameViewModel: ObservableObject {
     }
 
     func returnToTitle() {
+        if phase == .defeat {
+            saveManager.deleteMidRunSave()
+            hasMidRunSave = false
+        }
         engine.phase = .title
         activeBGMTrackID = "bgm_title"
         activeBanner = nil
@@ -612,6 +620,22 @@ final class GameViewModel: ObservableObject {
         clearInspection()
         syncFromEngine()
         soundManager.playBGM("bgm_title")
+    }
+
+    func retryCurrentStage() {
+        guard engine.retryCurrentStage() else { return }
+        activeBanner = nil
+        showDraftVictoryBanner = false
+        draftOverlayOpacity = 1.0
+        lungeOffsets = [:]
+        draftRevealToken = UUID()
+        clearMoveSelection()
+        clearInspection()
+        syncFromEngine()
+        syncModDiagnostics()
+        persistMidRunSave()
+        ensureBattleBGMPlaying()
+        showBanner(.start, duration: isFastMode ? 0.42 : 0.90)
     }
 
     func handleTap(at pos: BoardPos) {
@@ -790,6 +814,7 @@ final class GameViewModel: ObservableObject {
         currentStageName = engine.currentStage?.name ?? "カスタム"
         backgroundTheme = engine.backgroundTheme
         isUsingAutoDraftSlots = engine.isUsingAutoDraftSlots
+        hasUnlimitedRetry = engine.hasUnlimitedRetry
         warningTilePositions = engine.warningTilePositions
         if phase == .battle {
             activeBGMTrackID = engine.currentBGMTrackID

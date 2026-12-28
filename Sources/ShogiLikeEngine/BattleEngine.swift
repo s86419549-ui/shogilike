@@ -42,6 +42,7 @@ public final class BattleEngine {
     public var autoMoveScanOrder: AutoMoveScanOrder = .topToBottomLeftToRight
     public var activeBGMOverride: BGMOverride?
     public var graveyardPieces: [PieceInstance] = []
+    public var usedOncePerRunPieceIds: Set<String> = []
     public var abilityChainDepth: Int = 0
     public private(set) var currentStage: StageDefinition?
     public private(set) var backgroundTheme: BackgroundTheme = .pinkMagenta
@@ -62,6 +63,20 @@ public final class BattleEngine {
 
     /// 自由配置互換用（既存テスト・Mod モード用）
     public var roster: [(definitionId: String, pos: BoardPos)] = []
+
+    /// `凶真` 等の所持・生存により、敗北時の同ステージ再挑戦回数が無制限かどうか。
+    public var hasUnlimitedRetry: Bool {
+        if board.pieces.contains(where: { $0.side == .player && $0.definition.grantsUnlimitedRetry }) {
+            return true
+        }
+        if pickedRoster.contains(where: { pieceRepository.definition(for: $0).grantsUnlimitedRetry }) {
+            return true
+        }
+        if roster.contains(where: { pieceRepository.definition(for: $0.definitionId).grantsUnlimitedRetry }) {
+            return true
+        }
+        return false
+    }
 
     public var currentBGMTrackID: String {
         let raw = activeBGMOverride?.trackId ?? currentStage?.bgmTrackId ?? "bgm_battle_early"
@@ -110,6 +125,7 @@ public final class BattleEngine {
         isUsingAutoDraftSlots = false
         modeConfig = GameModeConfig()
         pickedRoster = []
+        usedOncePerRunPieceIds.removeAll()
         carriedPlayerCastleHP = nil
         level = 1
         totalMoves = 0
@@ -147,6 +163,7 @@ public final class BattleEngine {
         abilityStepsThisTurn = 0
         abilityChainDepth = 0
         graveyardPieces.removeAll()
+        usedOncePerRunPieceIds.removeAll()
         activeBGMOverride = nil
         turnPhaseHistory.removeAll()
         pickedRoster = []
@@ -385,6 +402,10 @@ public final class BattleEngine {
             guard board.isInside(targetPos), !visited.contains(targetPos) else { return false }
             visited.insert(targetPos)
             if let occupant = board.piece(at: targetPos) {
+                if occupant.definition.isStepOnTrap {
+                    result.append(MoveOption(from: piece.pos, to: targetPos, isAttack: false))
+                    return true
+                }
                 if occupant.side != piece.side {
                     // 五条は直接攻撃不可（移動後の周囲1マス破壊＋99ダメージで攻撃）
                     if def.id == "official:piece:gojou" {
@@ -529,7 +550,7 @@ public final class BattleEngine {
                 totalMoves += 1
                 return true
             }
-        } else if let target = board.piece(at: to), target.side != mover.side {
+        } else if let target = board.piece(at: to), target.side != mover.side, !target.definition.isStepOnTrap {
             let result = AbilityEngine.resolveDirectAttack(
                 attackerUid: mover.uid,
                 targetUid: target.uid,
@@ -607,6 +628,18 @@ public final class BattleEngine {
         guard phase == .battle else { return }
         appendAction("投了しました", side: .player)
         handleMatchEnd(winner: .enemy)
+    }
+
+    @discardableResult
+    public func retryCurrentStage() -> Bool {
+        guard phase == .defeat, hasUnlimitedRetry else { return false }
+        if isUsingAutoDraftSlots {
+            setupStage(level: level)
+        } else {
+            setupBattle(width: board.width, height: board.height)
+        }
+        appendAction("凶真の効果でLevel \(level)に再挑戦！", side: .player)
+        return true
     }
 
     public func performAITurnIfNeeded() {

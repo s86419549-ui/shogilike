@@ -42,6 +42,7 @@ from game_data_compiler import (
     VALID_BGM_SLOTS,
     compile_fanmade_abilities,
     compile_fanmade_movement,
+    normalize_jp_text,
     stage_bgm_for_level,
 )
 
@@ -384,7 +385,8 @@ def extract_resistances(res_raw: str, header_stats: str = "", description: str =
         if tag not in flags:
             flags.append(tag)
 
-    combined = f"{res_raw} {header_stats}"
+    combined = normalize_jp_text(f"{res_raw} {header_stats}")
+    desc = normalize_jp_text(description)
     if "完全無敵" in combined:
         add("damageImmune")
         add("effectImmune")
@@ -396,7 +398,7 @@ def extract_resistances(res_raw: str, header_stats: str = "", description: str =
         add("transformImmune")
     if "効果無効" in combined or "能力無効" in combined:
         add("effectImmune")
-    if "防御無視無効" in combined:
+    if "防御無視無効" in combined or "防御無視を無効" in combined:
         add("ignoreDefenseImmune")
     if "回避無効" in combined:
         add("ignoreEvasion")
@@ -416,32 +418,62 @@ def extract_resistances(res_raw: str, header_stats: str = "", description: str =
         add("manualAttackBlocked")
     if "自動駒ヘイト" in combined:
         add("autoMoveHate")
-    if "防御無視" in combined and "防御無視無効" not in combined:
+    if "防御無視" in combined and "防御無視無効" not in combined and "防御無視を無効" not in combined:
         add("ignoreDefense")
     if "耐性無効" in combined or "一撃破壊" in combined:
         add("ignoreDefAndRes")
 
-    # 説明文由来の補足耐性（確定キーワードのみ）
-    if "他の駒の効果を受けない" in description or "他の駒の能力を受けず" in description:
+    # 説明文由来の補足耐性（半角句読点正規化済み）
+    if re.search(
+        r"(?:他の|ほかの|他|他のコマの)(?:駒|コマ)?の?(?:能力|効果)を受け(?:ない|ず)|"
+        r"(?:あらゆる|いかなる|すべての|全ての|相手側からの)(?:効果|能力)(?:を|は)(?:無効|受けない)|"
+        r"能力の影響を受けない",
+        desc,
+    ):
         add("effectImmune")
-    if "攻撃によって受けるダメージを０にする" in description or "攻撃によって受けるダメージを0にする" in description:
+    if re.search(
+        r"(?:攻撃によって)?受けるダメージを0に|"
+        r"ダメージを受けない|攻撃では倒せない|ダメージを無効|"
+        r"体力0になっても破壊され",
+        desc,
+    ):
         add("damageImmune")
-    if "能力によって破壊されない" in description:
+    if re.search(
+        r"(?:能力|効果)?によって?破壊されない|"
+        r"(?:^|[。、\s])破壊されない|"
+        r"破壊(?:効果)?(?:を|は)無効",
+        desc,
+    ):
         add("destroyImmune")
-    if "他の駒の能力によって変化し" in description:
+    if re.search(
+        r"変化(?:され|し)ない|変化(?:効果)?(?:を|は)無効|"
+        r"変化させる効果.{0,12}受けない|あらゆる変化を受けない|"
+        r"他の駒の能力によって変化し",
+        desc,
+    ):
         add("transformImmune")
-    if "敵AIの攻撃対象にならない" in description or "敵ＡＩの攻撃対象にならない" in description:
+    if re.search(r"敵[AＡ][IＩ]の攻撃対象になら|敵から狙われな|ターゲットに指定されな", desc):
         add("aiHidden")
-    if "手動操作による攻撃対象に選べ" in description:
+    if re.search(r"最優先で(?:狙|攻撃)|隠輝と同じ", desc):
+        add("autoMoveHate")
+    if re.search(r"歩兵と勘違い|誤認させる", desc):
+        add("aiMisread")
+    if "手動操作による攻撃対象に選べ" in desc:
         add("manualAttackBlocked")
-    if "防御力、耐性を無視して一撃で破壊" in description:
+    if re.search(r"防御力?、耐性を無視して一撃|一撃と同じタイプの攻撃力", desc):
         add("ignoreDefAndRes")
-    if "死亡時に効果を発動出来ない" in description or "死亡時に効果を発動できない" in description:
+    if re.search(r"死亡時(?:の|に)?効果.{0,8}(?:無効|発動できない|発動出来ない|発動させない)|破壊時効果も発動しない", desc):
         add("suppressOnDeath")
-    if "回避を無視" in description:
+    if re.search(r"回避(?:を)?無視|回避無効|必中", desc):
         add("ignoreEvasion")
-    if "防御無視" in description and "防御無視無効" not in description:
+    elif re.search(r"空蝉と同じ|攻撃を回避", desc):
+        add("evasion")
+    if re.search(r"防御無視(?:を)?無効", desc):
+        add("ignoreDefenseImmune")
+    elif re.search(r"防御(?:力)?を?無視", desc):
         add("ignoreDefense")
+    if re.search(r"食いしばり|食い縛り|(?:HP|体力)(?:を|が)1(?:残して|で)耐え", desc):
+        add("guts")
 
     return flags
 
@@ -1163,6 +1195,21 @@ def build_fanmade_pieces(
             continue
 
         resistances = extract_resistances(stat_line, "", desc_line)
+        force_self_destruct_on_start = False
+        if not hp_inf and hp <= 0:
+            desc_norm = normalize_jp_text(desc_line)
+            if re.search(r"攻撃では倒せない|無剣のように|体力0になっても破壊され", desc_norm):
+                if "damageImmune" not in resistances:
+                    resistances.append("damageImmune")
+            if re.search(r"体力(?:0|ゼロ)(?:のため|なので).{0,16}破壊|生まれた途端に死ぬ|登場した瞬間に消える|選ばれた瞬間.{0,12}破壊", desc_norm):
+                force_self_destruct_on_start = True
+            # 説明文から自前の正の体力を再取得（王城/敵の体力記述は除外）
+            m_own_hp = re.search(r"(?<![王城敵相手])(?:この駒の|自身の)?体力(?:は|が|:)\s*([1-9]\d*)", desc_norm)
+            if m_own_hp:
+                hp = int(m_own_hp.group(1))
+            else:
+                hp = max(1, hp)
+
         is_tier_a = len(desc_line) <= 120 and not any(kw in desc_line for kw in ("合体", "合成", "時間停止", "リセット", "セーブ"))
         support_tier = "A" if is_tier_a else "B"
 
@@ -1188,6 +1235,7 @@ def build_fanmade_pieces(
             },
             "resistances": resistances,
             "desc": desc_line,
+            "forceSelfDestructOnStart": force_self_destruct_on_start,
         })
         i += 3
 
@@ -1227,9 +1275,7 @@ def build_fanmade_pieces(
         "promotionChain": [],
         "promoteCausesDeath": False,
         "resistances": [],
-        "abilities": [
-            {"trigger": "onPromote", "kind": "specialLogPulse", "targetRule": "self", "value": 2, "params": {}}
-        ],
+        "abilities": [],
         "movementPattern": "fanmade_step",
         "vfxProfile": None,
         "bgmOverride": None,
@@ -1251,6 +1297,7 @@ def build_fanmade_pieces(
             off_name_to_id=official_name_to_id,
             fan_name_to_id=name_to_id,
             resistances=item["resistances"],
+            force_self_destruct_on_start=item["forceSelfDestructOnStart"],
         )
         if used_fallback:
             fallback_count += 1
@@ -1311,7 +1358,11 @@ def build_fanmade_pieces(
         "totalCompiled": len(pieces),
         "withAbilities": sum(1 for p in pieces if p["abilities"]),
         "withStructuredNonFallback": sum(1 for p in pieces if any(a["kind"] != "specialLogPulse" for a in p["abilities"])),
-        "withFallbackPulse": fallback_count,
+        "withDirectCompiledAbilities": sum(1 for p in pieces if p["abilities"]) - fallback_count,
+        "withSemanticFallbackAbilities": fallback_count,
+        "withFallbackPulse": sum(1 for p in pieces if p["abilities"] and all(a["kind"] == "specialLogPulse" for a in p["abilities"])),
+        "withSpecialLogPulseOnly": sum(1 for p in pieces if p["abilities"] and all(a["kind"] == "specialLogPulse" for a in p["abilities"])),
+        "withEmptyAbilities": sum(1 for p in pieces if not p["abilities"]),
         "withSlideDirections": sum(1 for p in pieces if p["slideDirections"]),
         "withCanMoveAnywhere": sum(1 for p in pieces if p["canMoveAnywhere"]),
         "withAutoMove": sum(1 for p in pieces if any(a["kind"] == "autoMove" for a in p["abilities"])),
@@ -1469,6 +1520,20 @@ def build_fanmade_stages(
     return stages, skipped
 
 
+def _extract_implemented_custom_hooks() -> set[str]:
+    ability_engine_path = ROOT / "Sources" / "ShogiLikeEngine" / "AbilityEngine.swift"
+    if not ability_engine_path.exists():
+        return set()
+    src = ability_engine_path.read_text(encoding="utf-8")
+    m = re.search(r"private static func executeCustomHook\b.*?^    \}", src, re.S | re.M)
+    body = m.group(0) if m else src
+    hooks: set[str] = set()
+    for case_m in re.finditer(r"case\s+([^:]+):", body):
+        for lit in re.findall(r'"([^"]+)"', case_m.group(1)):
+            hooks.add(lit)
+    return hooks
+
+
 def validate_all(
     official_pieces: list[dict[str, Any]],
     official_stages: list[dict[str, Any]],
@@ -1498,8 +1563,14 @@ def validate_all(
             errors.append({"code": "duplicate_stage_id", "message": f"Duplicate stage id: {sid}"})
         all_stage_ids.add(sid)
 
-    # 3. 駒参照整合性・誤 isStatic ゼロ・BGM スロット検証
+    implemented_hooks = _extract_implemented_custom_hooks()
+
+    # 3. 駒参照整合性・HP・transform・spawn・forceWin/Lose・customHook・誤 isStatic ゼロ・BGM 検証
     for p in official_pieces + fanmade_pieces:
+        stats = p.get("stats") or {}
+        if not stats.get("hpIsInfinity") and int(stats.get("hp", 0)) <= 0:
+            errors.append({"code": "invalid_non_positive_hp", "message": f"{p['id']} ({p['name']}) hp={stats.get('hp')}"})
+
         promo = p.get("promotesTo")
         if promo is not None and promo not in all_piece_ids:
             errors.append({"code": "invalid_promo_ref", "message": f"{p['id']} -> {promo}"})
@@ -1511,19 +1582,67 @@ def validate_all(
         bgm_ov = p.get("bgmOverride")
         if bgm_ov is not None and bgm_ov not in VALID_BGM_SLOTS:
             errors.append({"code": "invalid_bgm_override", "message": f"{p['id']} -> {bgm_ov}"})
+
+        win_triggers: set[str] = set()
+        lose_triggers: set[str] = set()
         for ab_entry in p.get("abilities", []):
-            if ab_entry.get("kind") == "bgmOverride":
-                tr = (ab_entry.get("params") or {}).get("trackId")
+            kind = ab_entry.get("kind")
+            trig = ab_entry.get("trigger", "")
+            params = ab_entry.get("params") or {}
+
+            if kind == "bgmOverride":
+                tr = params.get("trackId")
                 if tr not in VALID_BGM_SLOTS:
                     errors.append({"code": "invalid_ability_bgm", "message": f"{p['id']} ability -> {tr}"})
 
-    # 3b. 妄想駒の走り移動・能力コンパイル最低保証
+            if kind == "transform":
+                into_id = params.get("intoPieceId")
+                new_side = params.get("newSide")
+                if not into_id and not new_side:
+                    errors.append({"code": "empty_transform_params", "message": f"{p['id']} ({p['name']}) transform missing intoPieceId and newSide"})
+                elif into_id and into_id != "same" and into_id not in all_piece_ids:
+                    errors.append({"code": "invalid_transform_target", "message": f"{p['id']} ({p['name']}) transform -> {into_id}"})
+
+            if kind == "spawn" and not params.get("pool"):
+                sp_id = params.get("pieceId")
+                if not sp_id or (sp_id != "same" and sp_id not in all_piece_ids):
+                    errors.append({"code": "invalid_spawn_target", "message": f"{p['id']} ({p['name']}) spawn -> {sp_id}"})
+
+            if kind == "forceWin":
+                win_triggers.add(trig)
+            elif kind == "forceLose":
+                lose_triggers.add(trig)
+
+            if kind in ("forceWin", "forceLose") and trig in ("onBattleStart", "onTurnStart"):
+                has_condition = any(
+                    params.get(k) not in (None, False, 0, "")
+                    for k in ("triggerTurn", "intervalTurns", "oncePerRun", "chancePercent", "chanceDenominator")
+                )
+                if not has_condition and p["id"] != "official:piece:kyuusei":
+                    errors.append({"code": "unconditional_force_win_lose", "message": f"{p['id']} ({p['name']}) {trig} {kind}"})
+
+            if kind == "customHook" and implemented_hooks:
+                ev = params.get("eventId")
+                if not ev or ev not in implemented_hooks:
+                    errors.append({"code": "unimplemented_custom_hook", "message": f"{p['id']} ({p['name']}) hook={ev}"})
+
+        conflicts = win_triggers & lose_triggers
+        if conflicts:
+            errors.append({"code": "conflicting_win_lose", "message": f"{p['id']} ({p['name']}) triggers={sorted(conflicts)}"})
+
+    # 3b. 妄想駒の走り移動・能力コンパイル最低保証・specialLogPulse 上限
     fan_slide = sum(1 for p in fanmade_pieces if p.get("slideDirections"))
     fan_ab = sum(1 for p in fanmade_pieces if p.get("abilities"))
+    fan_pulse_only = sum(
+        1 for p in fanmade_pieces
+        if p.get("abilities") and all(a.get("kind") == "specialLogPulse" for a in p["abilities"])
+    )
     if fan_slide == 0:
         errors.append({"code": "fanmade_no_slides", "message": "Expected >0 fanmade pieces with slideDirections"})
     if fan_ab == 0:
         errors.append({"code": "fanmade_no_abilities", "message": "Expected >0 fanmade pieces with compiled abilities"})
+    if fanmade_pieces and fan_pulse_only >= len(fanmade_pieces) * 0.05:
+        errors.append({"code": "excessive_special_log_pulse", "message": f"{fan_pulse_only}/{len(fanmade_pieces)} >= 5%"})
 
     # 4. ステージ参照整合性・盤面境界・敵王城・BGM 検証
     for st in official_stages + fanmade_stages:

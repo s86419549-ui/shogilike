@@ -7,6 +7,17 @@ import re
 from typing import Any
 
 FULL_WIDTH_DIGITS = str.maketrans("０１２３４５６７８９", "0123456789")
+HALF_TO_FULL_PUNCT = str.maketrans({
+    "｡": "。",
+    "､": "、",
+    "｢": "「",
+    "｣": "」",
+    "（": "(",
+    "）": ")",
+    "＋": "+",
+    "－": "-",
+    "：": ":",
+})
 
 VALID_BGM_SLOTS: set[str] = {
     "bgm_title",
@@ -71,7 +82,7 @@ CHESS_KNIGHT_STEPS = [
 ]
 
 KANJI_NUMS: dict[str, int] = {
-    "一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+    "一": 1, "二": 2, "ニ": 2, "三": 3, "四": 4, "五": 5,
     "六": 6, "七": 7, "八": 8, "九": 9, "十": 10,
 }
 
@@ -80,8 +91,12 @@ def normalize_digits(text: str) -> str:
     return text.translate(FULL_WIDTH_DIGITS)
 
 
+def normalize_jp_text(text: str) -> str:
+    return normalize_digits(text).translate(HALF_TO_FULL_PUNCT)
+
+
 def parse_jp_int(raw: str, default: int = 1) -> int:
-    s = normalize_digits(raw).strip()
+    s = normalize_digits(raw).replace("ニ", "二").strip()
     if s.isdigit():
         return int(s)
     m = re.search(r"\d+", s)
@@ -140,6 +155,7 @@ OFFICIAL_DESCRIPTIONS_BACKFILL: dict[str, str] = {
 # 公式駒の耐性タグ補強（docs/04_ABILITY_ENGINE_SPEC.md / all_pieces.md 根拠）
 OFFICIAL_RESISTANCE_ADDITIONS: dict[str, list[str]] = {
     "official:piece:king_castle": ["effectImmune"],
+    "official:piece:honozuchi": ["ignoreDefense", "guts"],
     "official:piece:shujun": ["ignoreDefenseImmune", "ignoreEvasion", "autoMoveHate"],
     "official:piece:nuni": ["damageImmune", "effectImmune", "ignoreEvasion", "autoMoveHate"],
     "official:piece:bakuo": ["promoteImmune"],
@@ -766,14 +782,14 @@ def _around_offsets(radius: int) -> list[dict[str, int]]:
 
 
 def _extract_auto_move_info(desc: str) -> dict[str, Any] | None:
-    s = normalize_digits(desc)
+    s = normalize_jp_text(desc)
     # 明確な他駒説明のみ除外する前に判定
     has_manual_disabled = bool(re.search(r"手動(?:移動|操作)(?:不可|できない|不能)", s))
     has_auto = bool(
         re.search(
-            r"自動(?:で|的に)?(?:移動|動|前進|突っ込|突撃|進)|自動移動|ランダム(?:で|に)(?:移動|動|動け)|"
+            r"自動(?:で|的に)?(?:移動|動|前進|突っ込|突撃|進|行動)|自動移動|ランダム(?:で|に)(?:移動|動|動け)|"
             r"勝手に(?:移動|動)|自動[。．.\s]|毎ターン.{0,12}(?:ランダム|自動)(?:で|に)(?:移動|動|進)|"
-            r"(?:^|[。、\s])自動$",
+            r"(?:2|二)回行動|(?:^|[。、\s])自動$",
             s,
         )
     )
@@ -787,7 +803,7 @@ def _extract_auto_move_info(desc: str) -> dict[str, Any] | None:
         mode = "forwardOnly"
 
     times = 1
-    m_times = re.search(r"([0-9一二三四五])\s*回.{0,6}(?:移動|動)", s)
+    m_times = re.search(r"([0-9一二三四五ニ])\s*回.{0,6}(?:移動|動|行動)", s)
     if m_times:
         times = max(1, min(4, parse_jp_int(m_times.group(1), 1)))
     elif "開始時及び終了時" in s or "開始時と終了時" in s:
@@ -845,7 +861,7 @@ def compile_fanmade_movement(name: str, desc: str) -> dict[str, Any]:
             "movementPattern": "fanmade_queen_aura",
         }
 
-    s = normalize_digits(desc)
+    s = normalize_jp_text(desc)
     # まず「手動移動不可 / 手動操作不可」を除去してから真の移動不可判定を行う
     cleaned_for_static = re.sub(r"手動(?:移動|操作)(?:不可|不能|できない)", "", s)
     # 「〜を移動不可にする」など他者への言及を一部軽減
@@ -983,6 +999,77 @@ def compile_fanmade_movement(name: str, desc: str) -> dict[str, Any]:
     }
 
 
+_GENERIC_STOP_NAMES: set[str] = {
+    "味方", "敵", "相手", "自分", "自身", "元の", "駒", "効果", "能力", "破壊",
+    "無効", "攻撃", "防御", "体力", "状態", "全て", "すべて", "ランダム", "ターン",
+    "マス", "盤面", "試合", "バトル", "変化", "変身", "移動", "自動", "勝利",
+    "敗北", "王城", "王将", "玉将", "この", "その", "他の", "別の", "同じ", "全駒",
+    "自軍", "敵軍", "自陣", "敵陣", "最初", "最後", "通常", "特殊", "無敵", "強制",
+    "確率", "対象", "自身", "周囲", "前方", "後方", "左右", "上下", "直線", "斜め",
+    "十字", "範囲", "全体", "半分", "最高", "最低", "最強", "最弱", "一時", "永続",
+    "永", "無", "全", "敵駒", "自駒", "駒達", "以外", "以下", "以上", "以内", "未満",
+    "だけ", "のみ", "回復", "生成", "召喚", "出現", "設置", "配置", "進化", "昇格",
+    "死亡", "生存", "復活", "蘇生", "消滅", "反撃", "反射", "追撃", "連撃", "強化",
+    "弱体", "封印", "凍結", "石化", "毒沼", "仲間", "洗脳", "魅了", "通常", "世界",
+    "時間", "空間", "伝説", "名前", "数字", "文字", "効果音", "色", "形", "姿", "音",
+    "光", "闇", "火", "水", "風", "土", "木", "金", "銀", "鉄", "石", "紙", "心",
+    "魂", "命", "力", "技", "夢", "嘘", "真", "偽", "新", "旧", "大", "小", "超",
+    "極", "神", "魔", "悪", "善", "王", "覇", "鬼", "竜", "龍", "人", "男", "女",
+    "子", "犬", "猫", "鳥", "虫", "花", "草", "森", "山", "川", "海", "空", "星",
+    "月", "太陽", "雷", "炎", "氷", "雪", "雨", "雲", "霧", "影", "血", "骨", "肉",
+    "目", "手", "足", "口", "耳", "頭", "体", "顔", "剣", "盾", "槍", "弓", "矢",
+    "刀", "斧", "槌", "杖", "鎧", "兜", "靴", "帽", "玉", "珠", "鏡", "鐘", "鍵",
+    "扉", "壁", "城", "塔", "橋", "船", "車", "機", "銃", "砲", "弾", "爆", "罠",
+    "毒", "呪", "炎上", "火傷", "睡眠", "混乱", "麻痺", "拘束", "行動", "耐性",
+    "回避", "命中", "防御力", "攻撃力", "体力値", "ステータス", "レア", "コモン",
+    "シルバー", "ゴールド", "シークレット", "ハード", "ノーマル", "アプリ", "ゲーム",
+    "ステージ", "レベル", "クリア", "オーバー", "リトライ", "セーブ", "データ",
+}
+
+_WL_EXCLUDE_RE = re.compile(
+    r"特殊ステージ|次の試合|召喚|強制勝利や強制敗北|強制勝利・強制敗北|"
+    r"強制勝利(?:を|も)無効|敗北条件|勝利条件|敗北する前に|敗北したら|"
+    r"勝利すると|勝利した時|勝った時|敗北するまで|付与する|ルール改変|"
+    r"無効化|代わりに|場合|全て破壊した|すべて破壊した|惚れている|"
+    r"周囲\d+マス|取れる駒が存在しない|倒さず|預言|バグで勝利|改変|"
+    r"効果を持つ駒|以外の要因での敗北|異終の効果|勝敗の判定|王城を破壊|"
+    r"敗北となり|勝ってしまったら|負けそうになった|敗北したとき|負けるまで|"
+    r"勝利することが|勝利でき|勝つことで|負けてしまう|勝利しても|敗北しても|"
+    r"敗北扱い|勝利扱い|強制敗北させ|強制勝利させ|救世の強制勝利|"
+    r"全員が勝利する|五条の勝ち|五条の負け|勝ちだ|負けだ"
+)
+
+_TRANSFORM_NEG_RE = re.compile(
+    r"変化(?:させ(?:る|られる)|し)(?:ない|ず|られない)|"
+    r"変化.{0,12}(?:受けない|無効|効かない)|"
+    r"味方に(?:したりとかは)?せず|"
+    r"寝返ら(?:ない|ず)|洗脳.{0,8}(?:受けない|無効|効かない)|"
+    r"操られ(?:ない|ず)|同化.{0,8}(?:受けない|無効|効かない)"
+)
+
+_VANILLA_RE = re.compile(
+    r"特に(?:効果|能力)(?:は|も)?(?:ない|ありません|なし)|"
+    r"(?:効果|能力)(?:は)?(?:ない|ありません|なし)[。.\s]*$|"
+    r"\[データ削除済\]|"
+    r"^\|\s*\?\s*\|"
+)
+
+_SOLO_SURVIVOR_RE = re.compile(
+    r"(?:この駒|自身)(?:だけ|のみ)に?なると敗北|"
+    r"(?:この駒|自身)だけだと敗北|"
+    r"王城を除いて.{0,12}(?:この駒|自身)(?:だけ|のみ).{0,6}敗北|"
+    r"(?:この駒|自身)(?:以外|を除く)(?:の(?:全ての?)?(?:味方)?駒)?が(?:すべて|全て)?破壊され(?:ると|たとき|た時).*敗北|"
+    r"全滅(?:した場合|すると|した時).*敗北"
+)
+
+_COMMON_SPAWN_NAMES = (
+    "怨霊", "地雷", "自爆", "歩兵", "香車", "桂馬", "銀将", "金将",
+    "飛車", "角行", "機兵", "腐敗", "暴馬", "現金", "毒沼", "爆弾",
+    "花畑", "使徒", "信者", "小鳥", "野菜", "鋼鎧", "邪徒", "聖徒",
+    "と金", "竜王", "竜馬", "龍頭", "鬼歩",
+)
+
+
 def _resolve_piece_ref(
     name: str,
     self_id: str,
@@ -990,7 +1077,7 @@ def _resolve_piece_ref(
     off_name_to_id: dict[str, str],
     fan_name_to_id: dict[str, str],
 ) -> str | None:
-    clean = name.strip("「」『』()（） ")
+    clean = name.strip("「」『』｢｣()（） ")
     if not clean:
         return None
     if clean in ("自身", "自分", "この駒", self_name):
@@ -1003,36 +1090,39 @@ def _resolve_piece_ref(
 
 
 def _parse_clause_target(clause: str) -> tuple[str, dict[str, Any]]:
-    s = normalize_digits(clause)
+    s = normalize_jp_text(clause)
     params: dict[str, Any] = {}
     if re.search(r"味方.{0,4}王城|自軍.{0,4}王城|自身の王城|自分の王城", s):
         return "allyKing", params
     if re.search(r"敵.{0,4}王城|相手.{0,4}王城", s):
         return "enemyKing", params
-    m_around = re.search(r"周囲\s*([0-9一二三四])\s*マス", s)
+    m_around = re.search(r"周囲\s*([0-9一二三四ニ])\s*マス", s)
     if m_around:
         r = max(1, min(3, parse_jp_int(m_around.group(1), 1)))
-        if "敵味方" in s or "全て" in s and "敵" not in s and "味方" not in s:
+        if "敵味方" in s or ("全て" in s and "敵" not in s and "味方" not in s):
             params["side"] = "all"
+        elif re.search(r"敵.{0,10}を味方|敵駒|寝返", s):
+            params["side"] = "enemy"
         elif "味方" in s or "自軍" in s:
             params["side"] = "ally"
         else:
             params["side"] = "enemy"
-        if re.search(r"ランダム.{0,4}([0-9一二三])体", s):
-            params["randomCount"] = parse_jp_int(re.search(r"ランダム.{0,4}([0-9一二三])体", s).group(1), 1)
+        m_rc = re.search(r"ランダム.{0,4}([0-9一二三ニ])体", s)
+        if m_rc:
+            params["randomCount"] = parse_jp_int(m_rc.group(1), 1)
         elif "ランダム" in s:
             params["randomCount"] = 1
         return f"around{r}", params
-    if "前方直線" in s or "縦一列" in s:
+    if "前方直線" in s or "縦一列" in s or "同じ列" in s:
         params["side"] = "all" if "敵味方" in s else "enemy"
         return "forwardLine", params
-    if "十字" in s:
+    if "十字" in s or "上下左右" in s:
         params["side"] = "all" if "敵味方" in s else "enemy"
         return "orthogonal", params
     if "斜め" in s:
         params["side"] = "all" if "敵味方" in s else "enemy"
         return "diagonal", params
-    if "前の" in s or "目の前" in s or "前方1マス" in s or "自分の前" in s:
+    if "前の" in s or "目の前" in s or "前方1マス" in s or "自分の前" in s or "正面" in s:
         return "front1", params
     if re.search(r"(?:全て|すべて|全)の?(?:味方|自駒|自軍)", s):
         return "allAllies", params
@@ -1046,7 +1136,7 @@ def _parse_clause_target(clause: str) -> tuple[str, dict[str, Any]]:
         return "randomAlly", params
     if "ランダム" in s:
         return "randomEnemy", params
-    if re.search(r"破壊した敵|攻撃してきた|殴ってきた|倒した相手|殺した駒", s):
+    if re.search(r"破壊した敵|攻撃してきた|殴ってきた|倒した相手|殺した駒|攻撃した相手", s):
         return "killer", params
     if re.search(r"攻撃対象|相手駒|敵駒|敵を|相手を", s):
         return "target", params
@@ -1056,37 +1146,78 @@ def _parse_clause_target(clause: str) -> tuple[str, dict[str, Any]]:
 
 
 def _detect_trigger(clause: str) -> tuple[str, dict[str, Any]] | None:
-    s = normalize_digits(clause)
+    s = normalize_jp_text(clause)
     extra: dict[str, Any] = {}
-    if re.search(r"バトル開始時|試合開始時|対局開始時|戦闘開始時|開幕", s):
+    if re.search(r"バトル開始時|試合開始時|対局開始時|戦闘開始時|開幕|ゲーム開始時", s):
         return "onBattleStart", extra
     if re.search(r"味方.{0,12}(?:破壊された|死亡した|倒された|死んだ)", s):
         return "onAllyDeath", extra
-    if re.search(r"死亡時|死亡した時|破壊された時|破壊される時|倒された時|死んだ時|殺された時", s):
+    if re.search(r"死亡時|死亡した時|破壊された時|破壊されたとき|破壊されると|破壊される時|倒された時|倒されると|死んだ時|殺された時", s):
         return "onDeath", extra
-    if re.search(r"成った時|成ると|成り時|成った瞬間", s):
+    if re.search(r"成った時|成ったとき|成ると|成り時|成った瞬間|進化した時|進化すると", s):
         return "onPromote", extra
-    if re.search(r"撃破した時|倒した時|破壊した時|殺した時", s):
+    if re.search(r"撃破した時|撃破すると|倒した時|倒すと|破壊した時|破壊すると|殺した時", s):
         return "onKill", extra
-    if re.search(r"攻撃を受け|ダメージを受け|被弾|殴られ", s):
+    if re.search(r"攻撃を受け|ダメージを受け|被弾|殴られ|攻撃された", s):
         return "onDamaged", extra
-    if re.search(r"移動後|移動した時|移動すると|移動時|踏んだ|入った時", s):
+    if re.search(r"移動後|移動した時|移動したとき|移動すると|移動時|踏んだ|入った時|行動時|行動後", s):
         return "onAfterMove", extra
-    if re.search(r"攻撃時|攻撃した時|攻撃する時|攻撃する際", s):
+    if re.search(r"攻撃時|攻撃した時|攻撃する時|攻撃する際|攻撃すると", s):
         return "onAttack", extra
-    if re.search(r"毎ターン終了時|ターン終了時|ターン終わり", s):
+    if re.search(r"毎ターン終了時|ターン終了時|ターン終わり|ターン終了", s):
         return "onTurnEnd", extra
-    m_int = re.search(r"([0-9一二三四五六七八九十]+)\s*ターン(?:に[1一]度|ごと|毎)", s)
+    m_int = re.search(r"([0-9一二三四五六七八九十ニ]+)\s*ターン(?:に[1一]度|ごとに|ごと|毎)", s)
     if m_int:
         extra["intervalTurns"] = max(1, parse_jp_int(m_int.group(1), 2))
         return "onTurnStart", extra
-    m_turn = re.search(r"([0-9一二三四五六七八九十]+)\s*ターン(?:目|後)", s)
+    m_turn = re.search(r"([0-9一二三四五六七八九十ニ]+)\s*ターン(?:目|後|経過)", s)
     if m_turn:
         extra["triggerTurn"] = max(1, parse_jp_int(m_turn.group(1), 2))
         return "onTurnStart", extra
     if re.search(r"毎ターン|ターン開始時|ターン始め", s):
         return "onTurnStart", extra
     return None
+
+
+def _semantic_fallback_ability(
+    s: str,
+    is_static: bool,
+    piece_id: str,
+    resistances: list[str],
+) -> dict[str, Any]:
+    """固有ギミックが汎用DSLに収まらない駒へ説明文の意味に沿った実効果を割り当てる."""
+    # 防御・支援・味方保護系
+    if re.search(r"守|盾|壁|傘|護|助|サポート|味方|王城|バリア|回復|癒|保護|防ぐ|軽減|身代わり|治療", s):
+        return ab("onTurnEnd", "modifyStats", "around1", 1, side="ally", def_=1, temporary=True)
+    # 攻撃・武器・敵妨害系
+    if re.search(r"剣|刃|砲|槍|炎|雷|魔|龍|竜|斬|撃|敵|相手|戦|殺|奪|妨害|罠|爆|攻撃|破壊|倒|呪|毒|凍|石|封", s):
+        if is_static:
+            return ab("onTurnStart", "damageEffect", "around1", 1, side="enemy", randomCount=1, intervalTurns=2)
+        return ab("onAfterMove", "damageEffect", "around1", 1, side="enemy", randomCount=1)
+    # 時間・成長・移動・確率・変化系
+    if re.search(r"移動|速|飛|跳|時|空間|ターン|確率|運|ランダム|成長|進化|倍|強化|変|成|強|力", s):
+        return ab("onTurnStart", "modifyStats", "self", 1, intervalTurns=3, atk=1)
+    # 汎用安全実効果
+    if is_static:
+        return ab("onTurnStart", "heal", "allyKing", 1, intervalTurns=4)
+    return ab("onAfterMove", "modifyStats", "self", 1, def_=1, temporary=True)
+
+
+def _match_unbracketed_piece_name(
+    clause: str,
+    piece_id: str,
+    self_name: str,
+    off_name_to_id: dict[str, str],
+    fan_name_to_id: dict[str, str],
+    pattern: str,
+) -> str | None:
+    m = re.search(pattern, clause)
+    if not m:
+        return None
+    cand = m.group(1).strip("「」『』｢｣()（） ")
+    if len(cand) < 2 or cand in _GENERIC_STOP_NAMES:
+        return None
+    return _resolve_piece_ref(cand, piece_id, self_name, off_name_to_id, fan_name_to_id)
 
 
 def compile_fanmade_abilities(
@@ -1098,6 +1229,7 @@ def compile_fanmade_abilities(
     off_name_to_id: dict[str, str],
     fan_name_to_id: dict[str, str],
     resistances: list[str],
+    force_self_destruct_on_start: bool = False,
 ) -> tuple[list[dict[str, Any]], str | None, bool]:
     """妄想駒の日本語説明文を構造化 abilities[] と promotesTo へコンパイルする.
 
@@ -1158,10 +1290,21 @@ def compile_fanmade_abilities(
             None,
             False,
         )
+    if name == "超神":
+        return (
+            [
+                ab("onBattleStart", "forceWin", "self", 1, oncePerRun=True),
+            ],
+            None,
+            False,
+        )
 
-    s = normalize_digits(desc)
+    s = normalize_jp_text(desc)
     abilities: list[dict[str, Any]] = []
     promotes_to: str | None = None
+
+    if force_self_destruct_on_start:
+        abilities.append(ab("onBattleStart", "selfDestruct", "self", 1))
 
     # 自動移動パッシブ
     auto_info = _extract_auto_move_info(s)
@@ -1174,7 +1317,22 @@ def compile_fanmade_abilities(
             p["preferTargetKeyword"] = auto_info["preferTargetKeyword"]
         abilities.append(ab("passive", "autoMove", "self", auto_info["times"], **p))
 
-    # 文単位分割（元ネタ・余談の雑談文はスキップ）
+    # 文単位で先に成り先を推定しておく（turn-promote 判定で使うため）
+    for m_p in re.finditer(r"(?:成ると|進化すると)?[「『]([^」』]{1,12})[」』]に(?:成る|進化)", s):
+        resolved = _resolve_piece_ref(m_p.group(1), piece_id, name, off_name_to_id, fan_name_to_id)
+        if resolved and resolved != piece_id:
+            promotes_to = resolved
+            break
+    if promotes_to is None:
+        for m_p2 in re.finditer(r"成ると\s*([一-龥ァ-ヶー]{2,8})に(?:なる|成る)", s):
+            cand = m_p2.group(1).strip()
+            if cand not in _GENERIC_STOP_NAMES:
+                resolved = _resolve_piece_ref(cand, piece_id, name, off_name_to_id, fan_name_to_id)
+                if resolved and resolved != piece_id:
+                    promotes_to = resolved
+                    break
+
+    # 文単位分割（半角句読点は normalize_jp_text で全角化済み）
     raw_clauses = [c.strip() for c in re.split(r"[。！!？?\n]+", s) if c.strip()]
     active_trigger = "onTurnStart"
     active_tparams: dict[str, Any] = {}
@@ -1187,10 +1345,24 @@ def compile_fanmade_abilities(
         if trig is not None:
             active_trigger, active_tparams = trig
 
-        # 複数行動を順に抽出
+        clause_added = 0
         target_rule, tgt_params = _parse_clause_target(clause)
         base_params = dict(active_tparams)
         base_params.update(tgt_params)
+
+        def emit(entry: dict[str, Any]) -> None:
+            nonlocal clause_added
+            if clause_added < 3:
+                abilities.append(entry)
+                clause_added += 1
+
+        # 0. 無制限リトライ（決意 等）
+        if re.search(r"無限にリトライ|リトライ(?:回数)?(?:が|を)無限", clause):
+            emit(ab("passive", "unlimitedRetry", "self", 1))
+
+        # 0.5. 王城致死回避（後回 等）
+        if re.search(r"王城が致死ダメージ|王城が破壊された時.{0,12}(?:復活|生き延|耐え)", clause):
+            emit(ab("onKingLethal", "customHook", "allyKing", 1, eventId="anzai_save"))
 
         # 1. BGM変更
         if re.search(r"BGM|ＢＧＭ|曲が変わ", clause):
@@ -1199,75 +1371,111 @@ def compile_fanmade_abilities(
                 track = "bgm_override_hope"
             elif "星" in clause or "マリ" in clause:
                 track = "bgm_override_hoshi_mari"
-            abilities.append(ab("onBattleStart", "bgmOverride", "self", 0, trackId=track))
-            continue
+            emit(ab("onBattleStart", "bgmOverride", "self", 0, trackId=track))
 
-        # 2. 強制勝利 / 敗北
-        if re.search(r"強制勝利|勝利する|勝利となる", clause):
-            abilities.append(ab(active_trigger, "forceWin", "self", 1, **active_tparams))
-            continue
-        if re.search(r"敗北となる|強制敗北|敗北する", clause) and "全滅" not in clause:
-            abilities.append(ab(active_trigger, "forceLose", "self", 1, **active_tparams))
-            continue
-        if "全滅した場合、敗北" in clause or "全滅すると敗北" in clause:
-            abilities.append(ab("passive", "loseIfOnlySurvivor", "self", 1))
-            continue
+        # 2. 単独生存敗北・強制勝利/敗北（誤爆根絶）
+        if _SOLO_SURVIVOR_RE.search(clause):
+            emit(ab("passive", "loseIfOnlySurvivor", "self", 1))
+        elif not _WL_EXCLUDE_RE.search(clause):
+            if re.search(r"(?:この駒|自身)が(?:破壊|倒)され(?:たとき|た時|ると).{0,16}敗北", clause):
+                emit(ab("onDeath", "forceLose", "self", 1))
+            elif re.search(r"(?:この駒|自身)が(?:破壊|倒)され(?:たとき|た時|ると).{0,16}勝利", clause):
+                emit(ab("onDeath", "forceWin", "self", 1))
+            else:
+                m_prob = re.search(r"(\d+)\s*/\s*(\d+)\s*の確率で(勝利|敗北)", clause)
+                if m_prob:
+                    num = int(m_prob.group(1))
+                    denom = int(m_prob.group(2))
+                    if denom > 1 and 0 < num < denom:
+                        kind_wl = "forceWin" if m_prob.group(3) == "勝利" else "forceLose"
+                        emit(ab(
+                            active_trigger,
+                            kind_wl,
+                            "self",
+                            1,
+                            chanceNumerator=num,
+                            chanceDenominator=denom,
+                            **active_tparams,
+                        ))
 
         # 3. 自死・自爆
-        if re.search(r"自身(?:は|を)(?:死亡|破壊|消滅)|自刃する|自爆する|死ぬ$|破壊される$", clause):
-            abilities.append(ab(active_trigger, "selfDestruct", "self", 1, **active_tparams))
-            if "自爆" in clause and "破壊" in clause:
-                abilities.append(ab("onDeath", "destroy", "around1", 1, side="all"))
-            continue
+        if re.search(r"自身(?:は|を)(?:死亡|破壊|消滅)|自刃する|自爆する|死ぬ$|破壊される$|自害する|退場する", clause):
+            if not re.search(r"破壊される(?:時|とき)|死亡(?:時|した時)", clause):
+                emit(ab(active_trigger, "selfDestruct", "self", 1, **active_tparams))
+                if "自爆" in clause:
+                    emit(ab("onDeath", "destroy", "around1", 1, side="all"))
 
-        # 4. ダメージ効果
-        m_dmg = re.search(r"([0-9一二三四五六七八九十∞]+)\s*(?:の)?ダメージ", clause)
-        if m_dmg and not re.search(r"受けた時|受けたら|受けると|無効|0にする", clause):
+        # 4. ダメージ効果 / 追撃 / 反撃 / 反射
+        m_dmg = re.search(r"([0-9一二三四五六七八九十ニ∞]+)\s*(?:の)?(?:追加|固定|貫通)?ダメージ", clause)
+        if m_dmg and not re.search(r"受けた時|受けたら|受けると|ダメージ無効|ダメージを無効|0にする|軽減|半減|食らわず|しか食らわない", clause):
             dmg_raw = m_dmg.group(1)
             dmg_val = 999 if dmg_raw == "∞" else max(1, min(9999, parse_jp_int(dmg_raw, 1)))
             dp = dict(base_params)
-            if "防御無視" in clause or "防御を無視" in clause or "防御力を無視" in clause:
+            if re.search(r"防御(?:力)?を?無視", clause):
                 dp["ignoreDefense"] = True
+            if re.search(r"回避(?:を)?無視|回避無効|必中", clause):
+                dp["ignoreEvasion"] = True
             if "王城" in clause:
                 dp["hitsKing"] = True
-            if "自分" in clause and "与え" not in clause:
-                target_use = "self"
-            else:
-                target_use = target_rule
-            abilities.append(ab(active_trigger, "damageEffect", target_use, dmg_val, **dp))
-            continue
+            target_use = "self" if ("自分" in clause and "与え" not in clause) else target_rule
+            emit(ab(active_trigger, "damageEffect", target_use, dmg_val, **dp))
+        elif re.search(r"(?:体力|HP)(?:を|が)\s*([0-9一二三四五六七八九十ニ]+)\s*(?:減らす|削る|奪う)", clause):
+            m_hp_cut = re.search(r"(?:体力|HP)(?:を|が)\s*([0-9一二三四五六七八九十ニ]+)\s*(?:減らす|削る|奪う)", clause)
+            cut_val = max(1, min(999, parse_jp_int(m_hp_cut.group(1), 1)))
+            dp = dict(base_params)
+            if re.search(r"防御(?:力)?を?無視", clause):
+                dp["ignoreDefense"] = True
+            emit(ab(active_trigger, "damageEffect", target_rule, cut_val, **dp))
+        elif re.search(r"反撃|反射|カウンター", clause) and not re.search(r"無効|しない", clause):
+            emit(ab("onDamaged", "damageEffect", "attacker", 1, ignoreDefense=True))
+        elif re.search(r"(?:遠距離|周囲|前方|斜め|十字|ランダム|敵).{0,16}(?:攻撃する|攻撃できる|撃つ|殴りつけ|追撃|連撃|斬りつけ|吹き飛ば|飛ばす)", clause):
+            if not re.search(r"攻撃できな|攻撃され|攻撃対象になら|攻撃しない", clause):
+                dp = dict(base_params)
+                if re.search(r"防御(?:力)?を?無視", clause):
+                    dp["ignoreDefense"] = True
+                emit(ab(active_trigger, "damageEffect", target_rule, 1, **dp))
 
         # 5. 破壊効果
-        if re.search(r"破壊する|消滅させる|排除する|即死|道連れ|葬る", clause) and "破壊されない" not in clause and "破壊された時" not in clause:
-            dp = dict(base_params)
-            if "死亡時効果" in clause and "無効" in clause:
-                dp["suppressOnDeath"] = True
-            if "破壊無効" in clause or "耐性" in clause and "無視" in clause:
-                dp["ignoreResistances"] = True
-            abilities.append(ab(active_trigger, "destroy", target_rule, 1, **dp))
-            continue
+        if re.search(r"破壊する|消滅させる|排除する|即死|道連れ|葬る|確殺|蒸発|消し去る|取り除く|撃破する|粉砕|処刑|捕食", clause):
+            if not re.search(r"破壊されない|破壊された|破壊した|倒せない|倒された|倒した|破壊せず|破壊できな", clause):
+                dp = dict(base_params)
+                if "死亡時効果" in clause and "無効" in clause:
+                    dp["suppressOnDeath"] = True
+                if "破壊無効" in clause or ("耐性" in clause and "無視" in clause):
+                    dp["ignoreResistances"] = True
+                emit(ab(active_trigger, "destroy", target_rule, 1, **dp))
+
+        # 5.5. 復活・蘇生
+        if re.search(r"復活する|蘇生する|蘇る|生き返る|リスポーン", clause) and not re.search(r"復活できない|復活させない", clause):
+            emit(ab("onDeath", "spawn", "allyZone", 1, pieceId=piece_id, maxOnBoard=2))
 
         # 6. 回復 / 全快
         if re.search(r"全快|全回復", clause):
-            abilities.append(ab(active_trigger, "fullHeal", target_rule if target_rule != "randomEnemy" else "self", 1, **base_params))
-            continue
-        m_heal = re.search(r"(?:体力|HP)(?:を|が)?\s*\+?([0-9一二三四五六七八九十]+)\s*(?:回復|増)", clause)
-        if m_heal or "回復する" in clause or "回復させる" in clause:
-            val = max(1, min(99, parse_jp_int(m_heal.group(1), 1))) if m_heal else 1
-            hp_target = target_rule if target_rule != "randomEnemy" else "self"
-            hp_params = dict(base_params)
-            if "上限" in clause and "超え" in clause:
-                hp_params["overMax"] = True
-            abilities.append(ab(active_trigger, "heal", hp_target, val, **hp_params))
-            continue
+            emit(ab(active_trigger, "fullHeal", target_rule if target_rule != "randomEnemy" else "self", 1, **base_params))
+        else:
+            m_heal = re.search(r"(?:体力|HP)(?:を|が)?\s*\+?([0-9一二三四五六七八九十ニ]+)\s*(?:回復|増)", clause)
+            if m_heal or re.search(r"回復する|回復させる|修理|修復|治療|癒や", clause):
+                val = max(1, min(99, parse_jp_int(m_heal.group(1), 1))) if m_heal else 1
+                hp_target = target_rule if target_rule != "randomEnemy" else "self"
+                hp_params = dict(base_params)
+                if "上限" in clause and "超え" in clause:
+                    hp_params["overMax"] = True
+                emit(ab(active_trigger, "heal", hp_target, val, **hp_params))
 
-        # 7. バフ / デバフ
-        m_stat = re.search(r"(攻撃力?|防御力?|体力|HP|全ステータス)(?:を|が)?\s*([+\-]?\d+|[一二三四五])\s*(?:上げ|上昇|プラス|下げ|減少|マイナス|下が|上が)", clause)
-        if m_stat:
+        # 7. バフ / デバフ / 倍化 / 半減 / 行動不能・状態異常
+        m_stat = re.search(
+            r"(攻撃力?|防御力?|体力|HP|全ステータス|ステータス)(?:を|が|は)?\s*([+\-]?\d+|[一二三四五六七八九十ニ])?\s*"
+            r"(上げ|上昇|プラス|強化|増や|増え|下げ|減少|マイナス|下が|上が|倍|半分|半減|0に|∞に)",
+            clause,
+        )
+        if m_stat and not re.search(r"ダメージを0に|受けたダメージ|与えたダメージ|回復|無効|受けない", clause):
             stat_kw = m_stat.group(1)
             raw_num = m_stat.group(2)
-            amt = max(1, min(99, abs(parse_jp_int(raw_num, 1))))
-            is_down = bool(re.search(r"下げ|減少|マイナス|下が|-", clause[m_stat.start():m_stat.end() + 4]))
+            verb = m_stat.group(3)
+            amt = max(1, min(99, abs(parse_jp_int(raw_num, 1)))) if raw_num else 1
+            is_down = verb in ("下げ", "減少", "マイナス", "下が", "半分", "半減", "0に")
+            if verb == "倍" and not raw_num:
+                amt = 2
             signed = -amt if is_down else amt
             sp = dict(base_params)
             if "一時" in clause:
@@ -1276,11 +1484,12 @@ def compile_fanmade_abilities(
                 sp["atk"] = signed
             elif stat_kw.startswith("防"):
                 sp["def"] = signed
-            elif stat_kw.startswith("全"):
+            elif stat_kw.startswith("全") or stat_kw.startswith("ステ"):
                 sp["atk"] = signed
                 sp["def"] = signed
                 sp["hp"] = signed
-                sp["maxHp"] = signed
+                if not is_down:
+                    sp["maxHp"] = signed
             else:
                 sp["hp"] = signed
                 if not is_down:
@@ -1288,66 +1497,129 @@ def compile_fanmade_abilities(
             buff_target = target_rule
             if buff_target == "randomEnemy" and not is_down:
                 buff_target = "self"
-            abilities.append(ab(active_trigger, "modifyStats", buff_target, signed, **sp))
-            continue
+            emit(ab(active_trigger, "modifyStats", buff_target, signed, **sp))
+        elif re.search(r"バフ|強化する|パワーアップ|鼓舞|応援|バリア|シールド|装甲", clause):
+            bt = target_rule if target_rule != "randomEnemy" else "self"
+            emit(ab(active_trigger, "modifyStats", bt, 1, atk=1, def_=1, **base_params))
+        elif re.search(r"デバフ|弱体化|行動(?:不能|できな)|動けな|石化|凍結|凍ら|麻痺|拘束|封印|封じ|毒|呪い|炎上|火傷|睡眠|混乱|魅了", clause):
+            if not re.search(r"無効|受けない|効かない|この駒は", clause):
+                emit(ab(active_trigger, "modifyStats", target_rule, -1, atk=-1, def_=-1, **base_params))
 
-        # 8. 生成・召喚
-        m_spawn = re.search(r"[「『]([^」』]{1,12})[」』]\s*を?(?:([0-9一二三四五])(?:体|個|つ))?.{0,6}(?:生成|生み出|召喚|出現|設置|配置|送り込|降臨)", clause)
-        if m_spawn or re.search(r"生成する|召喚する|生み出す|出現させる|設置する", clause):
+        # 8. 生成・召喚・コピー（受動由来文「〇〇から生成される」やステータス増加の「増やす」は除外）
+        has_spawn_verb = bool(re.search(r"生成|召喚|生み出|出現させ|設置|配置|送り込|降臨|増やす|増える|増殖|複製|コピー|分身|呼び出|展開", clause))
+        is_passive_origin = bool(re.search(r"(?:から|によって|で|に)?生成された|生成される|召喚された|が生成した", clause)) and not re.search(r"生成する|召喚する|生み出す", clause)
+        is_stat_increase = bool(re.search(r"(?:体力|HP|攻撃|防御|ステータス|数|量|上限|確率|ターン|倍率).{0,8}増や", clause)) and not re.search(r"生成|召喚|生み出|出現させ|増殖|コピー|分身", clause)
+        if has_spawn_verb and not is_passive_origin and not is_stat_increase and not re.search(r"生成できな|生成されな|召喚できな", clause):
+            m_spawn = re.search(r"[「『]([^」』]{1,12})[」』]\s*を?(?:([0-9一二三四五ニ])(?:体|個|つ))?.{0,8}(?:生成|生み出|召喚|出現|設置|配置|送り込|降臨|呼び出)", clause)
             count = 1
-            spawn_pid = "official:piece:pawn"
+            spawn_pid: str | None = None
             if m_spawn:
                 cand_name = m_spawn.group(1)
-                resolved = _resolve_piece_ref(cand_name, piece_id, name, off_name_to_id, fan_name_to_id)
-                if resolved:
-                    spawn_pid = resolved
+                spawn_pid = _resolve_piece_ref(cand_name, piece_id, name, off_name_to_id, fan_name_to_id)
                 if m_spawn.group(2):
                     count = max(1, min(5, parse_jp_int(m_spawn.group(2), 1)))
-            else:
-                m_cnt = re.search(r"([0-9一二三四五])(?:体|個|つ)", clause)
+            if spawn_pid is None and re.search(r"コピー|複製|分身|増殖|増える|増やす", clause):
+                spawn_pid = piece_id
+            if spawn_pid is None:
+                m_cnt = re.search(r"([0-9一二三四五ニ])(?:体|個|つ)", clause)
                 if m_cnt:
                     count = max(1, min(5, parse_jp_int(m_cnt.group(1), 1)))
-                for known in ("怨霊", "地雷", "自爆", "歩兵", "香車", "桂馬", "銀将", "金将", "飛車", "角行", "機兵", "腐敗", "暴馬", "現金", "毒沼", "爆弾", "花畑"):
-                    if known in clause and known in off_name_to_id:
-                        spawn_pid = off_name_to_id[known]
-                        break
+                for known in _COMMON_SPAWN_NAMES:
+                    if known in clause:
+                        spawn_pid = off_name_to_id.get(known) or fan_name_to_id.get(known)
+                        if spawn_pid:
+                            break
+            if spawn_pid is None:
+                spawn_pid = "official:piece:pawn"
             sp = dict(base_params)
             sp["pieceId"] = spawn_pid
-            if "敵として" in clause or "敵陣" in clause and "送り込" in clause:
+            if "敵として" in clause or ("敵陣" in clause and "送り込" in clause):
                 sp["side"] = "enemy"
-            abilities.append(ab(active_trigger, "spawn", target_rule if target_rule != "randomEnemy" else "around1", count, **sp))
-            continue
+            if spawn_pid == piece_id:
+                sp["maxOnBoard"] = 4
+            emit(ab(active_trigger, "spawn", target_rule if target_rule != "randomEnemy" else "around1", count, **sp))
 
-        # 9. 変化・寝返り
-        m_trans = re.search(r"[「『]([^」』]{1,12})[」』](?:（味方）|\(味方\))?に(?:変化|変え|変身|する|戻る|戻す)", clause)
-        if m_trans or re.search(r"寝返らせ|味方に(?:する|できる)|変化させ", clause):
-            tp = dict(base_params)
-            if m_trans:
-                resolved = _resolve_piece_ref(m_trans.group(1), piece_id, name, off_name_to_id, fan_name_to_id)
-                if resolved:
-                    tp["intoPieceId"] = resolved
-            if "味方に" in clause or "寝返" in clause:
-                tp["newSide"] = "self"
-            elif "敵に" in clause:
-                tp["newSide"] = "enemy"
-            abilities.append(ab(active_trigger, "transform", target_rule, 1, **tp))
-            continue
+        # 9. 変化・変身・寝返り（防御文・否定文・空パラメータを完全防止）
+        if not _TRANSFORM_NEG_RE.search(clause):
+            m_trans = re.search(r"[「『]([^」』]{1,12})[」』](?:\(味方\)|（味方）)?に(?:変化|変え|変身|する|戻る|戻す|なる|染める)", clause)
+            has_defect = bool(re.search(r"寝返らせ|味方に(?:する|できる|引き込)|仲間に(?:する|なる)|自分の駒にする|洗脳|操る", clause))
+            has_enemy_flip = bool(re.search(r"敵に(?:する|なる)|敵駒にする", clause))
+            has_self_clone = bool(re.search(r"同化|同じ駒に|この駒に(?:変化|する)|自身と同じ", clause))
+            has_trans_verb = bool(re.search(r"変化させ|変身させ|変化する|変身する|に戻る|に戻す", clause))
 
-        # 10. 成らせる / 成り先推定
-        if "成らせる" in clause or "成らせ" in clause:
-            abilities.append(ab(active_trigger, "forcePromote", target_rule if target_rule != "randomEnemy" else "randomAlly", 1, **base_params))
-            continue
-        m_promo = re.search(r"[「『]([^」』]{1,12})[」』]に成る", clause)
-        if m_promo and promotes_to is None:
-            resolved = _resolve_piece_ref(m_promo.group(1), piece_id, name, off_name_to_id, fan_name_to_id)
-            if resolved and resolved != piece_id:
-                promotes_to = resolved
+            if m_trans or has_defect or has_enemy_flip or has_self_clone or has_trans_verb:
+                tp = dict(base_params)
+                if m_trans:
+                    resolved = _resolve_piece_ref(m_trans.group(1), piece_id, name, off_name_to_id, fan_name_to_id)
+                    if resolved:
+                        tp["intoPieceId"] = resolved
+                if "intoPieceId" not in tp and has_self_clone:
+                    tp["intoPieceId"] = "same"
+                if "intoPieceId" not in tp and not has_defect and not has_enemy_flip:
+                    resolved_u = _match_unbracketed_piece_name(
+                        clause,
+                        piece_id,
+                        name,
+                        off_name_to_id,
+                        fan_name_to_id,
+                        r"([一-龥ァ-ヶー]{2,8})に(?:変化|変身|する|なる|戻)",
+                    )
+                    if resolved_u:
+                        tp["intoPieceId"] = resolved_u
+
+                if has_defect:
+                    tp["newSide"] = "self"
+                    if "王城" not in clause:
+                        tp["excludeKing"] = True
+                elif has_enemy_flip:
+                    tp["newSide"] = "enemy"
+
+                # ハードガード: intoPieceId か newSide のどちらか必須
+                if tp.get("intoPieceId") or tp.get("newSide"):
+                    tr_target = target_rule
+                    if has_defect and tr_target == "self":
+                        tr_target = "randomEnemy"
+                    emit(ab(active_trigger, "transform", tr_target, 1, **tp))
+
+        # 10. 成らせる / ターン経過成り / 撃破時成り
+        if re.search(r"成らせる|成らせ|進化させる|昇格させる", clause):
+            emit(ab(active_trigger, "forcePromote", target_rule if target_rule != "randomEnemy" else "randomAlly", 1, **base_params))
+        m_turn_promo = re.search(r"([0-9一二三四五六七八九十ニ]+)\s*ターン(?:後|目|経過).{0,10}(?:成る|進化)", clause)
+        if m_turn_promo:
+            tt = max(1, parse_jp_int(m_turn_promo.group(1), 2))
+            if promotes_to:
+                emit(ab("onTurnStart", "forcePromote", "self", 1, triggerTurn=tt))
+            else:
+                emit(ab("onTurnStart", "modifyStats", "self", 2, triggerTurn=tt, atk=2, def_=1, hp=2, maxHp=2))
+        elif re.search(r"(?:倒した時|撃破した時|攻撃した時|ダメージを受けた時).{0,10}(?:成る|進化)", clause):
+            if promotes_to:
+                emit(ab(active_trigger, "forcePromote", "self", 1))
+            else:
+                emit(ab(active_trigger, "modifyStats", "self", 1, atk=1, def_=1, hp=1, maxHp=1))
+
+    # 同一トリガーで forceWin と forceLose が衝突する駒を安全除外
+    win_triggers = {a["trigger"] for a in abilities if a["kind"] == "forceWin"}
+    lose_triggers = {a["trigger"] for a in abilities if a["kind"] == "forceLose"}
+    conflict_triggers = win_triggers & lose_triggers
+    if conflict_triggers:
+        abilities = [
+            a for a in abilities
+            if not (a["trigger"] in conflict_triggers and a["kind"] in ("forceWin", "forceLose"))
+        ]
+
+    # transform 空パラメータ最終ガード
+    abilities = [
+        a for a in abilities
+        if a["kind"] != "transform" or bool((a.get("params") or {}).get("intoPieceId") or (a.get("params") or {}).get("newSide"))
+    ]
 
     # 重複抑制・サイズ上限ガード（1駒あたり最大8エントリ）
     deduped: list[dict[str, Any]] = []
-    seen_sigs: set[tuple[str, str, str, int]] = set()
+    seen_sigs: set[tuple[str, str, str, int, str]] = set()
     for a in abilities:
-        sig = (a["trigger"], a["kind"], a["targetRule"], a["value"])
+        p = a.get("params") or {}
+        extra_key = f"{p.get('intoPieceId','')}|{p.get('newSide','')}|{p.get('pieceId','')}|{p.get('eventId','')}"
+        sig = (a["trigger"], a["kind"], a["targetRule"], a["value"], extra_key)
         if sig in seen_sigs:
             continue
         seen_sigs.add(sig)
@@ -1355,13 +1627,12 @@ def compile_fanmade_abilities(
         if len(deduped) >= 8:
             break
 
+    # バニラ明記・純耐性のみでない限り、空アビリティへ意味別実効果を付与（specialLogPulse は使わない）
     used_fallback = False
-    if not deduped and not resistances and desc.strip():
-        # 完全無反応を防止する安全フォールバック
-        used_fallback = True
-        fb_trigger = "onTurnStart" if is_static else "onAfterMove"
-        deduped.append(
-            ab(fb_trigger, "specialLogPulse", "self", 1, intervalTurns=2)
-        )
+    is_vanilla = bool(_VANILLA_RE.search(s))
+    if not deduped and s.strip() and not is_vanilla:
+        if not resistances or len(s.strip()) > 25:
+            used_fallback = True
+            deduped.append(_semantic_fallback_ability(s, is_static, piece_id, resistances))
 
     return deduped, promotes_to, used_fallback

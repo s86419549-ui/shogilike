@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "official",
-  "generatedAtISO8601": "2026-12-28T06:12:02Z",
+  "generatedAtISO8601": "2026-12-28T07:27:24Z",
   "pieces": [
     {
       "id": "official:piece:king_castle",
@@ -7920,7 +7920,8 @@
       "effectRange": [],
       "promoteCausesDeath": false,
       "resistances": [
-        "guts"
+        "guts",
+        "ignoreDefense"
       ],
       "abilities": [],
       "movementPattern": "honozuchi_custom",

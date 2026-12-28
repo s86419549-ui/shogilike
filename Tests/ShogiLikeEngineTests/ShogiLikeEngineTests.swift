@@ -721,4 +721,336 @@ final class ShogiLikeEngineTests: XCTestCase {
             XCTAssertNil(coordPattern?.firstMatch(in: entry.text, range: range), "Unexpected coord log: \(entry.text)")
         }
     }
+
+    // MARK: - 駒システム完全修正回帰テスト（公式・妄想3,368駒）
+
+    func testOnStepOnTrapsJiraiYasaiGenkin() throws {
+        // 1. 地雷: 敵が踏むと破壊発動＋地雷消滅
+        let eJirai = BattleEngine(seed: 1001)
+        eJirai.board = BoardState(width: 5, height: 5)
+        eJirai.phase = .battle
+        eJirai.currentSide = .enemy
+        _ = eJirai.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eJirai.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = eJirai.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 4, y: 3))
+        _ = eJirai.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        let jirai = eJirai.board.spawn(definitionId: "official:piece:jirai", side: .player, at: BoardPos(x: 0, y: 2))
+        let enemyPawn = eJirai.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 0, y: 1))
+        let eMoves = eJirai.legalMoves(for: enemyPawn, isManualPlayerAction: false)
+        XCTAssertTrue(eMoves.contains { $0.to == jirai.pos && !$0.isAttack })
+        XCTAssertTrue(eJirai.executeMove(from: enemyPawn.pos, to: jirai.pos))
+        XCTAssertNil(eJirai.board.piece(uid: enemyPawn.uid))
+        XCTAssertNil(eJirai.board.piece(uid: jirai.uid))
+
+        // 1b. destroyImmune の敵が地雷を踏んでも敵は生存し、地雷は消費される
+        let eJiraiImm = BattleEngine(seed: 1002)
+        eJiraiImm.board = BoardState(width: 5, height: 5)
+        eJiraiImm.phase = .battle
+        eJiraiImm.currentSide = .enemy
+        _ = eJiraiImm.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eJiraiImm.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = eJiraiImm.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 4, y: 3))
+        let jirai2 = eJiraiImm.board.spawn(definitionId: "official:piece:jirai", side: .player, at: BoardPos(x: 1, y: 2))
+        let immEnemy = eJiraiImm.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 1, y: 1))
+        if let idx = eJiraiImm.board.pieces.firstIndex(where: { $0.uid == immEnemy.uid }) {
+            eJiraiImm.board.pieces[idx].resistances.insert(.destroyImmune)
+        }
+        XCTAssertTrue(eJiraiImm.executeMove(from: immEnemy.pos, to: jirai2.pos))
+        XCTAssertEqual(eJiraiImm.board.piece(uid: immEnemy.uid)?.pos, jirai2.pos)
+        XCTAssertNil(eJiraiImm.board.piece(uid: jirai2.uid))
+
+        // 1c. 自動移動駒（強歩）が地雷を踏んでも onStepOn が発火して破壊・消費される
+        let eJiraiAuto = BattleEngine(seed: 1003)
+        eJiraiAuto.board = BoardState(width: 5, height: 5)
+        eJiraiAuto.phase = .battle
+        eJiraiAuto.currentSide = .player
+        _ = eJiraiAuto.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eJiraiAuto.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = eJiraiAuto.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 4, y: 3))
+        _ = eJiraiAuto.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        let jirai3 = eJiraiAuto.board.spawn(definitionId: "official:piece:jirai", side: .player, at: BoardPos(x: 0, y: 2))
+        let kyoufu = eJiraiAuto.board.spawn(definitionId: "official:piece:kyoufu", side: .enemy, at: BoardPos(x: 0, y: 1))
+        AbilityEngine.runAutoMovePhase(for: .enemy, in: eJiraiAuto)
+        XCTAssertNil(eJiraiAuto.board.piece(uid: kyoufu.uid))
+        XCTAssertNil(eJiraiAuto.board.piece(uid: jirai3.uid))
+
+        // 2. 野菜: 味方が踏むと HP+1（overMax）＋野菜消滅
+        let eYasai = BattleEngine(seed: 1004)
+        eYasai.board = BoardState(width: 5, height: 5)
+        eYasai.phase = .battle
+        eYasai.currentSide = .player
+        _ = eYasai.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eYasai.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = eYasai.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        let yasai = eYasai.board.spawn(definitionId: "official:piece:yasai", side: .player, at: BoardPos(x: 0, y: 2))
+        let allyPawn = eYasai.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 0, y: 3))
+        let yMoves = eYasai.legalMoves(for: allyPawn, isManualPlayerAction: true)
+        XCTAssertTrue(yMoves.contains { $0.to == yasai.pos && !$0.isAttack })
+        XCTAssertTrue(eYasai.executeMove(from: allyPawn.pos, to: yasai.pos))
+        let fed = try XCTUnwrap(eYasai.board.piece(uid: allyPawn.uid))
+        XCTAssertEqual(fed.pos, yasai.pos)
+        XCTAssertEqual(fed.hp, allyPawn.hp + 1)
+        XCTAssertNil(eYasai.board.piece(uid: yasai.uid))
+
+        // 3. 現金: 味方が踏むと genkin_pickup で ATK+1 / HP+2 ＋現金消滅
+        let eGenkin = BattleEngine(seed: 1005)
+        eGenkin.board = BoardState(width: 5, height: 5)
+        eGenkin.phase = .battle
+        eGenkin.currentSide = .player
+        _ = eGenkin.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = eGenkin.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        _ = eGenkin.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        let genkin = eGenkin.board.spawn(definitionId: "official:piece:genkin", side: .enemy, at: BoardPos(x: 1, y: 2))
+        let picker = eGenkin.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 1, y: 3))
+        XCTAssertTrue(eGenkin.executeMove(from: picker.pos, to: genkin.pos))
+        let picked = try XCTUnwrap(eGenkin.board.piece(uid: picker.uid))
+        XCTAssertEqual(picked.pos, genkin.pos)
+        XCTAssertEqual(picked.atk, picker.atk + 1)
+        XCTAssertEqual(picked.hp, picker.hp + 2)
+        XCTAssertNil(eGenkin.board.piece(uid: genkin.uid))
+    }
+
+    func testShujunIgnoreDefenseImmuneVsHonozuchiAndIchigeki() {
+        let honoDef = PieceRepository.shared.definition(for: "official:piece:honozuchi")
+        XCTAssertTrue(honoDef.resistances.contains(.ignoreDefense))
+
+        let engine = BattleEngine(seed: 2001)
+        engine.board = BoardState(width: 5, height: 5)
+        engine.phase = .battle
+        engine.currentSide = .enemy
+        _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+        _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+        let shujun = engine.board.spawn(definitionId: "official:piece:shujun", side: .player, at: BoardPos(x: 2, y: 2))
+        let honozuchi = engine.board.spawn(definitionId: "official:piece:honozuchi", side: .enemy, at: BoardPos(x: 2, y: 1))
+
+        XCTAssertEqual(AbilityEngine.computeAttackDamage(attacker: honozuchi, target: shujun, stageLevel: 1), 0)
+        let resHono = AbilityEngine.resolveDirectAttack(attackerUid: honozuchi.uid, targetUid: shujun.uid, to: shujun.pos, in: engine, isManualPlayer: false)
+        XCTAssertEqual(resHono.damageDealt, 0)
+        XCTAssertFalse(resHono.destroyedTarget)
+        XCTAssertEqual(engine.board.piece(uid: shujun.uid)?.hp, 1)
+
+        // ダメージ効果（ignoreDefense: true）も主盾の ignoreDefenseImmune で防御される
+        XCTAssertFalse(AbilityEngine.applyDamageEffect(source: honozuchi, targetUid: shujun.uid, damage: 7, ignoreDefense: true, in: engine))
+        XCTAssertEqual(engine.board.piece(uid: shujun.uid)?.hp, 1)
+
+        // 一撃（ignoreDefAndRes）は貫通して破壊する
+        let ichigeki = engine.board.spawn(definitionId: "official:piece:ichigeki", side: .enemy, at: BoardPos(x: 3, y: 2))
+        XCTAssertEqual(AbilityEngine.computeAttackDamage(attacker: ichigeki, target: shujun, stageLevel: 1), Int(Int32.max))
+        let resIchi = AbilityEngine.resolveDirectAttack(attackerUid: ichigeki.uid, targetUid: shujun.uid, to: shujun.pos, in: engine, isManualPlayer: false)
+        XCTAssertTrue(resIchi.destroyedTarget)
+        XCTAssertNil(engine.board.piece(uid: shujun.uid))
+    }
+
+    func testKyoumaUnlimitedRetry() throws {
+        // 凶真なし -> 再挑戦不可
+        let eNo = BattleEngine(seed: 3001)
+        eNo.startOfficialRun(config: GameModeConfig(), seed: 3001)
+        XCTAssertFalse(eNo.hasUnlimitedRetry)
+        let firstChoice = try XCTUnwrap(eNo.draftChoices.first)
+        eNo.confirmAutoDraftChoice(firstChoice)
+        eNo.resign()
+        XCTAssertEqual(eNo.phase, .defeat)
+        XCTAssertFalse(eNo.retryCurrentStage())
+
+        // 凶真所持 -> 敗北後も無制限に同ステージを再挑戦可能
+        let eYes = BattleEngine(seed: 3002)
+        eYes.startOfficialRun(config: GameModeConfig(), seed: 3002)
+        let kyoumaDef = PieceRepository.shared.definition(for: "official:piece:kyouma")
+        eYes.confirmAutoDraftChoice(DraftChoice(definition: kyoumaDef))
+        XCTAssertEqual(eYes.level, 1)
+        XCTAssertTrue(eYes.hasUnlimitedRetry)
+
+        eYes.resign()
+        XCTAssertEqual(eYes.phase, .defeat)
+        XCTAssertTrue(eYes.retryCurrentStage())
+        XCTAssertEqual(eYes.phase, .battle)
+        XCTAssertEqual(eYes.level, 1)
+        XCTAssertTrue(eYes.pickedRoster.contains("official:piece:kyouma"))
+
+        eYes.resign()
+        XCTAssertEqual(eYes.phase, .defeat)
+        XCTAssertTrue(eYes.retryCurrentStage())
+        XCTAssertEqual(eYes.phase, .battle)
+        XCTAssertEqual(eYes.level, 1)
+    }
+
+    func testBoForceEvenIfSameTurnTransformToHaijin() {
+        // ケースA: 2ターン目に成ったボでも forceEvenIfSameTurn により同ターン開始処理で廃人へ変身
+        let eSame = BattleEngine(seed: 4001)
+        eSame.board = BoardState(width: 5, height: 5)
+        eSame.phase = .battle
+        eSame.currentSide = .player
+        eSame.turn = 2
+        _ = eSame.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 4, y: 4))
+        _ = eSame.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 4, y: 0))
+        _ = eSame.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 4, y: 3))
+        _ = eSame.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        let gon = eSame.board.spawn(definitionId: "official:piece:gon", side: .player, at: BoardPos(x: 0, y: 3))
+        XCTAssertTrue(AbilityEngine.promotePiece(uid: gon.uid, in: eSame))
+        XCTAssertEqual(eSame.board.piece(uid: gon.uid)?.definitionId, "official:piece:bo")
+        XCTAssertEqual(eSame.board.piece(uid: gon.uid)?.customState["_bornTurn"], "2")
+        AbilityEngine.runTurnStartEvents(in: eSame)
+        XCTAssertEqual(eSame.board.piece(uid: gon.uid)?.definitionId, "official:piece:haijin")
+
+        // ケースB: 1ターン目のボはそのまま、2ターン目開始時に廃人へ
+        let eT1 = BattleEngine(seed: 4002)
+        eT1.board = BoardState(width: 5, height: 5)
+        eT1.phase = .battle
+        eT1.currentSide = .player
+        eT1.turn = 1
+        _ = eT1.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 4, y: 4))
+        _ = eT1.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 4, y: 0))
+        _ = eT1.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        let bo = eT1.board.spawn(definitionId: "official:piece:bo", side: .player, at: BoardPos(x: 0, y: 3))
+        AbilityEngine.runTurnStartEvents(in: eT1)
+        XCTAssertEqual(eT1.board.piece(uid: bo.uid)?.definitionId, "official:piece:bo")
+        eT1.advanceToTurnForTesting(2)
+        XCTAssertEqual(eT1.board.piece(uid: bo.uid)?.definitionId, "official:piece:haijin")
+
+        // ケースC: 5ターン目に成ったボは次ターン（6ターン目）開始時に廃人へ
+        let eT5 = BattleEngine(seed: 4003)
+        eT5.board = BoardState(width: 5, height: 5)
+        eT5.phase = .battle
+        eT5.currentSide = .player
+        eT5.turn = 5
+        _ = eT5.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 4, y: 4))
+        _ = eT5.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 4, y: 0))
+        _ = eT5.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 4, y: 3))
+        _ = eT5.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+        let gon5 = eT5.board.spawn(definitionId: "official:piece:gon", side: .player, at: BoardPos(x: 0, y: 3))
+        XCTAssertTrue(AbilityEngine.promotePiece(uid: gon5.uid, in: eT5))
+        XCTAssertEqual(eT5.board.piece(uid: gon5.uid)?.definitionId, "official:piece:bo")
+        eT5.advanceToTurnForTesting(6)
+        XCTAssertEqual(eT5.board.piece(uid: gon5.uid)?.definitionId, "official:piece:haijin")
+    }
+
+    func testFanmadeTransformSideFlipWithoutPawnFallback() throws {
+        let repo = PieceRepository.shared
+        repo.ensureFanmadeLoaded()
+
+        let tomodachi = try XCTUnwrap(repo.findDefinitionByName("友達"))
+        XCTAssertTrue(tomodachi.abilities.contains {
+            $0.kind == "transform" && $0.stringParam("newSide") == "self" && ($0.stringParam("intoPieceId")?.isEmpty ?? true)
+        })
+
+        // 友達の寝返り能力: 敵金将は歩兵に化けず金将のまま味方化
+        let engine = BattleEngine(seed: 5001)
+        engine.board = BoardState(width: 5, height: 5)
+        engine.phase = .battle
+        engine.currentSide = .player
+        _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 4, y: 4))
+        _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 4, y: 0))
+        _ = engine.board.spawn(definitionId: tomodachi.id, side: .player, at: BoardPos(x: 2, y: 2), repository: repo)
+        let enemyGold = engine.board.spawn(definitionId: "official:piece:gold", side: .enemy, at: BoardPos(x: 2, y: 1))
+        engine.advanceToTurnForTesting(1)
+        let flipped = try XCTUnwrap(engine.board.piece(uid: enemyGold.uid))
+        XCTAssertEqual(flipped.side, .player)
+        XCTAssertEqual(flipped.definitionId, "official:piece:gold")
+        XCTAssertNotEqual(flipped.definitionId, "official:piece:pawn")
+
+        // intoPieceId も newSide も nil の場合、未変身駒は安全にスキップされ歩兵にならない
+        let eNoop = BattleEngine(seed: 5002)
+        eNoop.board = BoardState(width: 5, height: 5)
+        eNoop.phase = .battle
+        let gold2 = eNoop.board.spawn(definitionId: "official:piece:gold", side: .enemy, at: BoardPos(x: 1, y: 1))
+        XCTAssertFalse(AbilityEngine.applyTransformEffect(source: nil, targetUid: gold2.uid, intoDefinitionId: nil, newSide: nil, in: eNoop))
+        XCTAssertEqual(eNoop.board.piece(uid: gold2.uid)?.definitionId, "official:piece:gold")
+    }
+
+    func testFanmadeNoFalseInstantWinOrLoseRegression() throws {
+        let repo = PieceRepository.shared
+        repo.ensureFanmadeLoaded()
+
+        for name in ["大罪", "泥蓬", "王化", "空虚", "照照"] {
+            let def = try XCTUnwrap(repo.findDefinitionByName(name), "Missing fanmade piece: \(name)")
+            let engine = BattleEngine(seed: 6001)
+            engine.board = BoardState(width: 5, height: 5)
+            engine.phase = .battle
+            engine.currentSide = .player
+            _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+            _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+            _ = engine.board.spawn(definitionId: "official:piece:pawn", side: .player, at: BoardPos(x: 4, y: 3))
+            _ = engine.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+            _ = engine.board.spawn(definitionId: def.id, side: .player, at: BoardPos(x: 1, y: 3), repository: repo)
+
+            AbilityEngine.runBattleStartEvents(in: engine)
+            XCTAssertEqual(engine.phase, .battle, "\(name) unexpectedly ended battle onBattleStart")
+            engine.advanceToTurnForTesting(1)
+            XCTAssertEqual(engine.phase, .battle, "\(name) unexpectedly ended battle on turn 1 start")
+            AbilityEngine.runTurnEndEvents(in: engine)
+            XCTAssertEqual(engine.phase, .battle, "\(name) unexpectedly ended battle on turn 1 end")
+            engine.advanceToTurnForTesting(2)
+            XCTAssertEqual(engine.phase, .battle, "\(name) unexpectedly ended battle on turn 2 start")
+        }
+
+        // 空虚 / 照照: 他の非王味方駒が全滅すると loseIfOnlySurvivor で敗北
+        for name in ["空虚", "照照"] {
+            let def = try XCTUnwrap(repo.findDefinitionByName(name))
+            let engine = BattleEngine(seed: 6002)
+            engine.board = BoardState(width: 5, height: 5)
+            engine.phase = .battle
+            _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4))
+            _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0))
+            _ = engine.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 4, y: 1))
+            _ = engine.board.spawn(definitionId: def.id, side: .player, at: BoardPos(x: 1, y: 3), repository: repo)
+            engine.checkMatchEndAfterAction(lastAttackerSide: .enemy, lastDefenderSide: .player)
+            XCTAssertEqual(engine.phase, .defeat, "\(name) should lose when only survivor besides king")
+        }
+    }
+
+    func testAll3368PiecesSmokeLoadAndExecution() {
+        let repo = PieceRepository.shared
+        repo.ensureFanmadeLoaded()
+        XCTAssertEqual(repo.officialPieces.count, 205)
+        XCTAssertGreaterThanOrEqual(repo.fanmadePieces.count, 3162)
+
+        let engine = BattleEngine(seed: 1234)
+        for def in repo.officialPieces + repo.fanmadePieces {
+            XCTAssertTrue(def.hpIsInfinity || def.hp >= 1, "Invalid HP on \(def.id)")
+            for m in def.moves {
+                XCTAssertFalse(m.dx == 0 && m.dy == 0, "Zero step offset on \(def.id)")
+            }
+            for s in def.slideDirections {
+                XCTAssertFalse(s.dx == 0 && s.dy == 0, "Zero slide dir on \(def.id)")
+                XCTAssertTrue(abs(s.dx) <= 1 && abs(s.dy) <= 1, "Non-unit slide dir on \(def.id)")
+            }
+            var winTriggers: Set<String> = []
+            var loseTriggers: Set<String> = []
+            for ab in def.abilities {
+                if ab.kind == "transform" {
+                    let hasInto = !(ab.stringParam("intoPieceId")?.isEmpty ?? true)
+                    let hasSide = !(ab.stringParam("newSide")?.isEmpty ?? true)
+                    XCTAssertTrue(hasInto || hasSide, "Empty transform on \(def.id)")
+                }
+                if ab.kind == "forceWin" { winTriggers.insert(ab.trigger) }
+                if ab.kind == "forceLose" { loseTriggers.insert(ab.trigger) }
+            }
+            XCTAssertTrue(winTriggers.isDisjoint(with: loseTriggers), "Conflicting win/lose triggers on \(def.id)")
+
+            engine.board = BoardState(width: 5, height: 5)
+            engine.phase = .battle
+            engine.currentSide = .player
+            engine.turn = 1
+            engine.abilityStepsThisTurn = 0
+            engine.abilityChainDepth = 0
+            engine.graveyardPieces.removeAll()
+            engine.usedOncePerRunPieceIds.removeAll()
+
+            _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .player, at: BoardPos(x: 2, y: 4), repository: repo)
+            _ = engine.board.spawn(definitionId: "official:piece:king_castle", side: .enemy, at: BoardPos(x: 2, y: 0), repository: repo)
+            let inst = engine.board.spawn(definitionId: def.id, side: .player, at: BoardPos(x: 1, y: 3), repository: repo)
+            _ = engine.board.spawn(definitionId: "official:piece:pawn", side: .enemy, at: BoardPos(x: 1, y: 2), repository: repo)
+
+            XCTAssertTrue(inst.hpIsInfinity || inst.hp >= 1, "Spawned HP < 1 on \(def.id)")
+            let _ = engine.legalMoves(for: inst, isManualPlayerAction: true)
+            AbilityEngine.runBattleStartEvents(in: engine)
+            if engine.phase == .battle {
+                engine.advanceToTurnForTesting(1)
+            }
+            if engine.phase == .battle {
+                AbilityEngine.runTurnEndEvents(in: engine)
+            }
+            XCTAssertLessThanOrEqual(engine.abilityStepsThisTurn, AbilityEngine.maxAbilityStepsPerTurn, "Step overflow on \(def.id)")
+        }
+    }
 }

@@ -435,6 +435,14 @@ public struct PieceDefinition: Identifiable, Codable, Equatable, Sendable {
         abilities.contains { $0.trigger == "passive" && $0.kind == "loseIfOnlySurvivor" }
     }
 
+    public var isStepOnTrap: Bool {
+        abilities.contains { $0.trigger == "onStepOn" }
+    }
+
+    public var grantsUnlimitedRetry: Bool {
+        abilities.contains { $0.kind == "unlimitedRetry" }
+    }
+
     /// 手動移動・操作が禁止されている駒かどうか（自動駒は自動フェーズでは `moves`/`slideDirections` で移動する）。
     public var isManualMoveDisabled: Bool {
         if abilities.contains(where: { $0.kind == "autoMove" && $0.boolParam("manualDisabled") }) {

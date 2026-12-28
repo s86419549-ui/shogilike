@@ -47,8 +47,9 @@ public struct PieceInstance: Identifiable, Equatable, Codable, Sendable {
         self.pos = pos
         self.atk = definition.atk
         self.def = definition.def
-        self.hp = definition.hp
-        self.maxHP = definition.hp
+        let safeHP = definition.hpIsInfinity ? definition.hp : max(1, definition.hp)
+        self.hp = safeHP
+        self.maxHP = safeHP
         self.atkIsInfinity = definition.atkIsInfinity
         self.defIsInfinity = definition.defIsInfinity
         self.hpIsInfinity = definition.hpIsInfinity
@@ -91,8 +92,9 @@ public struct PieceInstance: Identifiable, Equatable, Codable, Sendable {
         self.modPieceId = newDef.modPieceId
         self.atk = newDef.atk
         self.def = newDef.def
-        self.hp = newDef.hp
-        self.maxHP = newDef.hp
+        let safeHP = newDef.hpIsInfinity ? newDef.hp : max(1, newDef.hp)
+        self.hp = safeHP
+        self.maxHP = safeHP
         self.atkIsInfinity = newDef.atkIsInfinity
         self.defIsInfinity = newDef.defIsInfinity
         self.hpIsInfinity = newDef.hpIsInfinity

@@ -115,5 +115,11 @@ public struct ResistanceFlags: OptionSet, Codable, Sendable {
 - 対応トリガー: `onBattleStart`, `onTurnStart`（`triggerTurn` / `intervalTurns` 対応・1ラウンド1回）, `onTurnEnd`, `onAfterMove`, `onAttack`, `onDamaged`, `onKill`, `onDeath`, `onAllyDeath`（墓地登録済み `fromGraveyard` / `consumeGraveyard` 対応：`偽死` 等）, `onPromote`, `onEnemySpawnOrTransform`, `onKingLethal`, `onStepOn`, `onActiveTarget`（`十三`・`洗脳`）, `passive`。
 - 一時バフ（`temporary: true`）は `customState["_tmpAtk"]` / `["_tmpDef"]` で追跡し、次ラウンド開始時に自動解除する（`行扉` の周囲防御+1 等）。
 - 無限ループ・暴走ガード: `maxAbilityStepsPerTurn = 512` に加えて `maxAbilityChainDepth = 16` を強制し、未知の生成駒 ID は `official:piece:pawn` へ安全フォールバックする。
-- `loseIfOnlySurvivor`（`五条`・`論破`・`全能`・`増殖`・`隠者`・`藤井`）は `BattleEngine.isDefeated(side:)` の生存非王城カウントから除外する。
-
+- `loseIfOnlySurvivor`（`五条`・`論破`・`全能`・`増殖`・`隠者`・`藤井` および妄想駒の単独生存敗北系）は `BattleEngine.isDefeated(side:)` の生存非王城カウントから除外する。
+- `isStepOnTrap`（`trigger == "onStepOn"`: `地雷`・`野菜`・`現金`・`毒沼`）: `BattleEngine.legalMoves` で敵味方問わず踏める移動先（`isAttack: false`）として許可し、`executeMove` / `runAutoMovePhase` の移動分岐で `triggerOnStepOnEffects` を発火・消費する（`destroyImmune` で生存した場合も消費）。
+- `ignoreDefenseImmune`（`主盾` 等）: `computeAttackDamage` および `applyDamageEffect` において、攻撃側が `ignoreDefAndRes`（`一撃` 等）を持たない限り `ignoreDefense` / `ignoreDefenseOverride` を無効化して通常防御力を適用する（`火雷` の `ignoreDefense` 耐性も正規化済み）。
+- `unlimitedRetry`（`凶真`・妄想 `決意` 等）: 生存・所持時に `BattleEngine.hasUnlimitedRetry == true` となり、敗北時に途中保存を維持して `retryCurrentStage()` で同ステージへ無制限再挑戦できる（`DefeatOverlayHost` に「凶真効果：リトライ無制限」バッジと再挑戦ボタンを表示）。
+- `forceEvenIfSameTurn`（`ボ` 等）: `promotePiece` / `applyTransformEffect` で `_bornTurn` を記録し、`forceEvenIfSameTurn == true` の場合のみ同ターン生成・変身済み駒でも指定ターン条件（`engine.turn >= triggerTurn`）を満たせば強制発動する。
+- `transform` の寝返り・安全化: `intoPieceId` 未指定かつ `newSide` 指定時は陣営のみを切り替える寝返り処理（駒種別・ステータス維持）、両方未指定時は `_origDefId` 復元または安全スキップとし、絶対に `official:piece:pawn` へ誤変換しない。
+- `forceWin` / `forceLose`: `oncePerRun`（`usedOncePerRunPieceIds` 管理、`超神` 等）および `chanceNumerator` / `chanceDenominator` / `chancePercent`（`ボブ`・`強負` 等）に対応。
+- `PieceInstance` は `hpIsInfinity == false` の場合に `hp` / `maxHP` を必ず `>= 1` にクランプする。

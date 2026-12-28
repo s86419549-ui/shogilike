@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAtISO8601": "2026-12-28T06:12:02Z",
+  "generatedAtISO8601": "2026-12-28T07:27:24Z",
   "counts": {
     "officialPieces": 205,
     "officialStages": 17,
@@ -21,13 +21,17 @@
     },
     "fanmade": {
       "totalCompiled": 3163,
-      "withAbilities": 3058,
-      "withStructuredNonFallback": 1734,
-      "withFallbackPulse": 1323,
+      "withAbilities": 3143,
+      "withStructuredNonFallback": 3143,
+      "withDirectCompiledAbilities": 2084,
+      "withSemanticFallbackAbilities": 1059,
+      "withFallbackPulse": 0,
+      "withSpecialLogPulseOnly": 0,
+      "withEmptyAbilities": 20,
       "withSlideDirections": 179,
       "withCanMoveAnywhere": 32,
-      "withAutoMove": 315,
-      "staticCount": 53
+      "withAutoMove": 361,
+      "staticCount": 59
     }
   },
   "errors": [],

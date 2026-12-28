@@ -150,6 +150,14 @@
 ```
 
 - `errors` が 1 件以上ある場合、`scripts/build_game_data.py` は非ゼロ終了コードを返す（CI ブロック基準）。
+- `validate_all` で追加検証する必須不変条件:
+  - `invalid_non_positive_hp`: 全公式・妄想駒で `hpIsInfinity == false && hp <= 0` が 0 件。
+  - `empty_transform_params` / `invalid_transform_target`: `transform` で `intoPieceId`・`newSide` 両方空が 0 件、かつ指定時は実在 ID または `"same"`。
+  - `invalid_spawn_target`: `pool` 未指定の `spawn` の `pieceId` が実在 ID または `"same"`。
+  - `unconditional_force_win_lose`: 条件なし（`triggerTurn` / `intervalTurns` / `oncePerRun` / `chancePercent` / `chanceDenominator` なし）の `onBattleStart` / `onTurnStart` `forceWin`・`forceLose` が 0 件（公式 `official:piece:kyuusei` のみ例外）。
+  - `conflicting_win_lose`: 同一駒・同一トリガーの `forceWin` / `forceLose` 同時存在が 0 件。
+  - `unimplemented_custom_hook`: 全 `customHook` の `eventId` が `AbilityEngine.swift` の `executeCustomHook` 内に実装済み。
+  - `excessive_special_log_pulse`: `specialLogPulse` のみの妄想駒比率が 5% 未満（現行 0.00%）。
 - `skipped` はエラーではなく可視化ログであり、`Tier C` 駒を図鑑の「閲覧専用」バッジ表示に利用する。
 
 ## 5. ID スラッグ規約

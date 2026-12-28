@@ -105,5 +105,4 @@ shogihtml/*.html
   - **デュアルソース基準読込**: gitignore 対象の `shogihtml/` が不在の CI / Linux 環境では、コミット済み JSON の移動グリッド・ステージ初期配置を基準に再コンパイルを実行する。
   - **`isStatic` 誤判定の根絶**: 説明文中の「手動移動不可」やサブ駒解説の「移動不可」ではなく、`stepMoves` / `slideDirections` / `canMoveAnywhere` がすべて空のときのみ `isStatic: true` とする（`強歩`・`黒歩`・`白歩`・`鬼歩`・`魔獣`・`鉄華`・`罠師`・`小鳥`・`金船`・`不沈`・`開司`・`海豹`・`増殖`・`腐敗`・`貴腐`・`行扉` の誤不動を解消）。
   - **BGM スロット正規化**: `bgm_battle_normal` を廃止し Lv1–5=`bgm_battle_early` / Lv6–13=`bgm_battle_mid` / Lv14–16=`bgm_battle_boss` / Lv17=`bgm_battle_endgame` へ正規化。`bgm_override_*` も統一。
-  - **妄想駒自動コンパイル**: `slideDirections`（179体）・自動移動（315体）・構造化能力（1,734体）および安全フォールバック（`specialLogPulse`）により 3,163体（派生 `2` 含む）中 3,058体が実動し、統計を `data_import_report.json` の `compilerStats` へ出力する。
-
+  - **妄想駒自動コンパイル**: 半角句読点・括弧正規化（`｡､｢｣` → `。、「」`）、条件付き勝敗誤爆除外、`transform` 空パラメータ根絶、`HP <= 0` の再パース／`>= 1` クランプ、意味別実効果フォールバックにより 3,163体（派生 `2` 含む）中 3,143体が実動（直接コンパイル 2,098・意味別フォールバック 1,045・`specialLogPulse` のみ **0体 / 0.00%**・`slideDirections` 179体・自動移動 361体）。純バニラ明記・データ削除済・純耐性のみの 20体は `abilities: []` として忠実に保持し、統計を `data_import_report.json` の `compilerStats` へ出力する。
